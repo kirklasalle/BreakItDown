@@ -116,6 +116,8 @@ pub mod external_disasm_tools;
 pub mod wave1_tools;
 // Stage S3 Wave 2 pure-Rust analyzers (devicetree, UEFI/NVRAM, firmware & boot containers).
 pub mod wave2_tools;
+// Stage S3 Wave 3 pure-Rust analyzers (API contracts, runtime bundles, APK v1-v4 signing, release audit).
+pub mod wave3_tools;
 // GDB sessions over the machine interface (optional GDB).
 pub mod cutter_tools;
 pub mod gdb_tools;
@@ -186,6 +188,7 @@ pub fn all() -> Vec<crate::ToolSpec> {
     v.extend(java_decompile_tools::specs());
     v.extend(wave1_tools::specs());
     v.extend(wave2_tools::specs());
+    v.extend(wave3_tools::specs());
     v
 }
 

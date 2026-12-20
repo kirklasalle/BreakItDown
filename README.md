@@ -9,9 +9,9 @@
 > [Craft Anything](https://github.com/storytold/craft-anything) (`v0.7.0`, `MIT OR Apache-2.0`) and
 > [REA](https://github.com/morluto/rea) (`rea-agents@7.2.0`, `MIT`) baselines.
 > All **289** REA tools are audited in the canonical capability registry (`plugins_capability_registry_show`):
-> **54** unique and **13** materially distinct REA tools are exposed alongside **321** built-in Rust
-> tools (**388** deduplicated tools total), while **222** 1:1 overlaps route to one canonical built-in
-> provider (Stage S3 Waves 1–2 graduated 16 verified static analyzers into pure Rust in `v0.9.1`–`v0.9.2`). See [docs/standalone-roadmap.md](docs/standalone-roadmap.md),
+> **49** unique and **13** materially distinct REA tools are exposed alongside **325** built-in Rust
+> tools (**387** deduplicated tools total), while **227** 1:1 overlaps route to one canonical built-in
+> provider (Stage S3 completed in `v0.10.0`: Waves 1–3 graduated 21 verified static analyzers into pure Rust). See [docs/standalone-roadmap.md](docs/standalone-roadmap.md),
 > [docs/breakitdown-architecture.md](docs/breakitdown-architecture.md), and
 > [NOTICE.md](NOTICE.md).
 

@@ -13,16 +13,16 @@ See [NOTICE.md](../NOTICE.md) for upstream attribution and license provenance.
 
 | Component | Version | License | Role | Tool Inventory |
 |---|---|---|---|---|
-| Craft Anything | `v0.7.0` (`147ae6fe`) | `MIT OR Apache-2.0` | Native Rust engine, desktop UI, CLI, MCP server, rebuild loop | **321** built-in engine tools (incl. Stage S3 Waves 1–2 pure-Rust analyzers & `plugins_capability_registry_show`) |
+| Craft Anything | `v0.7.0` (`147ae6fe`) | `MIT OR Apache-2.0` | Native Rust engine, desktop UI, CLI, MCP server, rebuild loop | **325** built-in engine tools (incl. Stage S3 Waves 1–3 pure-Rust analyzers & `plugins_capability_registry_show`) |
 | REA (`rea-agents`) | `7.2.0` | `MIT` | External local MCP stdio provider (`rea --mcp`) | **289** audited entries (`288` live full-profile + `1` hot-cold `discover_tools` meta-tool) |
-| **Combined default catalog** | — | — | Single deduplicated UI/CLI/MCP registry | **388** exposed tools (`321` built-in + `54` unique REA + `13` distinct REA; `222` 1:1 overlaps suppressed) |
+| **Combined default catalog** | — | — | Single deduplicated UI/CLI/MCP registry | **387** exposed tools (`325` built-in + `49` unique REA + `13` distinct REA; `227` 1:1 overlaps suppressed) |
 
 ### Host Prerequisites
 
 - **Building from source:** Rust toolchain `1.97+` (tested on Windows x64 with `stable` `1.100.1`).
 - **Running REA tools:** Node.js `^22.23.4 || ^24.22.1 || >=26.12.1` plus npm. Install pinned
   `rea-agents@7.2.0` with `engines_install {"engine": "rea"}` or point `Settings → Engines → REA`
-  at an existing install. Without REA installed, all 321 built-in Rust tools continue to work, and
+  at an existing install. Without REA installed, all 325 built-in Rust tools continue to work, and
   REA tools report `available: false` with actionable setup guidance.
 
 ## Canonical Capability Registry & Deduplication
@@ -32,17 +32,18 @@ All 289 audited `rea-agents@7.2.0` tools are recorded in
 exact live-captured schemas in
 [`crates/engine/src/rea_catalog_seed.json`](../crates/engine/src/rea_catalog_seed.json):
 
-- **`exposed_unique` (54 tools):** No built-in equivalent. Exposed in the `rea` toolset with
+- **`exposed_unique` (49 tools):** No built-in equivalent. Exposed in the `rea` toolset with
   verification tier and host/provider requirements appended to the summary.
 - **`retained_distinct` (13 tools):** Related to a built-in tool, but materially distinct in format
   coverage (Bun/Deno standalone executables, Flash SWF, Amiga Hunk, Unix `ar`, `.NET` `.resources`)
   or REA provider-session mechanics (`open_binary`, `close_binary`, `binary_session`,
   `inspect_analysis_view`, evidence bundle import/export, provider analysis settings). Exposed with
   a `[Distinct from <built-in>: …]` badge.
-- **`suppressed_duplicate` (222 tools):** 1:1 overlap with a canonical built-in Rust tool (ADB,
+- **`suppressed_duplicate` (227 tools):** 1:1 overlap with a canonical built-in Rust tool (ADB,
   Frida, GDB, Rizin, Cutter, Apktool, JEB, PCAP/Signal, SQLite, Browser/Electron/JS-runtime CDP,
-  core native disassembler/annotation operations, Stage S3 Wave 1 hardening/entropy/overlay/unwind/DWARF/debuglink
-  analyzers, Stage S3 Wave 2 devicetree/UEFI/NVRAM/ESP-NVS/kernel/boot-container analyzers, and single-format parsers). Suppressed by default
+  core native disassembler/annotation operations, Stage S3 Waves 1–3 pure-Rust analyzers (hardening,
+  entropy/overlay, unwind/DWARF/debuglink, devicetree, UEFI/NVRAM, firmware/boot/kernel containers,
+  API contracts, runtime bundles/bytecode, APK v1–v4 signing, release exposure audit), and single-format parsers). Suppressed by default
   so every equivalent operation routes to one canonical tool. Set `plugins.rea_expose_overlaps = true`
   in `config.toml` only when explicitly comparing or inspecting suppressed REA tools.
 

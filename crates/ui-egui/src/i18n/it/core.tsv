@@ -1555,3 +1555,7 @@ Flattened devicetree (.dtb)	Flattened devicetree (.dtb)
 UEFI firmware volumes & NVRAM	UEFI firmware volumes & NVRAM
 Extract UEFI firmware	Extract UEFI firmware
 Firmware & boot containers	Firmware & boot containers
+API & schema contracts	API & schema contracts
+Runtime bundles & bytecode	Runtime bundles & bytecode
+APK v1-v4 signatures & lineage	APK v1-v4 signatures & lineage
+Release exposure audit	Release exposure audit

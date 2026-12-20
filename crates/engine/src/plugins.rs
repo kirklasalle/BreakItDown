@@ -670,18 +670,20 @@ mod tests {
         let tools = install(&mut s);
         let c = crate::capability_registry::counts();
         assert_eq!(tools.len(), c.rea_exposed_unique + c.rea_retained_distinct);
-        assert!(tools.iter().any(|t| t.id == "rea_inspect_api_contract"));
+        assert!(tools.iter().any(|t| t.id == "rea_inspect_maven_gradle_metadata"));
         assert!(tools.iter().any(|t| t.id == "rea_inspect_artifact"));
         assert!(!tools.iter().any(|t| t.id == "rea_inspect_binary_hardening"));
         assert!(!tools.iter().any(|t| t.id == "rea_inspect_byte_entropy"));
         assert!(!tools.iter().any(|t| t.id == "rea_inspect_devicetree"));
         assert!(!tools.iter().any(|t| t.id == "rea_inspect_uefi_firmware"));
+        assert!(!tools.iter().any(|t| t.id == "rea_inspect_api_contract"));
+        assert!(!tools.iter().any(|t| t.id == "rea_audit_release_exposure"));
         assert!(!tools.iter().any(|t| t.id == "rea_inspect_sqlite_database"));
         assert!(!tools.iter().any(|t| t.id == "rea_list_adb_devices"));
-        let api_contract = tools.iter().find(|t| t.id == "rea_inspect_api_contract").unwrap();
-        assert_eq!(api_contract.requires, Requires::Engine("rea"));
-        assert!(api_contract.summary.contains("[REA application · verified · Requires:"));
-        assert!(api_contract.effects.contains(Effects::CARRIES_TARGET_CONTENT));
+        let maven = tools.iter().find(|t| t.id == "rea_inspect_maven_gradle_metadata").unwrap();
+        assert_eq!(maven.requires, Requires::Engine("rea"));
+        assert!(maven.summary.contains("[REA artifact · verified · Requires:"));
+        assert!(maven.effects.contains(Effects::CARRIES_TARGET_CONTENT));
         let artifact = tools.iter().find(|t| t.id == "rea_inspect_artifact").unwrap();
         assert!(artifact.summary.contains("[Distinct from core_archive_show:"));
         assert!(s.settings.plugins.mcp.is_empty(), "default REA provider does not pollute plugins.mcp");
@@ -697,7 +699,7 @@ mod tests {
                 meta: Value::Null,
             },
             RemoteTool {
-                name: "inspect_api_contract".into(),
+                name: "inspect_maven_gradle_metadata".into(),
                 title: None,
                 description: None,
                 input_schema: json!({"type": "object"}),
@@ -710,7 +712,7 @@ mod tests {
         std::fs::create_dir_all(cache.parent().unwrap()).unwrap();
         std::fs::write(&cache, serde_json::to_vec(&cached).unwrap()).unwrap();
         s_all.settings.plugins.mcp = vec![p];
-        assert_eq!(install(&mut s_all).iter().map(|t| t.id.as_str()).collect::<Vec<_>>(), ["rea_inspect_api_contract"]);
+        assert_eq!(install(&mut s_all).iter().map(|t| t.id.as_str()).collect::<Vec<_>>(), ["rea_inspect_maven_gradle_metadata"]);
         s_all.settings.plugins.rea_expose_overlaps = true;
         assert_eq!(install(&mut s_all).len(), 2);
     }

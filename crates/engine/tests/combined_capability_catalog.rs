@@ -116,12 +116,12 @@ fn capability_registry_reports_deduplicated_union_in_both_modes() {
         let res = &out["result"];
         assert_eq!(res["upstream"]["craft_anything"], capability_registry::CRAFT_ANYTHING_VERSION);
         assert_eq!(res["upstream"]["rea"], format!("rea-agents@{}", capability_registry::REA_VERSION));
-        assert_eq!(res["counts"]["builtin_tools"], 321);
+        assert_eq!(res["counts"]["builtin_tools"], 325);
         assert_eq!(res["counts"]["rea_total_audited"], 289);
-        assert_eq!(res["counts"]["rea_exposed_unique"], 54);
+        assert_eq!(res["counts"]["rea_exposed_unique"], 49);
         assert_eq!(res["counts"]["rea_retained_distinct"], 13);
-        assert_eq!(res["counts"]["rea_suppressed_duplicates"], 222);
-        assert_eq!(res["counts"]["combined_exposed_total"], 388);
+        assert_eq!(res["counts"]["rea_suppressed_duplicates"], 227);
+        assert_eq!(res["counts"]["combined_exposed_total"], 387);
 
         let reg = engine.registry();
         assert!(reg.get("db_sqlite_show").is_some());
@@ -133,6 +133,10 @@ fn capability_registry_reports_deduplicated_union_in_both_modes() {
         assert!(reg.get("firmware_uefi_show").is_some());
         assert!(reg.get("firmware_uefi_extract").is_some());
         assert!(reg.get("firmware_container_show").is_some());
+        assert!(reg.get("api_contract_show").is_some());
+        assert!(reg.get("runtime_bundle_show").is_some());
+        assert!(reg.get("mobile_apk_signing_show").is_some());
+        assert!(reg.get("security_release_audit").is_some());
         assert!(reg.get("rea_inspect_sqlite_database").is_none());
         assert!(reg.get("rea_list_adb_devices").is_none());
         assert!(reg.get("rea_inspect_binary_hardening").is_none());
@@ -144,7 +148,12 @@ fn capability_registry_reports_deduplicated_union_in_both_modes() {
         assert!(reg.get("rea_inspect_esp_nvs").is_none());
         assert!(reg.get("rea_inspect_kernel_build_config").is_none());
         assert!(reg.get("rea_inspect_kernel_module").is_none());
-        for exposed in ["rea_inspect_firmware_mmio", "rea_inspect_api_contract", "rea_inspect_artifact"] {
+        assert!(reg.get("rea_inspect_api_contract").is_none());
+        assert!(reg.get("rea_inspect_v8_code_cache").is_none());
+        assert!(reg.get("rea_inspect_erlang_beam").is_none());
+        assert!(reg.get("rea_inspect_apk_signature").is_none());
+        assert!(reg.get("rea_audit_release_exposure").is_none());
+        for exposed in ["rea_inspect_firmware_mmio", "rea_inspect_maven_gradle_metadata", "rea_inspect_artifact"] {
             assert!(reg.get(exposed).is_some(), "{exposed} must be registered");
         }
     }
@@ -203,14 +212,18 @@ fn clean_room_and_missing_rea_boundaries_are_enforced() {
         "firmware_uefi_show",
         "firmware_uefi_extract",
         "firmware_container_show",
-        "rea_inspect_api_contract",
+        "api_contract_show",
+        "runtime_bundle_show",
+        "mobile_apk_signing_show",
+        "security_release_audit",
+        "rea_inspect_maven_gradle_metadata",
     ] {
         let err = clean_engine.call(tool, json!({"path": "/tmp/x"}), CallOptions::new(Caller::Cli).with_consent(Consent::Granted)).unwrap_err();
         assert!(clean_room::is_refusal(&err), "Clean room must refuse {tool}: {err:?}");
     }
 
     let deep_engine = engine_with_rea(Some(missing), true, false);
-    let spec = deep_engine.registry().get("rea_inspect_api_contract").unwrap();
+    let spec = deep_engine.registry().get("rea_inspect_maven_gradle_metadata").unwrap();
     let avail = deep_engine.availability(spec, &deep_engine.session());
     assert!(!avail.available);
     assert!(avail.reason.as_deref().unwrap_or_default().contains("REA (rea-agents)"), "{avail:?}");
@@ -258,13 +271,21 @@ fn live_dual_engine_cross_target_acceptance_suite() {
         r#"{"openapi":"3.1.0","info":{"title":"Test API","version":"1.0.0"},"paths":{"/items":{"get":{"operationId":"listItems","responses":{"200":{"description":"ok"}}}}}}"#,
     )
     .unwrap();
-    let _ = expect_evidence("rea_inspect_api_contract", json!({"path": openapi_path}), true);
+    let _ = expect_evidence("api_contract_show", json!({"path": openapi_path}), true);
 
     let app_dir = dir.path().join("sample-app");
     std::fs::create_dir_all(&app_dir).unwrap();
     std::fs::write(app_dir.join("package.json"), r#"{"name":"sample-app","version":"1.0.0"}"#).unwrap();
     let _ = expect_evidence("app_folder_explain", json!({"path": app_dir}), false);
-    let _ = expect_evidence("rea_audit_release_exposure", json!({"path": app_dir}), true);
+    let _ = expect_evidence("security_release_audit", json!({"path": app_dir}), true);
+
+    let pom_path = dir.path().join("pom.xml");
+    std::fs::write(
+        &pom_path,
+        r#"<project xmlns="http://maven.apache.org/POM/4.0.0"><modelVersion>4.0.0</modelVersion><groupId>dev.breakitdown</groupId><artifactId>sample</artifactId><version>1.0.0</version></project>"#,
+    )
+    .unwrap();
+    let _ = expect_evidence("rea_inspect_maven_gradle_metadata", json!({"path": pom_path}), true);
 
     let zip_path = dir.path().join("sample.zip");
     std::fs::write(&zip_path, minimal_zip_bytes()).unwrap();
@@ -297,8 +318,8 @@ fn live_dual_engine_cross_target_acceptance_suite() {
     let _ = expect_evidence("firmware_devicetree_show", json!({"path": dtb_path}), true);
 
     // 4. Structured error bridging on a missing file (no panic, clean ToolError).
-    let missing = dir.path().join("does-not-exist.json");
-    let err = engine.call("rea_inspect_api_contract", json!({"path": missing}), opts()).unwrap_err();
+    let missing = dir.path().join("does-not-exist-pom.xml");
+    let err = engine.call("rea_inspect_maven_gradle_metadata", json!({"path": missing}), opts()).unwrap_err();
     assert!(!err.message.is_empty(), "{err:?}");
 }
 
@@ -752,4 +773,177 @@ fn wave2_firmware_analyzers_match_rea_7_2_0_oracle() {
     assert_eq!(our_ko["report"]["modinfo"][0]["key"], rea_kon["modinfo"]["entries"][0]["key"]);
     assert_eq!(our_ko["report"]["modinfo"][0]["value"], rea_kon["modinfo"]["entries"][0]["value"]);
     assert_eq!(our_ko["report"]["versions"][0]["name"], rea_kon["versions"]["entries"][0]["name"]);
+}
+
+fn synthetic_beam_module() -> Vec<u8> {
+    let chunk = |tag: &[u8; 4], body: &[u8]| -> Vec<u8> {
+        let mut out = Vec::new();
+        out.extend_from_slice(tag);
+        out.extend_from_slice(&(body.len() as u32).to_be_bytes());
+        out.extend_from_slice(body);
+        while !out.len().is_multiple_of(4) {
+            out.push(0);
+        }
+        out
+    };
+    let mut atu8 = 2u32.to_be_bytes().to_vec();
+    atu8.push(8);
+    atu8.extend_from_slice(b"demo_mod");
+    atu8.push(5);
+    atu8.extend_from_slice(b"hello");
+    let mut code = Vec::new();
+    for w in [16u32, 0, 182, 3, 1] {
+        code.extend_from_slice(&w.to_be_bytes());
+    }
+    code.extend_from_slice(&[1, 2, 3, 4]);
+    let mut expt = Vec::new();
+    for w in [1u32, 2, 1, 2] {
+        expt.extend_from_slice(&w.to_be_bytes());
+    }
+    let mut impt = Vec::new();
+    for w in [1u32, 1, 2, 0] {
+        impt.extend_from_slice(&w.to_be_bytes());
+    }
+    let mut inner = b"BEAM".to_vec();
+    inner.extend_from_slice(&chunk(b"AtU8", &atu8));
+    inner.extend_from_slice(&chunk(b"Code", &code));
+    inner.extend_from_slice(&chunk(b"ExpT", &expt));
+    inner.extend_from_slice(&chunk(b"ImpT", &impt));
+    let mut out = b"FOR1".to_vec();
+    out.extend_from_slice(&(inner.len() as u32).to_be_bytes());
+    out.extend_from_slice(&inner);
+    out
+}
+
+fn synthetic_v8_cache() -> Vec<u8> {
+    let payload = b"hello_v8_cache!!";
+    let mut v8 = Vec::new();
+    for w in [0xc0de_0010u32, 0x1122_3344, 42, 0x5566_7788, payload.len() as u32, 0] {
+        v8.extend_from_slice(&w.to_le_bytes());
+    }
+    v8.extend_from_slice(payload);
+    v8
+}
+
+#[test]
+fn wave3_analyzers_match_rea_7_2_0_oracle() {
+    let Some(rea_path) = find_local_rea() else {
+        eprintln!("skipping Wave 3 differential oracle: rea-agents@7.2.0 not installed in log/rea-7.2.0");
+        return;
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let mut s = breakitdown_engine::testing::session();
+    s.settings.deep_mode = true;
+    s.settings.engines.tools.rea = Some(rea_path.clone());
+    s.settings.plugins.rea_expose_overlaps = true;
+    let p = plugins::McpPlugin {
+        id: "rea".into(),
+        name: Some("REA".into()),
+        command: rea_path.display().to_string(),
+        args: vec!["--mcp".into()],
+        env: Default::default(),
+        cwd: None,
+        url: None,
+        headers: Default::default(),
+        enabled: true,
+        consent: true,
+    };
+    let cache = p.cache_path(&s.config_dir());
+    std::fs::create_dir_all(cache.parent().unwrap()).unwrap();
+    let oracle_tools = json!([
+        {"name": "inspect_api_contract", "inputSchema": {"type": "object"}},
+        {"name": "inspect_v8_code_cache", "inputSchema": {"type": "object"}},
+        {"name": "inspect_erlang_beam", "inputSchema": {"type": "object"}},
+        {"name": "inspect_apk_signature", "inputSchema": {"type": "object"}},
+        {"name": "audit_release_exposure", "inputSchema": {"type": "object"}}
+    ]);
+    std::fs::write(&cache, serde_json::to_vec(&oracle_tools).unwrap()).unwrap();
+    s.settings.plugins.mcp = vec![p];
+    let runtime = plugins::install(&mut s);
+    let engine = Engine::shared_with(s, Vec::new(), runtime);
+    let opts = || CallOptions::new(Caller::Cli).with_consent(Consent::Granted);
+    let call_ev = |tool: &str, params: Value| {
+        let out = engine.call(tool, params, opts()).unwrap_or_else(|e| panic!("{tool} failed: {e:?}"));
+        let ToolOutput::Evidence(ev) = out else { panic!("{tool} did not return Evidence") };
+        assert!(ev.verify(), "{tool} evidence failed integrity verification");
+        ev.result
+    };
+
+    // 1. OpenAPI 3.1 ($ref) + GraphQL SDL oracle.
+    let oa_path = dir.path().join("oracle_openapi.json");
+    std::fs::write(
+        &oa_path,
+        r##"{"openapi":"3.1.0","info":{"title":"Orders API","version":"2.0.0"},"paths":{"/orders":{"get":{"operationId":"listOrders","responses":{"200":{"description":"ok"}}},"post":{"operationId":"createOrder","responses":{"201":{"description":"created"}}}},"\/orders\/legacy":{"$ref":"#/paths/~1orders"}}}"##,
+    )
+    .unwrap();
+    let our_oa = call_ev("api_contract_show", json!({"path": oa_path}));
+    let rea_oa = call_ev("rea_inspect_api_contract", json!({"path": oa_path, "detail": "complete"}));
+    let rea_oan = &rea_oa["normalized_result"];
+    assert_eq!(our_oa["report"]["sha256"], rea_oan["artifact"]["sha256"]);
+    assert_eq!(our_oa["report"]["openapi"], rea_oan["openapi"]);
+    assert_eq!(our_oa["report"]["operations"].as_array().unwrap().len(), rea_oan["operations"].as_array().unwrap().len());
+    assert_eq!(our_oa["report"]["operations"][0]["declared_id"], rea_oan["operations"][0]["declared_id"]);
+    assert_eq!(our_oa["report"]["operations"][2]["source_pointer"], rea_oan["operations"][2]["source_pointer"]);
+
+    let gql_path = dir.path().join("oracle.graphql");
+    std::fs::write(&gql_path, "type Query { order(id: ID!): Order }\ntype Order { id: ID! total: Int! }\n").unwrap();
+    let our_gql = call_ev("api_contract_show", json!({"path": gql_path, "format": "graphql_sdl"}));
+    let rea_gql = call_ev("rea_inspect_api_contract", json!({"path": gql_path, "format": "graphql-sdl", "detail": "complete"}));
+    let rea_gqln = &rea_gql["normalized_result"];
+    assert_eq!(our_gql["report"]["model_roots"]["query"], rea_gqln["model_roots"]["query"]);
+    assert_eq!(our_gql["report"]["types"].as_array().unwrap().len(), rea_gqln["types"].as_array().unwrap().len());
+    assert_eq!(our_gql["report"]["types"][0]["name"], rea_gqln["types"][0]["name"]);
+
+    // 2. V8 code cache (.jsc) oracle.
+    let jsc_path = dir.path().join("oracle.jsc");
+    std::fs::write(&jsc_path, synthetic_v8_cache()).unwrap();
+    let our_v8 = call_ev("runtime_bundle_show", json!({"path": jsc_path}));
+    let rea_v8 = call_ev("rea_inspect_v8_code_cache", json!({"path": jsc_path}));
+    let rea_v8n = &rea_v8["normalized_result"];
+    assert_eq!(our_v8["report"]["sha256"], rea_v8n["artifact"]["sha256"]);
+    assert_eq!(our_v8["report"]["magic"], rea_v8n["header"]["magic"]);
+    assert_eq!(our_v8["report"]["magic_build_stable"], rea_v8n["header"]["magic_build_stable"]);
+
+    // 3. Erlang BEAM oracle.
+    let beam_path = dir.path().join("oracle.beam");
+    std::fs::write(&beam_path, synthetic_beam_module()).unwrap();
+    let our_b = call_ev("runtime_bundle_show", json!({"path": beam_path}));
+    let rea_b = call_ev("rea_inspect_erlang_beam", json!({"path": beam_path, "detail": "complete"}));
+    let rea_bn = &rea_b["normalized_result"];
+    assert_eq!(our_b["report"]["sha256"], rea_bn["artifact"]["sha256"]);
+    assert_eq!(our_b["report"]["atom_encoding"], rea_bn["atom_encoding"]);
+    assert_eq!(our_b["report"]["atoms"][0]["name"], rea_bn["atoms"][0]["name"]);
+    assert_eq!(our_b["report"]["exports"][0]["function"], rea_bn["exports"][0]["function"]);
+    assert_eq!(our_b["report"]["imports"][0]["module"], rea_bn["imports"][0]["module"]);
+    assert_eq!(our_b["report"]["code"]["opcode_max"], rea_bn["code"]["opcode_max"]);
+
+    // 4. APK signature oracle.
+    let apk_bytes = breakitdown_testkit::android::signed_apk(false);
+    let apk_path = dir.path().join("oracle.apk");
+    std::fs::write(&apk_path, apk_bytes).unwrap();
+    let our_apk = call_ev("mobile_apk_signing_show", json!({"path": apk_path}));
+    let rea_apk = call_ev("rea_inspect_apk_signature", json!({"path": apk_path, "detail": "complete"}));
+    let rea_apkn = &rea_apk["normalized_result"];
+    assert_eq!(our_apk["report"]["sha256"], rea_apkn["artifact"]["sha256"]);
+    assert_eq!(our_apk["report"]["schemes"]["v2"]["present"], rea_apkn["schemes"]["v2"]["present"]);
+    assert_eq!(
+        our_apk["report"]["schemes"]["v2"]["signers"][0]["certificate"]["sha256_fingerprint"],
+        rea_apkn["schemes"]["v2"]["signers"][0]["certificate"]["sha256_fingerprint"]
+    );
+    assert_eq!(our_apk["report"]["posture"]["strongest_scheme"], rea_apkn["posture"]["strongest_scheme"]);
+
+    // 5. Release exposure audit oracle.
+    let rel_dir = dir.path().join("release_app");
+    std::fs::create_dir_all(&rel_dir).unwrap();
+    std::fs::write(rel_dir.join("package.json"), r#"{"name":"rel-app","version":"1.2.3"}"#).unwrap();
+    std::fs::write(rel_dir.join("app.js"), "console.log('hi');\n//# sourceMappingURL=app.js.map\n").unwrap();
+    std::fs::write(rel_dir.join("app.js.map"), r#"{"version":3,"sources":["src/app.ts"],"sourcesContent":["const x = 1;"],"names":[],"mappings":"AAAA"}"#)
+        .unwrap();
+    let our_rel = call_ev("security_release_audit", json!({"path": rel_dir}));
+    let rea_rel = call_ev("rea_audit_release_exposure", json!({"path": rel_dir}));
+    let rea_reln = &rea_rel["normalized_result"];
+    let our_sm = our_rel["report"]["checks"].as_array().unwrap().iter().find(|c| c["id"] == "javascript.source_map_sources").unwrap();
+    let rea_sm = rea_reln["checks"].as_array().unwrap().iter().find(|c| c["id"] == "javascript.source_map_sources").unwrap();
+    assert_eq!(our_sm["status"], rea_sm["status"]);
+    assert_eq!(our_sm["severity"], rea_sm["severity"]);
 }

@@ -4,7 +4,9 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
 pub mod ai_model;
+pub mod api_contract;
 pub mod apk_sign;
+pub mod apk_signing_full;
 pub mod arsc;
 pub mod asar;
 pub mod authenticode;
@@ -53,6 +55,8 @@ pub mod pkcs7;
 pub mod plist;
 pub mod pyc;
 pub mod pyinstaller;
+pub mod release_audit;
+pub mod runtime_bundle;
 pub mod rust_bin;
 pub mod solana;
 pub mod sourcemap;

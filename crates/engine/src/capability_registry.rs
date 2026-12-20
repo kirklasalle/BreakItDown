@@ -155,7 +155,10 @@ pub const REA_CATALOG_AUDIT: &[ReaToolEntry] = &[
         family: "artifact",
         verification: VerificationTier::Verified,
         requirements: "Node.js >=22.23.4 + rea-agents@7.2.0 (static, cross-platform)",
-        disposition: Disposition::ExposedUnique,
+        disposition: Disposition::SuppressedDuplicate {
+            canonical_tool: "security_release_audit",
+            reason: "Graduated to pure-Rust built-in security_release_audit (Stage S3 Wave 3)",
+        },
     },
     ReaToolEntry {
         rea_name: "batch_decompile",
@@ -822,14 +825,20 @@ pub const REA_CATALOG_AUDIT: &[ReaToolEntry] = &[
         family: "application",
         verification: VerificationTier::Verified,
         requirements: "Node.js >=22.23.4 + rea-agents@7.2.0 (static, cross-platform)",
-        disposition: Disposition::ExposedUnique,
+        disposition: Disposition::SuppressedDuplicate {
+            canonical_tool: "api_contract_show",
+            reason: "Graduated to pure-Rust built-in api_contract_show (Stage S3 Wave 3)",
+        },
     },
     ReaToolEntry {
         rea_name: "inspect_apk_signature",
         family: "artifact",
         verification: VerificationTier::Verified,
         requirements: "Node.js >=22.23.4 + rea-agents@7.2.0 (static, cross-platform)",
-        disposition: Disposition::ExposedUnique,
+        disposition: Disposition::SuppressedDuplicate {
+            canonical_tool: "mobile_apk_signing_show",
+            reason: "Graduated to pure-Rust built-in mobile_apk_signing_show (Stage S3 Wave 3)",
+        },
     },
     ReaToolEntry {
         rea_name: "inspect_apktool_client",
@@ -993,7 +1002,10 @@ pub const REA_CATALOG_AUDIT: &[ReaToolEntry] = &[
         family: "artifact",
         verification: VerificationTier::Verified,
         requirements: "Node.js >=22.23.4 + rea-agents@7.2.0 (static, cross-platform)",
-        disposition: Disposition::ExposedUnique,
+        disposition: Disposition::SuppressedDuplicate {
+            canonical_tool: "runtime_bundle_show",
+            reason: "Graduated to pure-Rust built-in runtime_bundle_show (Stage S3 Wave 3)",
+        },
     },
     ReaToolEntry {
         rea_name: "inspect_esp_nvs",
@@ -1431,7 +1443,10 @@ pub const REA_CATALOG_AUDIT: &[ReaToolEntry] = &[
         family: "artifact",
         verification: VerificationTier::Verified,
         requirements: "Node.js >=22.23.4 + rea-agents@7.2.0 (static, cross-platform)",
-        disposition: Disposition::ExposedUnique,
+        disposition: Disposition::SuppressedDuplicate {
+            canonical_tool: "runtime_bundle_show",
+            reason: "Graduated to pure-Rust built-in runtime_bundle_show (Stage S3 Wave 3)",
+        },
     },
     ReaToolEntry {
         rea_name: "inspect_vsix_package",
@@ -2411,7 +2426,9 @@ mod tests {
         assert!(should_expose("inspect_byte_entropy", true));
         assert!(!should_expose("inspect_devicetree", false));
         assert!(should_expose("inspect_devicetree", true));
-        assert!(should_expose("inspect_api_contract", false));
+        assert!(!should_expose("inspect_api_contract", false));
+        assert!(should_expose("inspect_api_contract", true));
+        assert!(should_expose("inspect_maven_gradle_metadata", false));
         assert!(should_expose("inspect_artifact", false));
         assert!(should_expose("future_unseen_rea_tool", false));
     }
