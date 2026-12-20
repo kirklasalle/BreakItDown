@@ -5896,3 +5896,21 @@ fn build_detach_and_api_chat_keep_build_investigations_isolated() {
     );
     assert!(journal_text(&ws_b.investigation_dir()).contains("Keep in project B"), "project B chat writes into B's journal");
 }
+
+#[test]
+fn two_room_clean_room_brief_masks_target_and_quarantines_room1() {
+    let d = tempfile::tempdir().unwrap();
+    let target_url = "https://confidential-original.example.test/app";
+    let ws = Workspace::create(d.path(), "two-room", "Rebuild cleanly", TargetRef::Website { url: target_url.into() }).unwrap();
+    std::fs::write(ws.spec_path(), r#"{"version":1,"spec_id":"sb_000","sealed_for_room2":true,"title":"Clean"}"#).unwrap();
+
+    let clean_brief = brief(&ws, "website", false, false, None, false, None);
+    assert!(!clean_brief.contains(target_url), "Two-Room Clean Room brief must mask original target URL: {clean_brief}");
+    assert!(clean_brief.contains("spec.bid.json"));
+    assert!(clean_brief.contains("Two-Room Clean Room"));
+    assert!(clean_brief.contains("sealed off"));
+
+    // Deep mode (Room 1) still sees the target URL normally.
+    let deep_brief = brief(&ws, "website", true, false, None, false, None);
+    assert!(deep_brief.contains(target_url));
+}

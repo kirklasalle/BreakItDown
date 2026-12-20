@@ -1563,3 +1563,7 @@ Build evidence graph	Build evidence graph
 Query evidence graph	Query evidence graph
 Trace cross-layer flow	Trace cross-layer flow
 Find evidence coverage gaps	Find evidence coverage gaps
+Compile behavioral blueprint	Compile behavioral blueprint
+Validate behavioral blueprint	Validate behavioral blueprint
+Show behavioral blueprint	Show behavioral blueprint
+Verify clean-room provenance	Verify clean-room provenance

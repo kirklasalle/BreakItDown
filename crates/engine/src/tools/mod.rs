@@ -120,6 +120,8 @@ pub mod wave2_tools;
 pub mod wave3_tools;
 // Stage S4 unified cross-layer evidence graph (L4 wrappers over breakitdown-evidence-graph).
 pub mod graph_tools;
+// Stage S5 Behavioral Blueprints (spec.bid.json) & Two-Room Clean-Room provenance tools.
+pub mod spec_tools;
 // GDB sessions over the machine interface (optional GDB).
 pub mod cutter_tools;
 pub mod gdb_tools;
@@ -192,6 +194,7 @@ pub fn all() -> Vec<crate::ToolSpec> {
     v.extend(wave2_tools::specs());
     v.extend(wave3_tools::specs());
     v.extend(graph_tools::specs());
+    v.extend(spec_tools::specs());
     v
 }
 

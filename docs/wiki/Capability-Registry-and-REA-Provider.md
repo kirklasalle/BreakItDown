@@ -11,11 +11,11 @@ in `crates/engine/src/capability_registry.rs` with live-captured schemas in
 
 | Disposition | Count | Behavior |
 |---|---|---|
-| **Built-in Rust (`ToolSpec`)** | **329** | Canonical native provider (runs even without Node.js/REA) |
+| **Built-in Rust (`ToolSpec`)** | **333** | Canonical native provider (runs even without Node.js/REA) |
 | **`exposed_unique` (REA)** | **49** | No built-in equivalent; exposed in `rea` toolset with status badge |
 | **`retained_distinct` (REA)** | **13** | Distinct format or session mechanics; labelled `[Distinct from <built-in>: …]` |
 | **`suppressed_duplicate` (REA)** | **227** | 1:1 overlap with a built-in tool; suppressed by default |
-| **Total default catalog** | **391** | Single deduplicated UI/CLI/MCP registry |
+| **Total default catalog** | **395** | Single deduplicated UI/CLI/MCP registry |
 
 ## Protocol, Evidence & Error Bridging
 

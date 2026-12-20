@@ -1,0 +1,231 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CleanRoomProvenance",
+  "description": "Versioned, content-addressed Clean-Room Provenance Manifest (`clean-room-provenance.json`).",
+  "type": "object",
+  "properties": {
+    "isolation_mode": {
+      "$ref": "#/$defs/IsolationMode"
+    },
+    "output_artifacts": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/OutputArtifactDigest"
+      }
+    },
+    "provenance_id": {
+      "description": "`crp_` + 64 lowercase hex SHA-256 of canonical JSON excluding `provenance_id`.",
+      "type": "string"
+    },
+    "room1_summary": {
+      "$ref": "#/$defs/Room1Summary"
+    },
+    "room2_policy": {
+      "$ref": "#/$defs/Room2Policy"
+    },
+    "spec_id": {
+      "type": "string"
+    },
+    "spec_sha256": {
+      "type": "string"
+    },
+    "verification_attestations": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/VerificationAttestation"
+      }
+    },
+    "version": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "version",
+    "provenance_id",
+    "isolation_mode",
+    "spec_id",
+    "spec_sha256",
+    "room1_summary",
+    "room2_policy"
+  ],
+  "$defs": {
+    "IsolationMode": {
+      "description": "Mode under which Room 1 and Room 2 executed.",
+      "type": "string",
+      "enum": [
+        "two_room_clean_room",
+        "single_room_clean_room"
+      ]
+    },
+    "OutputArtifactDigest": {
+      "description": "Content-addressed digest of one Room 2 output file under `app/`.",
+      "type": "object",
+      "properties": {
+        "bytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "rel_path": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "rel_path",
+        "sha256",
+        "bytes"
+      ]
+    },
+    "Room1Summary": {
+      "description": "Opaque digest-only summary of Room 1 inputs (zero target names/paths/bytes).",
+      "type": "object",
+      "properties": {
+        "evidence_record_count": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "evidence_set_digest": {
+          "type": "string"
+        },
+        "sanitization_audit": {
+          "$ref": "#/$defs/SanitizationAudit"
+        },
+        "source_graph_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unknown_record_count": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "evidence_record_count",
+        "unknown_record_count",
+        "evidence_set_digest",
+        "sanitization_audit"
+      ]
+    },
+    "Room2Policy": {
+      "description": "Enforced workspace isolation policy governing Room 2.",
+      "type": "object",
+      "properties": {
+        "allowed_workspace_paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "blocked_workspace_paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "deep_capture_blocked": {
+          "type": "boolean"
+        },
+        "investigation_store_blocked": {
+          "type": "boolean"
+        },
+        "sealed": {
+          "type": "boolean"
+        },
+        "target_access_blocked": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "sealed",
+        "target_access_blocked",
+        "investigation_store_blocked",
+        "deep_capture_blocked",
+        "allowed_workspace_paths",
+        "blocked_workspace_paths"
+      ]
+    },
+    "SanitizationAudit": {
+      "description": "Result of running the independent zero-leak verifier over a [`BehavioralBlueprint`].",
+      "type": "object",
+      "properties": {
+        "checked_strings": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SanitizationFinding"
+          }
+        },
+        "lexicon_entries_checked": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "violations": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "checked_strings",
+        "lexicon_entries_checked",
+        "violations"
+      ]
+    },
+    "SanitizationFinding": {
+      "description": "Zero-leakage sanitization audit finding (category + JSON pointer only; never echoes leaked text).",
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "location": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "category",
+        "location",
+        "detail"
+      ]
+    },
+    "VerificationAttestation": {
+      "description": "One attestation confirming a clean-room or sanitization invariant held.",
+      "type": "object",
+      "properties": {
+        "check": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "passed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "check",
+        "passed",
+        "detail"
+      ]
+    }
+  }
+}

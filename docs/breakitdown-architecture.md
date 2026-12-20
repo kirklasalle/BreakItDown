@@ -13,16 +13,16 @@ See [NOTICE.md](../NOTICE.md) for upstream attribution and license provenance.
 
 | Component | Version | License | Role | Tool Inventory |
 |---|---|---|---|---|
-| Craft Anything | `v0.7.0` (`147ae6fe`) | `MIT OR Apache-2.0` | Native Rust engine, desktop UI, CLI, MCP server, rebuild loop | **329** built-in engine tools (incl. Stage S3 Waves 1–3 analyzers, Stage S4 `graph_*` tools & `plugins_capability_registry_show`) |
+| Craft Anything | `v0.7.0` (`147ae6fe`) | `MIT OR Apache-2.0` | Native Rust engine, desktop UI, CLI, MCP server, rebuild loop | **333** built-in engine tools (incl. S3 analyzers, S4 `graph_*`, S5 `spec_*` & `plugins_capability_registry_show`) |
 | REA (`rea-agents`) | `7.2.0` | `MIT` | External local MCP stdio provider (`rea --mcp`) | **289** audited entries (`288` live full-profile + `1` hot-cold `discover_tools` meta-tool) |
-| **Combined default catalog** | — | — | Single deduplicated UI/CLI/MCP registry | **391** exposed tools (`329` built-in + `49` unique REA + `13` distinct REA; `227` 1:1 overlaps suppressed) |
+| **Combined default catalog** | — | — | Single deduplicated UI/CLI/MCP registry | **395** exposed tools (`333` built-in + `49` unique REA + `13` distinct REA; `227` 1:1 overlaps suppressed) |
 
 ### Host Prerequisites
 
 - **Building from source:** Rust toolchain `1.97+` (tested on Windows x64 with `stable` `1.100.1`).
 - **Running REA tools:** Node.js `^22.23.4 || ^24.22.1 || >=26.12.1` plus npm. Install pinned
   `rea-agents@7.2.0` with `engines_install {"engine": "rea"}` or point `Settings → Engines → REA`
-  at an existing install. Without REA installed, all 329 built-in Rust tools continue to work, and
+  at an existing install. Without REA installed, all 333 built-in Rust tools continue to work, and
   REA tools report `available: false` with actionable setup guidance.
 
 ## Canonical Capability Registry & Deduplication

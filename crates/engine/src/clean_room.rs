@@ -44,6 +44,11 @@ pub const TOOLS: &[&str] = &[
     "graph_query",
     "graph_trace_flow",
     "graph_coverage_gaps",
+    // Behavioral blueprints & Two-Room Clean-Room provenance (strictly rejects Deep Room 1 reads in Clean room).
+    "spec_compile",
+    "spec_validate",
+    "spec_show",
+    "spec_provenance_verify",
     // Generated pictures and models, and the keys that pay for them.
     "assets_image_generate",
     "assets_model_generate",

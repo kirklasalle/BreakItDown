@@ -122,16 +122,24 @@ const FLATPAK_NOTE: &str = "Craft Anything is running as a Flatpak here, and its
 pub(super) fn brief(kind: &dyn TargetKind, cx: &BriefCx, extra: Option<&str>) -> String {
     let ws = cx.ws;
     let m = &ws.manifest;
-    let target = match &m.target {
-        TargetRef::Website { url } => format!("the website {url}"),
-        TargetRef::Local { path } => format!("the program at {}", path.display()),
-        TargetRef::None => "nothing specific (build from the request)".into(),
+    let two_room = !cx.deep && ws.has_sealed_two_room_spec();
+    let target = if two_room {
+        "the sealed Behavioral Blueprint in spec.bid.json (Two-Room Clean Room)".into()
+    } else {
+        match &m.target {
+            TargetRef::Website { url } => format!("the website {url}"),
+            TargetRef::Local { path } => format!("the program at {}", path.display()),
+            TargetRef::None => "nothing specific (build from the request)".into(),
+        }
     };
     let sees = cx.sees_pictures;
-    let capture = match &m.target {
-        TargetRef::Website { .. } if !cx.deep => website_from_outside(sees),
-        TargetRef::Local { .. } if !cx.deep => program_from_outside(sees),
-        TargetRef::Website { .. } => format!(
+    let capture = if two_room {
+        "Two-Room Clean Room: Room 1 studied the original and emitted a sanitized, hash-sealed Behavioral Blueprint in spec.bid.json (provenance recorded in clean-room-provenance.json). You are Room 2: read spec.bid.json (via spec_show or build_file_read), validate it with spec_validate, build an original implementation inside app/, and verify against black-box feedback in checks/ via rebuild_check. Room 1 folders (investigation.bid/, capture/, reference/) and the original target are sealed off and must not be accessed.".into()
+    } else {
+        match &m.target {
+            TargetRef::Website { .. } if !cx.deep => website_from_outside(sees),
+            TargetRef::Local { .. } if !cx.deep => program_from_outside(sees),
+            TargetRef::Website { .. } => format!(
             "capture/ holds what we recorded from the live site: README.md (start here: its colours, fonts, spacing, breakpoints and the layout at each width), capture.json (design tokens with colours in hex, spacing and content widths, the widths its CSS switches layout at (`breakpoints`), the layout measured at each width (`layouts`: page width, heading and text sizes, each section's padding, gap, content column and items per row), a layout outline with positions in CSS pixels, headings, links, form shapes, asset lists with its font files, and the visible text), screenshot-<width>.png for each width (desktop, tablet and phone; {shots}), noise-<width>.png where parts of the page change by themselves (white squares: carousels, videos, animations; {noise}), and page.html (the rendered HTML).\n\n\
              Match it exactly, not roughly: take colours, fonts, text sizes, padding, gaps, corner radii and content widths from capture.json as exact values (make them the project's theme tokens rather than a library's defaults), load the same font families, change the layout at the same breakpoints {matches} (sections stack, columns per row and the navigation switch where the original's do), and never let the page scroll sideways on a phone. Craft Anything measures your build the same way at every width and tells you each difference.
 
@@ -146,10 +154,15 @@ pub(super) fn brief(kind: &dyn TargetKind, cx: &BriefCx, extra: Option<&str>) ->
             style = sight(sees, " and open a few of its pictures with the Read tool to learn the style", ""),
         ),
         TargetRef::None => "There is no target to study.".into(),
+        }
     };
-    let capture = match &m.target {
-        TargetRef::Website { .. } if super::kinds::website::captured_signed_in(ws) => format!("{capture}\n\n{SIGNED_IN_NOTE}"),
-        _ => capture,
+    let capture = if two_room {
+        capture
+    } else {
+        match &m.target {
+            TargetRef::Website { .. } if super::kinds::website::captured_signed_in(ws) => format!("{capture}\n\n{SIGNED_IN_NOTE}"),
+            _ => capture,
+        }
     };
     let goal = if m.own_project() { "what their request asks of the project in this folder" } else { kind.goal() };
     let mut s = format!(

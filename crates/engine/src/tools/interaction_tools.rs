@@ -590,6 +590,46 @@ const OFF_LIMITS: &str = "Clean room: the original (its files, its folder, its p
 pub fn off_limits(ws: Option<&Workspace>, tool: &str, input: &Value) -> Option<String> {
     let ws = ws?;
     let s = |k: &str| input.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
+
+    // Two-Room Clean-Room quarantine: when a sealed spec.bid.json exists, block Room 1 artifacts
+    // and protect spec.bid.json / clean-room-provenance.json from Room 2 tampering.
+    if ws.has_sealed_two_room_spec() {
+        let touches_room1 = |p: &str| !p.is_empty() && resolve_as_opened(&ws.root, p).is_some_and(|rp| ws.is_room1_quarantined(&rp));
+        let writes_spec =
+            |p: &str| !p.is_empty() && resolve_as_opened(&ws.root, p).is_some_and(|rp| inside(&ws.spec_path(), &rp) || inside(&ws.provenance_path(), &rp));
+        let room1_names = [
+            "investigation.bid",
+            "investigation.cany",
+            "transcript.json",
+            "extract-transcript.json",
+            crate::workspace::SPEC_FILE,
+            crate::workspace::PROVENANCE_FILE,
+        ];
+        let cmd_touches_room1 = |cmd: &str| {
+            let norm = cmd.to_lowercase().replace('\\', "/");
+            room1_names.iter().any(|n| norm.contains(&n.to_lowercase()))
+                || mentions(&norm, &ws.capture_dir())
+                || mentions(&norm, &ws.reference_dir())
+                || norm.contains("capture/")
+                || norm.contains("reference/")
+        };
+        let blocked = match tool {
+            "Read" | "NotebookRead" => touches_room1(&s("file_path")) || touches_room1(&s("notebook_path")),
+            "Write" | "Edit" | "MultiEdit" | "NotebookEdit" => {
+                touches_room1(&s("file_path")) || touches_room1(&s("notebook_path")) || writes_spec(&s("file_path")) || writes_spec(&s("notebook_path"))
+            }
+            "Glob" | "Grep" | "LS" => touches_room1(&s("path")),
+            t if runs_command(t) => cmd_touches_room1(&s("command")),
+            _ => false,
+        };
+        if blocked {
+            return Some(
+                "Two-Room Clean Room: Room 1 artifacts (investigation.bid/, capture/, reference/) are quarantined and spec.bid.json / clean-room-provenance.json are read-only. Build strictly from spec.bid.json inside app/ and check with checks/."
+                    .to_string(),
+            );
+        }
+    }
+
     let refused = match &ws.manifest.target {
         crate::workspace::TargetRef::Local { path } => {
             // The original and, when it's one file, the folder it sits in.

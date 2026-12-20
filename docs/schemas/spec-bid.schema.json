@@ -1,0 +1,653 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BehavioralBlueprint",
+  "description": "Versioned, content-addressed Behavioral Blueprint (`spec.bid.json`) bridging Room 1 and Room 2.",
+  "type": "object",
+  "properties": {
+    "acceptance_cases": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/AcceptanceCase"
+      }
+    },
+    "contracts": {
+      "$ref": "#/$defs/SpecContracts",
+      "default": {
+        "cli": [],
+        "http": [],
+        "ipc": [],
+        "storage": []
+      }
+    },
+    "data_shapes": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/DataShapeSpec"
+      }
+    },
+    "error_semantics": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ErrorRuleSpec"
+      }
+    },
+    "invariants": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/InvariantSpec"
+      }
+    },
+    "open_assumptions": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/SpecAssumption"
+      }
+    },
+    "sanitization_audit": {
+      "$ref": "#/$defs/SanitizationAudit"
+    },
+    "sealed_for_room2": {
+      "description": "True when verified leak-free and sealed for Room 2 clean-room synthesis.",
+      "type": "boolean"
+    },
+    "source_graph_id": {
+      "description": "Opaque `eg_<64 hex>` digest of the Room 1 evidence graph, when compiled from one.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "spec_id": {
+      "description": "`sb_` + 64 lowercase hex SHA-256 of canonical JSON excluding `spec_id`.",
+      "type": "string"
+    },
+    "state_machines": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/StateMachineSpec"
+      }
+    },
+    "title": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "version",
+    "spec_id",
+    "sealed_for_room2",
+    "title",
+    "sanitization_audit"
+  ],
+  "$defs": {
+    "AcceptanceCase": {
+      "description": "Black-box acceptance case usable by Stage S6 differential verifiers.",
+      "type": "object",
+      "properties": {
+        "expected_outcome": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/ClauseProvenance"
+        },
+        "stimulus": {
+          "type": "string"
+        },
+        "surface": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "surface",
+        "stimulus",
+        "expected_outcome",
+        "provenance"
+      ]
+    },
+    "ClauseProvenance": {
+      "description": "Provenance grounding required on every clause inside a [`BehavioralBlueprint`].",
+      "type": "object",
+      "properties": {
+        "assumption": {
+          "description": "Optional explicit assumption note when relying on an `Unknown`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "confidence": {
+          "$ref": "#/$defs/GraphConfidence"
+        },
+        "evidence_ids": {
+          "description": "Backing content-addressed evidence IDs (`ev_<64 hex>`).",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "unknown_ids": {
+          "description": "Backing open-question IDs (`unk_<16 hex>`) when behavior is not yet fully established.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "confidence"
+      ]
+    },
+    "CliContract": {
+      "description": "Abstract CLI invocation contract.",
+      "type": "object",
+      "properties": {
+        "exit_codes": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "invocation_pattern": {
+          "type": "string"
+        },
+        "options": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "provenance": {
+          "$ref": "#/$defs/ClauseProvenance"
+        },
+        "stdin_shape": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stdout_shape": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "invocation_pattern",
+        "provenance"
+      ]
+    },
+    "DataShapeSpec": {
+      "description": "Version-stable data shape contract.",
+      "type": "object",
+      "properties": {
+        "fields": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ShapeFieldSpec"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/ClauseProvenance"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "provenance"
+      ]
+    },
+    "ErrorRuleSpec": {
+      "description": "Observable error handling contract.",
+      "type": "object",
+      "properties": {
+        "condition": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "observable_status": {
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/ClauseProvenance"
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "condition",
+        "observable_status",
+        "retryable",
+        "provenance"
+      ]
+    },
+    "GraphConfidence": {
+      "description": "Confidence level mirroring [`breakitdown_evidence::Confidence`] with `JsonSchema`.",
+      "type": "string",
+      "enum": [
+        "inferred",
+        "derived",
+        "observed"
+      ]
+    },
+    "GraphSeverity": {
+      "description": "Severity level mirroring [`breakitdown_evidence::Severity`] with `JsonSchema`.",
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ]
+    },
+    "HttpEndpointContract": {
+      "description": "Relative HTTP/API contract with target hosts, domains, and query values stripped.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "idempotent": {
+          "type": "boolean"
+        },
+        "method": {
+          "type": "string"
+        },
+        "path_template": {
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/ClauseProvenance"
+        },
+        "request_shape": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "response_shape": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status_codes": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "integer",
+            "format": "uint16",
+            "maximum": 65535,
+            "minimum": 0
+          }
+        }
+      },
+      "required": [
+        "id",
+        "method",
+        "path_template",
+        "idempotent",
+        "provenance"
+      ]
+    },
+    "InvariantSpec": {
+      "description": "Observable invariant that any clean-room implementation must preserve.",
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/ClauseProvenance"
+        },
+        "statement": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "category",
+        "statement",
+        "provenance"
+      ]
+    },
+    "IpcChannelContract": {
+      "description": "Abstract IPC / bridge channel contract (target channel names scrubbed to role IDs).",
+      "type": "object",
+      "properties": {
+        "channel_role": {
+          "type": "string"
+        },
+        "direction": {
+          "type": "string"
+        },
+        "effect_summary": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "payload_shape": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "provenance": {
+          "$ref": "#/$defs/ClauseProvenance"
+        }
+      },
+      "required": [
+        "id",
+        "channel_role",
+        "direction",
+        "effect_summary",
+        "provenance"
+      ]
+    },
+    "SanitizationAudit": {
+      "description": "Result of running the independent zero-leak verifier over a [`BehavioralBlueprint`].",
+      "type": "object",
+      "properties": {
+        "checked_strings": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SanitizationFinding"
+          }
+        },
+        "lexicon_entries_checked": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "violations": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "checked_strings",
+        "lexicon_entries_checked",
+        "violations"
+      ]
+    },
+    "SanitizationFinding": {
+      "description": "Zero-leakage sanitization audit finding (category + JSON pointer only; never echoes leaked text).",
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "location": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "category",
+        "location",
+        "detail"
+      ]
+    },
+    "ShapeFieldSpec": {
+      "description": "Typed field inside a normalized behavioral data shape.",
+      "type": "object",
+      "properties": {
+        "constraints": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "value_type": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "value_type",
+        "required"
+      ]
+    },
+    "SpecAssumption": {
+      "description": "Open question or fallback assumption recorded when Room 1 evidence was incomplete.",
+      "type": "object",
+      "properties": {
+        "domain": {
+          "type": "string"
+        },
+        "fallback_behavior": {
+          "type": "string"
+        },
+        "question": {
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/GraphSeverity"
+        },
+        "unknown_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "unknown_id",
+        "domain",
+        "severity",
+        "question",
+        "fallback_behavior"
+      ]
+    },
+    "SpecContracts": {
+      "description": "Grouped behavioral interface contracts.",
+      "type": "object",
+      "properties": {
+        "cli": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CliContract"
+          }
+        },
+        "http": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/HttpEndpointContract"
+          }
+        },
+        "ipc": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/IpcChannelContract"
+          }
+        },
+        "storage": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/StorageContract"
+          }
+        }
+      }
+    },
+    "StateMachineSpec": {
+      "description": "Abstract state machine capturing observable user/system flows without target identifiers.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "initial_state": {
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/ClauseProvenance"
+        },
+        "role": {
+          "type": "string"
+        },
+        "states": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StateSpec"
+          }
+        },
+        "transitions": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/TransitionSpec"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "role",
+        "initial_state",
+        "states",
+        "provenance"
+      ]
+    },
+    "StateSpec": {
+      "description": "One observable UI or behavioral state inside a [`StateMachineSpec`].",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "observable_elements": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "role": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "role"
+      ]
+    },
+    "StorageContract": {
+      "description": "Abstract storage entity contract.",
+      "type": "object",
+      "properties": {
+        "entity_name": {
+          "type": "string"
+        },
+        "fields": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ShapeFieldSpec"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "mutability": {
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/ClauseProvenance"
+        },
+        "store_kind": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "store_kind",
+        "entity_name",
+        "mutability",
+        "provenance"
+      ]
+    },
+    "TransitionSpec": {
+      "description": "One observable transition between two states.",
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "guard": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "observable_effect": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "trigger": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "from",
+        "trigger",
+        "to",
+        "observable_effect"
+      ]
+    }
+  }
+}

@@ -16,6 +16,7 @@ breakitdown-disasm = { workspace = true }
 breakitdown-js = { workspace = true }
 breakitdown-analysis = { workspace = true }
 breakitdown-evidence-graph = { workspace = true }
+breakitdown-spec = { workspace = true }
 breakitdown-platform = { workspace = true }
 breakitdown-engines = { workspace = true }
 craft-sniff = { workspace = true }

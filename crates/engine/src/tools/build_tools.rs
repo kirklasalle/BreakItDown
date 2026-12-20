@@ -276,11 +276,21 @@ fn refused(why: String) -> ToolError {
     ToolError::new(ErrorCode::ConsentRequired, why)
 }
 
+fn two_room_refusal(ws: &Workspace, p: &Path) -> ToolError {
+    ToolError::new(ErrorCode::FeatureMissing, format!("Two-Room Clean Room blocks access to {} (Room 1 artifact).", shown(ws, p)))
+        .with_remediation("Build strictly from spec.bid.json, app/, and checks/ verifier feedback.")
+        .with_details(json!({"reason": "two_room_clean_room", "path": shown(ws, p)}))
+}
+
 fn build_files_list(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, ToolError> {
     let p: ListParams = parse_params(params)?;
     let ws = workspace(ctx)?;
     let default = if ws.manifest.app_in_root { "." } else { "app" };
     let root = in_project_or_app(&ws, p.path.as_deref().unwrap_or(default), false)?;
+    let two_room = ctx.session.clean_room() && ws.has_sealed_two_room_spec();
+    if two_room && ws.is_room1_quarantined(&root) {
+        return Err(two_room_refusal(&ws, &root));
+    }
     // Our records are hidden from a listing of the project, but a listing of one of them (the
     // builder is told to read capture/ and reference/) shows what is in it.
     let listing_own = ws.is_own_record(&root);
@@ -297,6 +307,9 @@ fn build_files_list(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, Tool
                 break;
             }
             let path = e.path();
+            if two_room && ws.is_room1_quarantined(&path) {
+                continue;
+            }
             // Craft Anything's own records are not the app, even when the app is the project
             // folder; the brief names them and the builder must leave them alone.
             if !listing_own && ws.is_own_record(&path) {
@@ -329,6 +342,10 @@ fn build_files_search(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, To
     let ws = workspace(ctx)?;
     let default = if ws.manifest.app_in_root { "." } else { "app" };
     let root = in_project_or_app(&ws, p.path.as_deref().unwrap_or(default), false)?;
+    let two_room = ctx.session.clean_room() && ws.has_sealed_two_room_spec();
+    if two_room && ws.is_room1_quarantined(&root) {
+        return Err(two_room_refusal(&ws, &root));
+    }
     if !root.exists() {
         return Err(
             ToolError::invalid(format!("{} isn't in the project.", shown(&ws, &root))).with_remediation("List the project's files with build_files_list.")
@@ -365,6 +382,9 @@ fn build_files_search(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, To
                 let name = e.file_name();
                 // A link is never followed: it may lead out of the project.
                 let skip = e.file_type().map_or(true, |t| t.is_symlink() || (t.is_dir() && SKIP.contains(&name.to_string_lossy().as_ref())));
+                if two_room && ws.is_room1_quarantined(&e.path()) {
+                    continue;
+                }
                 if !skip && (searching_own || !ws.is_own_record(&e.path())) {
                     stack.push(e.path());
                 }
@@ -445,6 +465,9 @@ fn build_file_read(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, ToolE
     let p: ReadParams = parse_params(params)?;
     let ws = workspace(ctx)?;
     let path = in_project_or_app(&ws, &p.path, false)?;
+    if ctx.session.clean_room() && ws.has_sealed_two_room_spec() && ws.is_room1_quarantined(&path) {
+        return Err(two_room_refusal(&ws, &path));
+    }
     let bytes = read_file_for_builder(&path, &p.path)?;
     if bytes.iter().take(8000).any(|b| *b == 0) {
         return Err(ToolError::invalid(format!("{} is a binary file.", p.path)).with_remediation("Read text files; look at pictures with your own viewer."));

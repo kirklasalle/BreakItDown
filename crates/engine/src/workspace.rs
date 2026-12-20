@@ -34,6 +34,10 @@ pub mod progress;
 pub const MANIFEST: &str = "breakitdown.json";
 /// Legacy workspace manifest name kept readable and editable in place for existing projects.
 pub const LEGACY_MANIFEST: &str = "craft.json";
+/// Sealed Behavioral Blueprint IR bridging Room 1 (Study) and Room 2 (Clean-Room Build).
+pub const SPEC_FILE: &str = "spec.bid.json";
+/// Auditable Clean-Room provenance manifest bound cryptographically to `spec.bid.json`.
+pub const PROVENANCE_FILE: &str = "clean-room-provenance.json";
 
 /// The manifest file path to read or write for `root`: `breakitdown.json` when present,
 /// else legacy `craft.json` when present, else `breakitdown.json` for new workspaces.
@@ -1237,6 +1241,34 @@ impl Workspace {
         self.root.join("reference")
     }
 
+    /// Path to the workspace Behavioral Blueprint (`spec.bid.json`).
+    pub fn spec_path(&self) -> PathBuf {
+        self.root.join(SPEC_FILE)
+    }
+
+    /// Path to the workspace Clean-Room provenance manifest (`clean-room-provenance.json`).
+    pub fn provenance_path(&self) -> PathBuf {
+        self.root.join(PROVENANCE_FILE)
+    }
+
+    /// True when a valid `spec.bid.json` exists with `sealed_for_room2 == true` (bounded to 16 MiB).
+    pub fn has_sealed_two_room_spec(&self) -> bool {
+        const MAX_SPEC_BYTES: u64 = 16 * 1024 * 1024;
+        let Ok(bytes) = read_file_capped(&self.spec_path(), MAX_SPEC_BYTES) else {
+            return false;
+        };
+        serde_json::from_slice::<Value>(&bytes).ok().and_then(|v| v.get("sealed_for_room2")?.as_bool()).unwrap_or(false)
+    }
+
+    /// True when `p` (or its symlink-resolved real path) sits inside any Room 1 artifact that Room 2
+    /// clean-room synthesis must never read or modify.
+    pub fn is_room1_quarantined(&self, p: &Path) -> bool {
+        const QUARANTINED: &[&str] =
+            &["investigation.bid", "investigation.cany", "capture", "reference", "attachments", "transcript.json", "extract-transcript.json"];
+        let check = |root: &Path, target: &Path| QUARANTINED.iter().any(|name| inside(&root.join(name), target));
+        check(&self.root, p) || matches!((real_path(&self.root), real_path(p)), (Some(root), Some(target)) if check(&root, &target))
+    }
+
     /// The person's pictures of the original, in the order they were added.
     pub fn references(&self) -> Vec<PathBuf> {
         pictures_in(&self.reference_dir())
@@ -1366,6 +1398,8 @@ pub const OWN_NAMES: &[&str] = &[
     "attachments",
     "investigation.bid",
     "investigation.cany",
+    SPEC_FILE,
+    PROVENANCE_FILE,
     crate::pins::PINNED,
 ];
 

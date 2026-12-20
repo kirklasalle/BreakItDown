@@ -184,7 +184,17 @@ Status: **Completed (`v0.11.0`)** — Pure-Rust, zero-`unsafe`, `wasm32-unknown-
   - `graph_coverage_gaps`: identifies dangling references and unverified paths, emitting ranked
     `Unknown` records.
 
-## 7. Stage S5 — Specification-First Clean-Room Synthesis (`crates/spec`, `L2`/`L4`)
+## 7. Stage S5 — Specification-First Clean-Room Synthesis (`crates/spec`, `L2`/`L4`) *(Completed in `v0.12.0`)*
+
+Status: **Completed (`v0.12.0`)** — Pure-Rust, zero-`unsafe`, `wasm32-unknown-unknown`-compatible
+`breakitdown-spec` (`crates/spec`, `L2`, with `breakitdown-evidence-graph` promoted to `L1`) compiles
+versioned, content-addressed Behavioral Blueprints (`spec.bid.json`) and Clean-Room provenance
+manifests (`clean-room-provenance.json`) with published Draft 2020-12 schemas
+([`spec-bid.schema.json`](schemas/spec-bid.schema.json),
+[`clean-room-provenance.schema.json`](schemas/clean-room-provenance.schema.json)), zero-leak
+`ForbiddenLexicon` verification, four engine tools (`spec_compile`, `spec_validate`, `spec_show`,
+`spec_provenance_verify`), and runtime Room 1/Room 2 quarantine across `Workspace`, `build_tools`,
+`interaction_tools::off_limits`, and `brief.rs`.
 
 Insert a versioned **Behavioral Blueprint (`spec.bid.json`)** IR between **Study** and **Build**:
 
