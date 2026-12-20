@@ -149,7 +149,7 @@ pub fn confidence_rank(c: Confidence) -> u8 {
 
 /// Prevent graph tools and capability-registry snapshots from feeding back into future builds.
 pub fn is_indexable_operation(op: &str) -> bool {
-    !op.starts_with("graph_") && op != "plugins_capability_registry_show"
+    !op.starts_with("graph_") && !op.starts_with("spec_") && !op.starts_with("verify_") && op != "plugins_capability_registry_show"
 }
 
 /// Node categories in the unified cross-layer evidence graph.

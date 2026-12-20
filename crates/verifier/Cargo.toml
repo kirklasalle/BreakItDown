@@ -1,0 +1,29 @@
+[package]
+name = "breakitdown-verifier"
+description = "Universal differential behavioral verifiers (CLI/I/O, HTTP/RPC/HAR/PCAP, desktop/a11y, format/codec) for BreakItDown"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+base64 = "0.22"
+breakitdown-evidence = { workspace = true }
+breakitdown-evidence-graph = { workspace = true }
+breakitdown-formats = { workspace = true }
+breakitdown-platform = { workspace = true }
+breakitdown-spec = { workspace = true }
+craft-image-codecs = { workspace = true }
+hex = { workspace = true }
+schemars = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+
+[dev-dependencies]
+breakitdown-testkit = { workspace = true }
+png = "0.17"
+tempfile = "3"

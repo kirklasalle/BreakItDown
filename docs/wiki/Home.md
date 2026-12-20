@@ -1,18 +1,18 @@
 # BreakItDown Wiki
 
-Welcome to the **BreakItDown** documentation wiki (`v0.12.0`).
+Welcome to the **BreakItDown** documentation wiki (`v0.13.0`).
 
 BreakItDown is a standalone, pure-Rust software reverse-engineering, behavioral specification, and
 clean-room synthesis platform (`MIT OR Apache-2.0`). It ships a desktop app (`egui`), CLI, MCP
 server, and Web/WASM browser viewer powered by one layered engine (`L0`–`L6`).
 
-## At a Glance (`v0.12.0`)
+## At a Glance (`v0.13.0`)
 
 | Metric | Value |
 |---|---|
-| Built-in pure-Rust tools | **333** (S3 graduated 21 static REA analyzers; S4 added `graph_*`; S5 added `spec_*`) |
+| Built-in pure-Rust tools | **338** (S3 graduated 21 static REA analyzers; S4 `graph_*`; S5 `spec_*`; S6 `verify_*`) |
 | Audited REA `7.2.0` MCP tools | **289** (`49` unique + `13` distinct exposed; `227` 1:1 overlaps suppressed) |
-| Combined deduplicated catalog | **395** tools across UI, CLI, MCP, and AI |
+| Combined deduplicated catalog | **400** tools across UI, CLI, MCP, and AI |
 | External Storytold git dependencies | **0** (Stage S1 completed; 27 crates vendored in `vendor/craft-libs/`) |
 | License | `MIT OR Apache-2.0` (REA external provider: `MIT`) |
 

@@ -5914,3 +5914,95 @@ fn two_room_clean_room_brief_masks_target_and_quarantines_room1() {
     let deep_brief = brief(&ws, "website", true, false, None, false, None);
     assert!(deep_brief.contains(target_url));
 }
+
+#[test]
+fn differential_verifier_check_maps_honest_grades_and_refinement_flags() {
+    use breakitdown_verifier::{CaseOutcome, CaseResult, FieldDiff, VerificationReport, VerifierSurface};
+
+    let check = DifferentialVerifierCheck;
+    let pass_rep = VerificationReport::build(
+        VerifierSurface::CliIo,
+        90.0,
+        true,
+        None,
+        vec![CaseResult {
+            id: "c1".into(),
+            title: "CLI pass".into(),
+            surface: VerifierSurface::CliIo,
+            outcome: CaseOutcome::Passed,
+            score: Some(100.0),
+            duration_ms: 1,
+            diffs: Vec::new(),
+            limitations: Vec::new(),
+            backing_clause_id: None,
+        }],
+    );
+    let pass_cr = kinds::differential::report_to_check_result(1, &pass_rep, Vec::new());
+    assert!(pass_cr.passed);
+    assert!(pass_cr.good(90.0));
+    assert!(check.can_refine(&pass_cr));
+
+    let fail_rep = VerificationReport::build(
+        VerifierSurface::CliIo,
+        90.0,
+        true,
+        None,
+        vec![CaseResult {
+            id: "c2".into(),
+            title: "CLI fail".into(),
+            surface: VerifierSurface::CliIo,
+            outcome: CaseOutcome::Failed,
+            score: Some(0.0),
+            duration_ms: 1,
+            diffs: vec![FieldDiff::new("exit_code", "exit_code_mismatch", "0", "2")],
+            limitations: Vec::new(),
+            backing_clause_id: None,
+        }],
+    );
+    let fail_cr = kinds::differential::report_to_check_result(1, &fail_rep, Vec::new());
+    assert!(!fail_cr.passed);
+    assert!(!fail_cr.good(90.0));
+    assert!(check.can_refine(&fail_cr));
+    assert_eq!(fail_cr.claims.len(), 1);
+    assert!(!fail_cr.claims[0].passed);
+
+    let partial_rep = VerificationReport::build(
+        VerifierSurface::DesktopA11y,
+        90.0,
+        true,
+        None,
+        vec![
+            CaseResult {
+                id: "c3".into(),
+                title: "A11y".into(),
+                surface: VerifierSurface::DesktopA11y,
+                outcome: CaseOutcome::Passed,
+                score: Some(100.0),
+                duration_ms: 1,
+                diffs: Vec::new(),
+                limitations: Vec::new(),
+                backing_clause_id: None,
+            },
+            CaseResult {
+                id: "c4".into(),
+                title: "Missing frame".into(),
+                surface: VerifierSurface::DesktopA11y,
+                outcome: CaseOutcome::Partial,
+                score: None,
+                duration_ms: 1,
+                diffs: Vec::new(),
+                limitations: vec!["baseline image missing".into()],
+                backing_clause_id: None,
+            },
+        ],
+    );
+    let partial_cr = kinds::differential::report_to_check_result(1, &partial_rep, Vec::new());
+    assert!(partial_cr.passed);
+    assert!(!partial_cr.good(90.0), "partial evidence must never count as good/verified");
+    assert_eq!(partial_cr.unknowns.len(), 1);
+
+    let unverified_rep = VerificationReport::build(VerifierSurface::BlueprintSuite, 90.0, true, None, Vec::new());
+    let unv_cr = kinds::differential::report_to_check_result(1, &unverified_rep, Vec::new());
+    assert!(!unv_cr.passed);
+    assert!(!check.can_refine(&unv_cr), "missing oracle cannot be fixed by another builder turn");
+}

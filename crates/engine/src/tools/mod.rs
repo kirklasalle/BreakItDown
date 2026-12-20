@@ -122,6 +122,8 @@ pub mod wave3_tools;
 pub mod graph_tools;
 // Stage S5 Behavioral Blueprints (spec.bid.json) & Two-Room Clean-Room provenance tools.
 pub mod spec_tools;
+// Stage S6 Universal Differential Behavioral Verifier tools.
+pub mod verifier_tools;
 // GDB sessions over the machine interface (optional GDB).
 pub mod cutter_tools;
 pub mod gdb_tools;
@@ -195,6 +197,7 @@ pub fn all() -> Vec<crate::ToolSpec> {
     v.extend(wave3_tools::specs());
     v.extend(graph_tools::specs());
     v.extend(spec_tools::specs());
+    v.extend(verifier_tools::specs());
     v
 }
 

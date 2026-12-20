@@ -595,8 +595,11 @@ pub fn off_limits(ws: Option<&Workspace>, tool: &str, input: &Value) -> Option<S
     // and protect spec.bid.json / clean-room-provenance.json from Room 2 tampering.
     if ws.has_sealed_two_room_spec() {
         let touches_room1 = |p: &str| !p.is_empty() && resolve_as_opened(&ws.root, p).is_some_and(|rp| ws.is_room1_quarantined(&rp));
-        let writes_spec =
-            |p: &str| !p.is_empty() && resolve_as_opened(&ws.root, p).is_some_and(|rp| inside(&ws.spec_path(), &rp) || inside(&ws.provenance_path(), &rp));
+        let writes_spec = |p: &str| {
+            !p.is_empty()
+                && resolve_as_opened(&ws.root, p)
+                    .is_some_and(|rp| inside(&ws.spec_path(), &rp) || inside(&ws.provenance_path(), &rp) || inside(&ws.verifier_suite_path(), &rp))
+        };
         let room1_names = [
             "investigation.bid",
             "investigation.cany",

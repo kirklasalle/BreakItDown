@@ -25,6 +25,7 @@ const LAYERS: &[(&str, u8)] = &[
     ("breakitdown-analysis", 2),
     ("breakitdown-spec", 2),
     ("breakitdown-platform", 2),
+    ("breakitdown-verifier", 3),
     ("breakitdown-engines", 3),
     ("breakitdown-engine", 4),
     ("breakitdown-ai", 5),
@@ -356,6 +357,8 @@ fn schemas(root: &Path, check: bool) -> bool {
         ("evidence-graph.schema.json", breakitdown_engine::tools::graph_tools::evidence_graph_schema()),
         ("spec-bid.schema.json", breakitdown_engine::tools::spec_tools::spec_bid_schema()),
         ("clean-room-provenance.schema.json", breakitdown_engine::tools::spec_tools::clean_room_provenance_schema()),
+        ("differential-verification.schema.json", breakitdown_engine::tools::verifier_tools::differential_verification_schema()),
+        ("verifier-suite.schema.json", breakitdown_engine::tools::verifier_tools::verifier_suite_schema()),
     ];
     let mut ok = true;
     for (name, schema) in files {

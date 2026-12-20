@@ -1560,3 +1560,8 @@ Compile behavioral blueprint	Compile behavioral blueprint
 Validate behavioral blueprint	Validate behavioral blueprint
 Show behavioral blueprint	Show behavioral blueprint
 Verify clean-room provenance	Verify clean-room provenance
+Verify CLI & I/O behavior	Verify CLI & I/O behavior
+Verify HTTP & protocol replay	Verify HTTP & protocol replay
+Verify desktop UI & accessibility	Verify desktop UI & accessibility
+Verify format & codec corpus	Verify format & codec corpus
+Verify blueprint acceptance suite	Verify blueprint acceptance suite

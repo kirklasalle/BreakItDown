@@ -18,6 +18,7 @@ breakitdown-analysis = { workspace = true }
 breakitdown-evidence-graph = { workspace = true }
 breakitdown-spec = { workspace = true }
 breakitdown-platform = { workspace = true }
+breakitdown-verifier = { workspace = true }
 breakitdown-engines = { workspace = true }
 craft-sniff = { workspace = true }
 serde = { workspace = true }

@@ -8,7 +8,7 @@ flowchart TB
     L7["Apps: desktop (egui), CLI/MCP, web (WASM)"] --> L6["L6: ui-egui"]
     L6 --> L5["L5: ai, mcp, setup"]
     L5 --> L4["L4: engine (Registry, ToolSpec, Evidence, Plugins)"]
-    L4 --> L3["L3: engines (Ghidra, JADX, REA MCP, CDP, Rizin...)"]
+    L4 --> L3["L3: engines (Ghidra, JADX, REA MCP, CDP, Rizin...), verifier"]
     L3 --> L2["L2: analysis, spec, platform (process, sync)"]
     L2 --> L1["L1: disasm, evidence-graph, js (oxc)"]
     L1 --> L0["L0: evidence, formats (27 vendored craft-libs crates)"]

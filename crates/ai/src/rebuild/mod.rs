@@ -64,8 +64,8 @@ pub mod tools;
 
 use brief::*;
 pub use kinds::{
-    AppKind, BriefCx, BuildCheck, Check, CheckCx, CheckStop, DetectCx, GameKind, KindRegistry, KindWords, MechanicsCheck, TargetKind, WebVisualCheck,
-    WebsiteKind,
+    AppKind, BriefCx, BuildCheck, Check, CheckCx, CheckStop, DetectCx, DifferentialVerifierCheck, GameKind, KindRegistry, KindWords, MechanicsCheck,
+    TargetKind, WebVisualCheck, WebsiteKind,
 };
 pub use locate::game_folder;
 use locate::*;

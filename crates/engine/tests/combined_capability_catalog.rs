@@ -116,12 +116,12 @@ fn capability_registry_reports_deduplicated_union_in_both_modes() {
         let res = &out["result"];
         assert_eq!(res["upstream"]["craft_anything"], capability_registry::CRAFT_ANYTHING_VERSION);
         assert_eq!(res["upstream"]["rea"], format!("rea-agents@{}", capability_registry::REA_VERSION));
-        assert_eq!(res["counts"]["builtin_tools"], 333);
+        assert_eq!(res["counts"]["builtin_tools"], 338);
         assert_eq!(res["counts"]["rea_total_audited"], 289);
         assert_eq!(res["counts"]["rea_exposed_unique"], 49);
         assert_eq!(res["counts"]["rea_retained_distinct"], 13);
         assert_eq!(res["counts"]["rea_suppressed_duplicates"], 227);
-        assert_eq!(res["counts"]["combined_exposed_total"], 395);
+        assert_eq!(res["counts"]["combined_exposed_total"], 400);
 
         let reg = engine.registry();
         assert!(reg.get("db_sqlite_show").is_some());
@@ -145,6 +145,11 @@ fn capability_registry_reports_deduplicated_union_in_both_modes() {
         assert!(reg.get("spec_validate").is_some());
         assert!(reg.get("spec_show").is_some());
         assert!(reg.get("spec_provenance_verify").is_some());
+        assert!(reg.get("verify_cli_matrix").is_some());
+        assert!(reg.get("verify_http_protocol").is_some());
+        assert!(reg.get("verify_desktop_a11y").is_some());
+        assert!(reg.get("verify_format_codec").is_some());
+        assert!(reg.get("verify_blueprint_suite").is_some());
         assert!(reg.get("rea_inspect_sqlite_database").is_none());
         assert!(reg.get("rea_list_adb_devices").is_none());
         assert!(reg.get("rea_inspect_binary_hardening").is_none());

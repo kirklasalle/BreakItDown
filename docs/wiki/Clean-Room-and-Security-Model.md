@@ -9,11 +9,13 @@
 2. **Untrusted target content tagging & graph isolation:** Target-derived outputs set `Effects::CARRIES_TARGET_CONTENT`
    and `Evidence::carries_target_content = true`, instructing agents and UI consumers to treat target
    strings and metadata as untrusted data rather than instructions. The Stage S4 evidence graph
-   The Stage S4 evidence graph strictly partitions `<project>.bid/graph/clean-evidence-graph.json` from
+   strictly partitions `<project>.bid/graph/clean-evidence-graph.json` from
    `evidence-graph.json` so Clean room never reads Deep-mode or target-content records. Stage S5
    adds **Two-Room Clean-Room isolation**: when `spec.bid.json` is sealed for Room 2, builders are
    quarantined to `spec.bid.json`, `app/`, and `checks/` (blocking Room 1 folders, target paths, and
-   blueprint edits) with cryptographic provenance recorded in `clean-room-provenance.json`.
+   blueprint edits) with cryptographic provenance recorded in `clean-room-provenance.json`. Stage S6
+   extends this quarantine to all differential verifiers (`verify_*` and `DifferentialVerifierCheck`),
+   refusing Room 1 baselines in Clean Room and enforcing loopback-only HTTP replay against SSRF.
 3. **External tool approvals (`other_tools`):** Every REA tool requires consent (`consent = true`).
    - API-backed rebuilds route `ConsentNeeded` events through `Worker::approve_tool` and Inbox
      permission cards with real `ToolStarted` arguments (never `null`).

@@ -6,6 +6,7 @@
 pub mod a11y_floor;
 mod app;
 pub mod carry_over;
+pub mod differential;
 mod game;
 pub mod mechanics;
 pub mod own;
@@ -17,6 +18,7 @@ pub mod website;
 mod website_language;
 
 pub use app::{AppKind, RUNS_BRIEF};
+pub use differential::DifferentialVerifierCheck;
 pub use game::{CreditsCheck, GameKind};
 pub use mechanics::MechanicsCheck;
 pub use runs::RunsCheck;

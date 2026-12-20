@@ -4,7 +4,7 @@ members = ["crates/*", "apps/*", "xtask"]
 exclude = ["vendor"]
 
 [workspace.package]
-version = "0.12.0"
+version = "0.13.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.97"
@@ -25,6 +25,7 @@ breakitdown-analysis = { path = "crates/analysis" }
 breakitdown-evidence-graph = { path = "crates/evidence-graph" }
 breakitdown-spec = { path = "crates/spec" }
 breakitdown-platform = { path = "crates/platform" }
+breakitdown-verifier = { path = "crates/verifier" }
 breakitdown-engines = { path = "crates/engines" }
 breakitdown-engine = { path = "crates/engine" }
 breakitdown-ai = { path = "crates/ai" }

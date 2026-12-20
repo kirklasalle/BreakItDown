@@ -1,0 +1,207 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VerificationReport",
+  "description": "Versioned, content-addressed differential verification report (`differential-verification.json`).",
+  "type": "object",
+  "properties": {
+    "cases": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/CaseResult"
+      }
+    },
+    "cases_failed": {
+      "type": "integer",
+      "format": "uint",
+      "minimum": 0
+    },
+    "cases_partial": {
+      "type": "integer",
+      "format": "uint",
+      "minimum": 0
+    },
+    "cases_passed": {
+      "type": "integer",
+      "format": "uint",
+      "minimum": 0
+    },
+    "cases_total": {
+      "type": "integer",
+      "format": "uint",
+      "minimum": 0
+    },
+    "cases_unverified": {
+      "type": "integer",
+      "format": "uint",
+      "minimum": 0
+    },
+    "clean_room_safe": {
+      "type": "boolean"
+    },
+    "grade": {
+      "$ref": "#/$defs/VerificationGrade"
+    },
+    "overall_score": {
+      "description": "Mean of case scores in `0.0..=100.0`, rounded to 2 decimal places (`None` if no case scored).",
+      "type": [
+        "number",
+        "null"
+      ],
+      "format": "double"
+    },
+    "remediation_hints": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "report_id": {
+      "description": "`vr_` + 64 lowercase hex SHA-256 of canonical JSON excluding `report_id`.",
+      "type": "string"
+    },
+    "spec_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "surface": {
+      "$ref": "#/$defs/VerifierSurface"
+    },
+    "threshold": {
+      "type": "number",
+      "format": "double"
+    },
+    "version": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "version",
+    "report_id",
+    "surface",
+    "grade",
+    "threshold",
+    "cases_total",
+    "cases_passed",
+    "cases_failed",
+    "cases_partial",
+    "cases_unverified",
+    "clean_room_safe"
+  ],
+  "$defs": {
+    "CaseOutcome": {
+      "description": "Per-case verification outcome.",
+      "type": "string",
+      "enum": [
+        "passed",
+        "failed",
+        "partial",
+        "unverified"
+      ]
+    },
+    "CaseResult": {
+      "description": "Outcome of one differential verifier case.",
+      "type": "object",
+      "properties": {
+        "backing_clause_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "diffs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FieldDiff"
+          }
+        },
+        "duration_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "id": {
+          "type": "string"
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "outcome": {
+          "$ref": "#/$defs/CaseOutcome"
+        },
+        "score": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "surface": {
+          "$ref": "#/$defs/VerifierSurface"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "surface",
+        "outcome",
+        "duration_ms"
+      ]
+    },
+    "FieldDiff": {
+      "description": "One bounded structural or behavioral mismatch discovered during verification.",
+      "type": "object",
+      "properties": {
+        "actual": {
+          "type": "string"
+        },
+        "expected": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "kind",
+        "expected",
+        "actual"
+      ]
+    },
+    "VerificationGrade": {
+      "description": "Honest aggregate verdict for a [`VerificationReport`].\n\nUnverified or partial cases never promote to [`VerificationGrade::VerifiedPass`].",
+      "type": "string",
+      "enum": [
+        "verified_pass",
+        "verified_fail",
+        "partial",
+        "unverified"
+      ]
+    },
+    "VerifierSurface": {
+      "description": "Target surface evaluated by a differential verifier harness.",
+      "type": "string",
+      "enum": [
+        "cli_io",
+        "http_protocol",
+        "desktop_a11y",
+        "format_codec",
+        "blueprint_suite"
+      ]
+    }
+  }
+}

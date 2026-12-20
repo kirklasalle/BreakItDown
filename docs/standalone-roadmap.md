@@ -208,7 +208,15 @@ Insert a versioned **Behavioral Blueprint (`spec.bid.json`)** IR between **Study
   - *Room 2 (Build):* the coding agent operates strictly from `spec.bid.json` and verifier feedback
     with zero visibility into target files, producing an auditable clean-room provenance manifest.
 
-## 8. Stage S6 — Universal Differential Behavioral Verification (`crates/verifier`, `L3`/`L4`)
+## 8. Stage S6 — Universal Differential Behavioral Verification (`crates/verifier`, `L3`/`L4`) *(Completed in `v0.13.0`)*
+
+Status: **Completed (`v0.13.0`)** — Pure-Rust, zero-`unsafe` `L3` crate `breakitdown-verifier`
+(`crates/verifier`) ships all four differential harnesses (`cli_io`, `http_protocol`, `desktop_a11y`,
+`format_codec`) plus the blueprint-reconciled `suite` runner, published Draft 2020-12 schemas
+([`differential-verification.schema.json`](schemas/differential-verification.schema.json),
+[`verifier-suite.schema.json`](schemas/verifier-suite.schema.json)), five `verify_*` engine tools
+with Two-Room Clean-Room quarantine and SSRF loopback-only enforcement, and `DifferentialVerifierCheck`
+integrated into the `Study → Build → Check → Refine` loop.
 
 Generalize the repeatable website `Study → Build → Check → Refine` loop across four additional
 verifier harnesses:

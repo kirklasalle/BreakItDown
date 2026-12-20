@@ -1,0 +1,808 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VerifierSuiteConfig",
+  "description": "Persisted `verifier-suite.json` configuration consumed by `verify_blueprint_suite` and\n`DifferentialVerifierCheck`.",
+  "type": "object",
+  "properties": {
+    "cli": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CliMatrixRequest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "codec": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CodecVerifyRequest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "desktop": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DesktopVerifyRequest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "http": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/HttpVerifyRequest"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "spec_path": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "threshold": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "format": "double"
+    },
+    "title": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "version": {
+      "type": "integer",
+      "format": "uint32",
+      "default": 1,
+      "minimum": 0
+    }
+  },
+  "$defs": {
+    "BuiltinCodecOracle": {
+      "description": "Built-in pure-Rust `breakitdown-formats` accept/reject oracles.",
+      "type": "string",
+      "enum": [
+        "json",
+        "har",
+        "pcap",
+        "zip",
+        "tar",
+        "sqlite_header",
+        "pe_header",
+        "elf_header",
+        "wasm_module",
+        "utf8_lines"
+      ]
+    },
+    "CapturedHttpResponse": {
+      "description": "A previously captured candidate response for offline contract diffing.",
+      "type": "object",
+      "properties": {
+        "body_utf8": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "content_type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "headers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {}
+        },
+        "method": {
+          "type": "string"
+        },
+        "path_and_query": {
+          "type": "string"
+        },
+        "status": {
+          "type": "integer",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0
+        }
+      },
+      "required": [
+        "method",
+        "path_and_query",
+        "status"
+      ]
+    },
+    "CliCaseSpec": {
+      "description": "One CLI invocation matrix test case.",
+      "type": "object",
+      "properties": {
+        "args": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "backing_clause_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "check_filesystem": {
+          "type": "boolean",
+          "default": true
+        },
+        "env": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {}
+        },
+        "expected_exit_code": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int32"
+        },
+        "expected_files": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ExpectedFileSpec"
+          }
+        },
+        "expected_stderr": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expected_stdout": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "seed_files": {
+          "description": "Files created inside the sandbox before execution (UTF-8 text, or `base64:<payload>`).",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {}
+        },
+        "stderr_mode": {
+          "$ref": "#/$defs/OutputCompareMode",
+          "default": "ignore"
+        },
+        "stdin_base64": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stdin_utf8": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stdout_mode": {
+          "$ref": "#/$defs/OutputCompareMode",
+          "default": "normalized_text"
+        },
+        "timeout_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "default": 10000,
+          "minimum": 0
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "CliMatrixRequest": {
+      "description": "Parameters for a CLI & Native I/O differential verification run.",
+      "type": "object",
+      "properties": {
+        "baseline_base_args": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "baseline_executable": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "candidate_base_args": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "candidate_executable": {
+          "type": "string"
+        },
+        "cases": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CliCaseSpec"
+          }
+        },
+        "clean_room": {
+          "type": "boolean",
+          "default": false
+        },
+        "threshold": {
+          "type": "number",
+          "format": "double",
+          "default": 100.0
+        }
+      },
+      "required": [
+        "candidate_executable"
+      ]
+    },
+    "CodecVerifyRequest": {
+      "description": "Parameters for a Format & Codec differential corpus run.",
+      "type": "object",
+      "properties": {
+        "baseline_decode_args": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "baseline_executable": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "builtin_oracle": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BuiltinCodecOracle"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "candidate_decode_args": {
+          "description": "Args for decoding; `\"{input}\"` is replaced by a temp input file path (else piped via stdin).",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "candidate_encode_args": {
+          "description": "Optional encoder args enabling `decode -> encode -> decode` round-trip fidelity checks.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "candidate_executable": {
+          "type": "string"
+        },
+        "clean_room": {
+          "type": "boolean",
+          "default": false
+        },
+        "corpus": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CorpusInput"
+          }
+        },
+        "include_synthetic_hostile": {
+          "type": "boolean",
+          "default": true
+        },
+        "threshold": {
+          "type": "number",
+          "format": "double",
+          "default": 100.0
+        },
+        "timeout_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "default": 10000,
+          "minimum": 0
+        }
+      },
+      "required": [
+        "candidate_executable"
+      ]
+    },
+    "CorpusCaseKind": {
+      "type": "string",
+      "enum": [
+        "valid",
+        "boundary",
+        "hostile"
+      ]
+    },
+    "CorpusInput": {
+      "description": "One corpus input sample (`inline UTF-8`, `base64`, or file path).",
+      "type": "object",
+      "properties": {
+        "backing_clause_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expected_accept": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "expected_decoded_json": true,
+        "expected_decoded_sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "input_base64": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "input_path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "input_utf8": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "$ref": "#/$defs/CorpusCaseKind"
+        }
+      },
+      "required": [
+        "id",
+        "kind"
+      ]
+    },
+    "DesktopVerifyRequest": {
+      "description": "Request payload for Desktop & Interactive App differential verification.",
+      "type": "object",
+      "properties": {
+        "baseline_tree": true,
+        "baseline_tree_path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "candidate_tree": true,
+        "candidate_tree_path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "frames": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/FramePairSpec"
+          }
+        },
+        "require_all_interactive_controls": {
+          "type": "boolean",
+          "default": true
+        },
+        "visual_threshold": {
+          "type": "number",
+          "format": "double",
+          "default": 85.0
+        },
+        "walkthrough_steps": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/WalkthroughStepCheck"
+          }
+        }
+      }
+    },
+    "ExpectedFileSpec": {
+      "description": "Declarative post-run assertion on one relative file inside the sandbox directory.",
+      "type": "object",
+      "properties": {
+        "exists": {
+          "type": "boolean",
+          "default": true
+        },
+        "json_shape": true,
+        "rel_path": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "utf8_contains": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "rel_path"
+      ]
+    },
+    "FramePairSpec": {
+      "description": "One multi-size screenshot frame pair to compare.",
+      "type": "object",
+      "properties": {
+        "baseline_image_path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "candidate_image_path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "height": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "label": {
+          "type": "string"
+        },
+        "min_similarity": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "width": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "label",
+        "width",
+        "height"
+      ]
+    },
+    "HttpVerifyRequest": {
+      "description": "Request payload for HTTP / RPC / Protocol differential replay verification.",
+      "type": "object",
+      "properties": {
+        "baseline": {
+          "$ref": "#/$defs/ProtocolBaselineSource"
+        },
+        "candidate": {
+          "$ref": "#/$defs/ProtocolCandidateTarget"
+        },
+        "clean_room": {
+          "type": "boolean",
+          "default": false
+        },
+        "threshold": {
+          "type": "number",
+          "format": "double",
+          "default": 100.0
+        }
+      },
+      "required": [
+        "baseline",
+        "candidate"
+      ]
+    },
+    "OutputCompareMode": {
+      "description": "How stdout or stderr streams are compared.",
+      "type": "string",
+      "enum": [
+        "exact",
+        "normalized_text",
+        "json_structural",
+        "json_exact",
+        "line_set",
+        "ignore"
+      ]
+    },
+    "ProtocolBaselineSource": {
+      "description": "Baseline source defining the expected request sequence and response contracts.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "steps"
+            },
+            "steps": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ProtocolStepSpec"
+              }
+            }
+          },
+          "required": [
+            "kind",
+            "steps"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "har_file"
+            },
+            "max_steps": {
+              "type": "integer",
+              "format": "uint",
+              "default": 128,
+              "minimum": 0
+            },
+            "only_hosts": {
+              "type": "array",
+              "default": [],
+              "items": {
+                "type": "string"
+              }
+            },
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "path"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "pcap_file"
+            },
+            "max_steps": {
+              "type": "integer",
+              "format": "uint",
+              "default": 128,
+              "minimum": 0
+            },
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "path"
+          ]
+        }
+      ]
+    },
+    "ProtocolCandidateTarget": {
+      "description": "Candidate target receiving the replayed requests.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "base_url": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "const": "live_loopback"
+            },
+            "timeout_ms": {
+              "type": "integer",
+              "format": "uint64",
+              "default": 5000,
+              "minimum": 0
+            }
+          },
+          "required": [
+            "kind",
+            "base_url"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "captured_responses"
+            },
+            "responses": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/CapturedHttpResponse"
+              }
+            }
+          },
+          "required": [
+            "kind",
+            "responses"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "har_file"
+            },
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "path"
+          ]
+        }
+      ]
+    },
+    "ProtocolStepSpec": {
+      "description": "One expected HTTP or JSON-RPC step contract.",
+      "type": "object",
+      "properties": {
+        "backing_clause_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "body_utf8": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expect_jsonrpc_error": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "expected_content_type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expected_headers": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "expected_json_outline": true,
+        "expected_status": {
+          "type": "integer",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0
+        },
+        "headers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {}
+        },
+        "id": {
+          "type": "string"
+        },
+        "is_jsonrpc": {
+          "type": "boolean",
+          "default": false
+        },
+        "method": {
+          "type": "string"
+        },
+        "path_and_query": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "method",
+        "path_and_query",
+        "expected_status"
+      ]
+    },
+    "WalkthroughStepCheck": {
+      "description": "One scripted walkthrough step verification record.",
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "baseline_after_tree": true,
+        "candidate_after_tree": true,
+        "expected_dispatched": {
+          "type": "boolean",
+          "default": true
+        },
+        "step_id": {
+          "type": "string"
+        },
+        "target_element": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "step_id",
+        "action",
+        "target_element"
+      ]
+    }
+  }
+}

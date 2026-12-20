@@ -49,6 +49,12 @@ pub const TOOLS: &[&str] = &[
     "spec_validate",
     "spec_show",
     "spec_provenance_verify",
+    // Universal differential behavioral verifiers (block Room 1 baselines in Clean room).
+    "verify_cli_matrix",
+    "verify_http_protocol",
+    "verify_desktop_a11y",
+    "verify_format_codec",
+    "verify_blueprint_suite",
     // Generated pictures and models, and the keys that pay for them.
     "assets_image_generate",
     "assets_model_generate",

@@ -38,6 +38,11 @@ pub const LEGACY_MANIFEST: &str = "craft.json";
 pub const SPEC_FILE: &str = "spec.bid.json";
 /// Auditable Clean-Room provenance manifest bound cryptographically to `spec.bid.json`.
 pub const PROVENANCE_FILE: &str = "clean-room-provenance.json";
+/// Differential behavioral verifier suite configuration read by `verify_blueprint_suite` and
+/// `DifferentialVerifierCheck`.
+pub const VERIFIER_SUITE_FILE: &str = "verifier-suite.json";
+/// Differential verification report written under `checks/round-N/`.
+pub const DIFFERENTIAL_REPORT_FILE: &str = "differential-verification.json";
 
 /// The manifest file path to read or write for `root`: `breakitdown.json` when present,
 /// else legacy `craft.json` when present, else `breakitdown.json` for new workspaces.
@@ -1251,6 +1256,11 @@ impl Workspace {
         self.root.join(PROVENANCE_FILE)
     }
 
+    /// Path to the workspace differential verifier suite (`verifier-suite.json`).
+    pub fn verifier_suite_path(&self) -> PathBuf {
+        self.root.join(VERIFIER_SUITE_FILE)
+    }
+
     /// True when a valid `spec.bid.json` exists with `sealed_for_room2 == true` (bounded to 16 MiB).
     pub fn has_sealed_two_room_spec(&self) -> bool {
         const MAX_SPEC_BYTES: u64 = 16 * 1024 * 1024;
@@ -1400,6 +1410,7 @@ pub const OWN_NAMES: &[&str] = &[
     "investigation.cany",
     SPEC_FILE,
     PROVENANCE_FILE,
+    VERIFIER_SUITE_FILE,
     crate::pins::PINNED,
 ];
 
