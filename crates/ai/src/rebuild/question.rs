@@ -16,7 +16,7 @@
 use super::*;
 use crate::agent::{EngineHost, LoopConfig, ReadOnlyHost};
 use crate::cli_agents::CliSpec;
-use craft_anything_engine::Toolset;
+use breakitdown_engine::Toolset;
 use serde::Serialize;
 use std::time::{Duration, Instant, SystemTime};
 
@@ -83,7 +83,7 @@ pub fn cannot_answer<'a>(backends: &'a [crate::BackendConfig], saved: Option<&st
 /// the UI thread.
 pub fn ask(
     hub: &AiHub,
-    settings: &craft_anything_engine::Settings,
+    settings: &breakitdown_engine::Settings,
     logs: Option<std::path::PathBuf>,
     ws: &Workspace,
     question: &str,
@@ -134,7 +134,7 @@ pub fn ask(
         }
         _ => {
             // An engine of its own, pointed at this project, so a build running meanwhile keeps its.
-            let engine = Arc::new(Engine::new(craft_anything_engine::Session::new(settings.clone())));
+            let engine = Arc::new(Engine::new(breakitdown_engine::Session::new(settings.clone())));
             engine.session().ext.insert(Arc::new(InboxDir(ws.inbox_dir())));
             let host = Arc::new(ReadOnlyHost(EngineHost(engine)));
             let slot = hub.build_model(&entry)?;
@@ -422,7 +422,7 @@ mod tests {
             if let Some(baseline) = baseline {
                 std::fs::write(d.path().join("claude-session-costs.json"), format!("{{\"version\":1,\"totals\":{{\"deep-session\":{baseline}}}}}")).unwrap();
             }
-            let engine = Arc::new(Engine::new(craft_anything_engine::testing::session()));
+            let engine = Arc::new(Engine::new(breakitdown_engine::testing::session()));
             let hub = AiHub::with_stores(engine, d.path().join("settings.toml"), KeyStore::file_only(d.path().join("keys.toml")));
             let mut cfg = hub.config();
             cfg.upsert(BackendEntry {

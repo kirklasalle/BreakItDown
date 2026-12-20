@@ -4,7 +4,7 @@ members = ["crates/*", "apps/*", "xtask"]
 exclude = ["vendor"]
 
 [workspace.package]
-version = "0.8.0"
+version = "0.9.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.97"
@@ -17,19 +17,19 @@ craft-android-res = { path = "vendor/craft-libs/crates/android-res" }
 craft-har = { path = "vendor/craft-libs/crates/har" }
 craft-pcap = { path = "vendor/craft-libs/crates/pcap" }
 # internal
-craft-anything-evidence = { path = "crates/evidence" }
-craft-anything-formats = { path = "crates/formats" }
-craft-anything-disasm = { path = "crates/disasm" }
-craft-anything-js = { path = "crates/js" }
-craft-anything-analysis = { path = "crates/analysis" }
-craft-anything-platform = { path = "crates/platform" }
-craft-anything-engines = { path = "crates/engines" }
-craft-anything-engine = { path = "crates/engine" }
-craft-anything-ai = { path = "crates/ai" }
-craft-anything-mcp = { path = "crates/mcp" }
-craft-anything-setup = { path = "crates/setup" }
-craft-anything-ui-egui = { path = "crates/ui-egui" }
-craft-anything-testkit = { path = "crates/testkit" }
+breakitdown-evidence = { path = "crates/evidence" }
+breakitdown-formats = { path = "crates/formats" }
+breakitdown-disasm = { path = "crates/disasm" }
+breakitdown-js = { path = "crates/js" }
+breakitdown-analysis = { path = "crates/analysis" }
+breakitdown-platform = { path = "crates/platform" }
+breakitdown-engines = { path = "crates/engines" }
+breakitdown-engine = { path = "crates/engine" }
+breakitdown-ai = { path = "crates/ai" }
+breakitdown-mcp = { path = "crates/mcp" }
+breakitdown-setup = { path = "crates/setup" }
+breakitdown-ui-egui = { path = "crates/ui-egui" }
+breakitdown-testkit = { path = "crates/testkit" }
 
 # external
 # Shared unwrapped standard Base64 encoding; decoding keeps format-specific validation.

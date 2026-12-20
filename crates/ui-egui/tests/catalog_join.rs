@@ -76,7 +76,7 @@ fn a_tsv_beside_the_language_folders_fails_the_build() {
 #[test]
 fn every_language_is_a_folder() {
     let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    for lang in craft_anything_ui_egui::i18n::LANGUAGES.iter().filter(|l| l.code != "en") {
+    for lang in breakitdown_ui_egui::i18n::LANGUAGES.iter().filter(|l| l.code != "en") {
         assert!(src.join("i18n").join(lang.code).is_dir(), "{} has no catalog folder", lang.code);
         assert!(
             !src.join(format!("{}.tsv", lang.code)).exists() && !src.join("i18n").join(format!("{}.tsv", lang.code)).exists(),

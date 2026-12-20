@@ -10,10 +10,8 @@ use crate::inbox::Inbox;
 use crate::tool::{Ctx, Effects, Requires, ToolOutput, ToolSpec, Toolset, parse_params, schema_of};
 use crate::tools::interaction_tools::{Verdict, ask_approval, inbox, inside, resolve, workspace_of};
 use crate::workspace::{AssetRecord, Workspace};
-use craft_anything_engines::assets::{
-    AssetProvider, AssetProviders, AssetRequest, BILLED, Catalogue, Generated, ImageModel, Shape, about_usd, comfyui, fal, usd,
-};
-use craft_anything_evidence::{ErrorCode, ToolError};
+use breakitdown_engines::assets::{AssetProvider, AssetProviders, AssetRequest, BILLED, Catalogue, Generated, ImageModel, Shape, about_usd, comfyui, fal, usd};
+use breakitdown_evidence::{ErrorCode, ToolError};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -462,9 +460,9 @@ mod tests {
 
     /// Stands in for fal.ai: records each request's endpoint and answers with a few bytes.
     #[derive(Default)]
-    struct StandIn(craft_anything_platform::sync::Mutex<Vec<String>>);
+    struct StandIn(breakitdown_platform::sync::Mutex<Vec<String>>);
 
-    impl craft_anything_engines::assets::AssetProvider for StandIn {
+    impl breakitdown_engines::assets::AssetProvider for StandIn {
         fn id(&self) -> &'static str {
             "fal"
         }
@@ -515,7 +513,7 @@ mod tests {
         picture: bool,
     }
 
-    impl craft_anything_engines::assets::AssetProvider for RateLimited {
+    impl breakitdown_engines::assets::AssetProvider for RateLimited {
         fn id(&self) -> &'static str {
             "fal"
         }
@@ -568,7 +566,7 @@ mod tests {
     /// the file was made and couldn't be fetched (`yes`).
     struct Billed(&'static str);
 
-    impl craft_anything_engines::assets::AssetProvider for Billed {
+    impl breakitdown_engines::assets::AssetProvider for Billed {
         fn id(&self) -> &'static str {
             "fal"
         }
@@ -706,7 +704,7 @@ mod tests {
     /// A provider that serves nothing in the catalogue.
     struct Named(&'static str);
 
-    impl craft_anything_engines::assets::AssetProvider for Named {
+    impl breakitdown_engines::assets::AssetProvider for Named {
         fn id(&self) -> &'static str {
             self.0
         }
@@ -853,7 +851,7 @@ mod tests {
     /// the server's address means nothing to fal.ai.
     struct Model3dFromData;
 
-    impl craft_anything_engines::assets::AssetProvider for Model3dFromData {
+    impl breakitdown_engines::assets::AssetProvider for Model3dFromData {
         fn id(&self) -> &'static str {
             "fal"
         }

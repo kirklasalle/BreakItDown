@@ -1,8 +1,8 @@
 use std::cell::Cell;
 
-use craft_anything_formats::firmware::{ScanOptions, scan};
-use craft_anything_formats::tarcpio::cpio;
-use craft_anything_testkit::firmware as fx;
+use breakitdown_formats::firmware::{ScanOptions, scan};
+use breakitdown_formats::tarcpio::cpio;
+use breakitdown_testkit::firmware as fx;
 
 const DATA_OFFSET: usize = 112; // 110-byte newc header plus the two-byte name "x\0".
 

@@ -387,5 +387,3 @@ yazarı, kaynağı ve lisansıyla [ATTRIBUTION.md](../ATTRIBUTION.md) dosyasınd
 
 Ekran görüntüleri bunlar için yapılmış örnek projeleri gösterir: example.com, bir yılan oyunu ve küçük bir
 hesap makinesi programı.
-
-

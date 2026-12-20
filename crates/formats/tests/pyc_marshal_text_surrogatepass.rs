@@ -1,4 +1,4 @@
-use craft_anything_formats::{FormatError, pyc};
+use breakitdown_formats::{FormatError, pyc};
 
 #[test]
 fn marshal_text_preserves_surrogatepass_and_rejects_invalid_utf8() {

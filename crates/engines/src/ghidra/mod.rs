@@ -9,7 +9,7 @@
 //! reuse another project's code, scripts or wording.
 //!
 //! Everything here is bounded and cancellable and can never hang:
-//! - the external process runs through [`craft_anything_platform::process`], so its group is killed
+//! - the external process runs through [`breakitdown_platform::process`], so its group is killed
 //!   on timeout, cancel or drop;
 //! - the one-time analysis, and opening the analysed program, each have a deadline, with a
 //!   progress ping every few seconds;
@@ -23,9 +23,9 @@ mod protocol;
 pub use client::Client;
 pub use protocol::{GhidraError, Request, Response, ct_eq};
 
-use craft_anything_platform::process::{Process, RunningProcess, StdinMode};
-use craft_anything_platform::sync::Mutex;
-use craft_anything_platform::write_atomic_private;
+use breakitdown_platform::process::{Process, RunningProcess, StdinMode};
+use breakitdown_platform::sync::Mutex;
+use breakitdown_platform::write_atomic_private;
 use serde::Serialize;
 use serde_json::Value;
 use std::ffi::OsString;
@@ -276,7 +276,7 @@ fn random_token() -> String {
     let n = COUNTER.fetch_add(1, Ordering::Relaxed);
     let nanos = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     let seed = format!("{}|{nanos}|{n}|ghidra-bridge", std::process::id());
-    craft_anything_evidence::sha256_hex(seed.as_bytes())
+    breakitdown_evidence::sha256_hex(seed.as_bytes())
 }
 
 /// A descriptor our post-script reads: where to listen and the token to require.
@@ -377,7 +377,7 @@ fn dot_free_link(store: &Path) -> Result<Option<PathBuf>, GhidraError> {
             dir.display()
         )));
     }
-    let key = craft_anything_evidence::sha256_hex(store.as_os_str().as_encoded_bytes());
+    let key = breakitdown_evidence::sha256_hex(store.as_os_str().as_encoded_bytes());
     let link = dir.join(format!("engines-{}", key.get(..16).unwrap_or(&key)));
     // Two processes can make the link at once: whoever loses checks the one the other made.
     for _ in 0..2 {
@@ -708,7 +708,7 @@ pub fn analyse(
         .map_err(|e| GhidraError::Launch(format!("writing the analysis script: {e}")))?;
     let snapshot = scratch.0.join(&program);
     write_atomic_private(&snapshot, target_bytes).map_err(|e| GhidraError::Launch(format!("copying the target: {e}")))?;
-    if craft_anything_evidence::sha256_hex(target_bytes) != target_sha256 {
+    if breakitdown_evidence::sha256_hex(target_bytes) != target_sha256 {
         return Err(GhidraError::Launch("target bytes do not match the expected sha256".into()));
     }
     progress(0.02, "Ghidra is analysing the program (once per program; a big one can take hours)");
@@ -846,7 +846,7 @@ impl Session {
         })
     }
 
-    fn lock(&self) -> craft_anything_platform::sync::MutexGuard<'_, Client> {
+    fn lock(&self) -> breakitdown_platform::sync::MutexGuard<'_, Client> {
         self.client.lock().unwrap_or_else(PoisonError::into_inner)
     }
 

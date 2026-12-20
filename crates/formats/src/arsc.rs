@@ -14,19 +14,19 @@ pub fn parse(data: &[u8], limits: Limits) -> Result<Table, FormatError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use craft_anything_testkit::android as fx;
+    use breakitdown_testkit::android as fx;
 
     #[test]
     fn hostile() {
         let s = fx::resources_arsc();
-        for m in craft_anything_testkit::mutations(&s) {
+        for m in breakitdown_testkit::mutations(&s) {
             let _ = parse(&m, Limits { max_entries: 1000, ..Limits::default() });
         }
         for len in 0..s.len() {
             let _ = parse(&s[..len], Limits::default());
         }
         for seed in 0..64 {
-            let mut n = craft_anything_testkit::noise(seed, 1024);
+            let mut n = breakitdown_testkit::noise(seed, 1024);
             n[0] = 2;
             n[1] = 0;
             n[2] = 12;

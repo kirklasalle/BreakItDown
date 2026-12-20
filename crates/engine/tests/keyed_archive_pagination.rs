@@ -1,6 +1,6 @@
-use craft_anything_engine::{CallOptions, Caller, Engine};
-use craft_anything_formats::{keyed_archive, nib, plist};
-use craft_anything_testkit::apple as fx;
+use breakitdown_engine::{CallOptions, Caller, Engine};
+use breakitdown_formats::{keyed_archive, nib, plist};
+use breakitdown_testkit::apple as fx;
 use serde_json::{Value, json};
 
 fn call(engine: &Engine, path: &std::path::Path, offset: usize, limit: usize) -> Value {
@@ -9,10 +9,10 @@ fn call(engine: &Engine, path: &std::path::Path, offset: usize, limit: usize) ->
 
 #[test]
 fn archive_tool_pages_keep_global_counts_and_root_projection() {
-    let directory = craft_anything_engine::testing::temp_dir();
+    let directory = breakitdown_engine::testing::temp_dir();
     let path = directory.join("sample.archive");
     std::fs::write(&path, fx::keyed_archive()).unwrap();
-    let engine = Engine::new(craft_anything_engine::testing::session());
+    let engine = Engine::new(breakitdown_engine::testing::session());
     let full = call(&engine, &path, 0, 20_000);
     let rows = full["result"]["objects"].as_array().unwrap();
     for (offset, limit) in [(0, 1), (1, 3), (rows.len() - 1, 20_000), (rows.len(), 1), (rows.len() + 1, 1), (usize::MAX, 1)] {
@@ -40,10 +40,10 @@ fn a_small_tool_page_keeps_shared_classes_counted_globally() {
         ("$objects", fx::P::Array(objects)),
         ("$top", fx::dict(vec![("root", fx::P::Uid(2))])),
     ]));
-    let directory = craft_anything_engine::testing::temp_dir();
+    let directory = breakitdown_engine::testing::temp_dir();
     let path = directory.join("shared.archive");
     std::fs::write(&path, bytes).unwrap();
-    let engine = Engine::new(craft_anything_engine::testing::session());
+    let engine = Engine::new(breakitdown_engine::testing::session());
     let output = call(&engine, &path, 513, 1);
     assert_eq!(output["result"]["objects_total"], 1026);
     assert_eq!(output["result"]["objects"].as_array().unwrap().len(), 1);
@@ -56,8 +56,8 @@ fn a_small_tool_page_keeps_shared_classes_counted_globally() {
 
 #[test]
 fn archive_and_nib_routes_keep_the_borrowed_binary_and_xml_results() {
-    let directory = craft_anything_engine::testing::temp_dir();
-    let engine = Engine::new(craft_anything_engine::testing::session());
+    let directory = breakitdown_engine::testing::temp_dir();
+    let engine = Engine::new(breakitdown_engine::testing::session());
     let value = fx::keyed_archive_value();
     for (name, bytes) in [("binary.nib", fx::to_bplist(&value)), ("xml.nib", fx::to_xml(&value).into_bytes())] {
         let path = directory.join(name);

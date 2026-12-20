@@ -412,7 +412,7 @@ impl AgentAdapter for Plain {
 }
 
 /// Claude Code settings with one PostToolUse hook, run after every tool call: our CLI hands over
-/// the notes waiting in `dir` (`craft-anything-cli builder-notes <dir>`). Paths use forward
+/// the notes waiting in `dir` (`breakitdown-cli builder-notes <dir>`). Paths use forward
 /// slashes and quotes so the hook's shell reads them the same on every platform.
 pub fn notes_hook_settings(cli: &str, dir: &std::path::Path) -> String {
     let fwd = |s: &str| s.replace('\\', "/");
@@ -502,7 +502,7 @@ impl AgentAdapter for ClaudeCode {
     }
 
     fn check_tool_server(&self, stop: &CancelToken) -> Result<(), ToolError> {
-        cli_can_start(craft_anything_platform::self_cli_path().as_deref(), stop)
+        cli_can_start(breakitdown_platform::self_cli_path().as_deref(), stop)
     }
 
     fn check_remote_tool_server(&self, host: &str, stop: &CancelToken) -> Result<(), ToolError> {
@@ -812,7 +812,7 @@ fn claude_config_dir() -> Option<std::path::PathBuf> {
     set.or_else(flatpak_claude_dir).or_else(|| dirs::home_dir().map(|h| h.join(".claude")))
 }
 
-pub use craft_anything_platform::in_flatpak;
+pub use breakitdown_platform::in_flatpak;
 
 /// Where Claude Code keeps its conversations when we start it under a Flatpak and the person
 /// hasn't chosen a folder: its own is `~/.claude`, which the sandbox only lets us read, so a
@@ -850,7 +850,7 @@ pub fn claude_restore(config: &std::path::Path, id: &str, saved: &[u8], cwd: &st
         return Err(ToolError::invalid("The conversation kept in the project is of another session."));
     }
     let path = config.join("projects").join(claude_project_folder(cwd)).join(format!("{id}.jsonl"));
-    craft_anything_platform::fs::write_atomic_private(&path, saved)?;
+    breakitdown_platform::fs::write_atomic_private(&path, saved)?;
     Ok(true)
 }
 
@@ -1031,7 +1031,7 @@ impl AgentAdapter for Codex {
     }
 
     fn check_tool_server(&self, stop: &CancelToken) -> Result<(), ToolError> {
-        cli_can_start(craft_anything_platform::self_cli_path().as_deref(), stop)
+        cli_can_start(breakitdown_platform::self_cli_path().as_deref(), stop)
     }
 
     fn check_remote_tool_server(&self, host: &str, stop: &CancelToken) -> Result<(), ToolError> {
@@ -1061,7 +1061,7 @@ impl AgentAdapter for Codex {
         // `codex exec` can't ask, so without this it refuses a tool not marked read-only, such as
         // rebuild_start, before our server sees the call (#540). Only tools we limit ourselves
         // (consent, or the asset budget: #1464) are approved; the rest keep the person's policy.
-        for tool in craft_anything_engine::AGENT_APP_PREAPPROVED_TOOLS {
+        for tool in breakitdown_engine::AGENT_APP_PREAPPROVED_TOOLS {
             v.extend(["-c".into(), format!("mcp_servers.{MCP_NAME}.tools.{tool}.approval_mode=\"approve\"")]);
         }
         if let Some(m) = &cx.options.cli_model {
@@ -1213,9 +1213,9 @@ pub(crate) fn codex_tool_text(item: &Value, tool: &str, ours: bool) -> String {
         // The feed keeps 200 characters of a result, so the fix comes first and fits. Setup
         // approves only the tools we limit ourselves; any other is approved, or not,
         // in the person's own Codex settings, and setup changes nothing for it (#1867).
-        if craft_anything_engine::AGENT_APP_PREAPPROVED_TOOLS.contains(&tool) {
+        if breakitdown_engine::AGENT_APP_PREAPPROVED_TOOLS.contains(&tool) {
             return format!(
-                "Codex blocked {tool}: it can't ask for approval here. Fix: run `craft-anything-cli setup --client codex --yes`, then retry. See docs/codex.md."
+                "Codex blocked {tool}: it can't ask for approval here. Fix: run `breakitdown-cli setup --client codex --yes`, then retry. See docs/codex.md."
             );
         }
         return format!(
@@ -1302,9 +1302,9 @@ impl AgentAdapter for GeminiCli {
 }
 
 /// One `ssh` run for a remote set-up step. Never interactive (`BatchMode`, stdin closed).
-fn ssh_run(host: &str, line: &str, timeout: std::time::Duration, stop: Option<&CancelToken>) -> Result<craft_anything_platform::Output, ToolError> {
+fn ssh_run(host: &str, line: &str, timeout: std::time::Duration, stop: Option<&CancelToken>) -> Result<breakitdown_platform::Output, ToolError> {
     let argv = crate::ssh::ssh_line_args(host, line.to_string());
-    let mut proc = craft_anything_platform::process::Process::new("ssh").args(&argv).timeout(timeout).stdout_cap(64 * 1024);
+    let mut proc = breakitdown_platform::process::Process::new("ssh").args(&argv).timeout(timeout).stdout_cap(64 * 1024);
     if let Some(stop) = stop {
         let stop = stop.clone();
         proc = proc.cancel_when(move || stop.is_cancelled());
@@ -1315,9 +1315,9 @@ fn ssh_run(host: &str, line: &str, timeout: std::time::Duration, stop: Option<&C
 /// `command -v` only promises a nonzero status for a missing program: 127 is the shell's own "not
 /// found", which [`crate::ssh::diagnose`] turns into how to install it or put it on the PATH.
 /// It prints where the helper is, which [`remote_cli_path`] reads.
-pub(super) const REMOTE_CHECK_LINE: &str = "command -v craft-anything-cli || exit 127";
+pub(super) const REMOTE_CHECK_LINE: &str = "command -v breakitdown-cli || exit 127";
 
-/// Where `craft-anything-cli` is on `host`, as an absolute path. Claude Code starts the tool server
+/// Where `breakitdown-cli` is on `host`, as an absolute path. Claude Code starts the tool server
 /// with its own PATH, not the one ssh gave this check: by bare name the server failed on a host
 /// where the check passed ("server status: failed"), and by absolute path it connected. None: the
 /// host didn't say, so the bare name stays and the build's own error explains.
@@ -1389,10 +1389,10 @@ mod remote_path_tests {
 
     #[test]
     fn only_an_absolute_path_is_taken_as_the_helper_location() {
-        assert_eq!(absolute_path_line("/home/a/.cargo/bin/craft-anything-cli\n").as_deref(), Some("/home/a/.cargo/bin/craft-anything-cli"));
-        assert_eq!(absolute_path_line("\n  /opt/ca/craft-anything-cli  \n").as_deref(), Some("/opt/ca/craft-anything-cli"));
-        assert_eq!(absolute_path_line("craft-anything-cli"), None);
-        assert_eq!(absolute_path_line("alias craft-anything-cli='x'"), None);
+        assert_eq!(absolute_path_line("/home/a/.cargo/bin/breakitdown-cli\n").as_deref(), Some("/home/a/.cargo/bin/breakitdown-cli"));
+        assert_eq!(absolute_path_line("\n  /opt/ca/breakitdown-cli  \n").as_deref(), Some("/opt/ca/breakitdown-cli"));
+        assert_eq!(absolute_path_line("breakitdown-cli"), None);
+        assert_eq!(absolute_path_line("alias breakitdown-cli='x'"), None);
         assert_eq!(absolute_path_line(""), None);
     }
 }
@@ -1408,8 +1408,8 @@ fn remote_check(host: &str, stop: Option<&CancelToken>) -> Result<(), ToolError>
 }
 
 /// Map the remote failure onto the fix, reusing the ssh failure wording other remote runs use.
-pub(super) fn remote_failure(host: &str, out: &craft_anything_platform::Output) -> ToolError {
-    if let Some(failure) = crate::ssh::diagnose(host, "craft-anything-cli", crate::ssh::is_git_server(host), out.code, out.stderr_end_text().as_str()) {
+pub(super) fn remote_failure(host: &str, out: &breakitdown_platform::Output) -> ToolError {
+    if let Some(failure) = crate::ssh::diagnose(host, "breakitdown-cli", crate::ssh::is_git_server(host), out.code, out.stderr_end_text().as_str()) {
         return ToolError::new(ErrorCode::EngineMissing, format!("Craft Anything can't set up its tools on {host}: {}.", failure.what))
             .with_remediation(failure.fix);
     }
@@ -1420,7 +1420,7 @@ pub(super) fn remote_failure(host: &str, out: &craft_anything_platform::Output) 
     let exit = out.code.map_or_else(|| "it was stopped".to_string(), |code| format!("exit {code}"));
     ToolError::new(ErrorCode::EngineMissing, format!("Craft Anything couldn't set up its tools on {host}: ssh didn't come back as expected ({exit})."))
         .with_remediation(if snippet.is_empty() {
-            "Check that craft-anything-cli is on the PATH this ssh session uses, and that the host lets you run programs over ssh.".to_string()
+            "Check that breakitdown-cli is on the PATH this ssh session uses, and that the host lets you run programs over ssh.".to_string()
         } else {
             format!("ssh said: {snippet}")
         })

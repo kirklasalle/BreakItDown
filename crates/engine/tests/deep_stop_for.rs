@@ -1,12 +1,12 @@
 //! Stopping Ghidra's analysis for one project and keeping the project (#948). A test program of its
 //! own: which analyses are under way is the whole process's.
 
-use craft_anything_engine::settings::Settings;
-use craft_anything_engine::tools::deep;
-use craft_anything_engine::workspace::MANIFEST;
-use craft_anything_engine::{CallOptions, Caller, Engine};
-use craft_anything_engines::ghidra;
-use craft_anything_testkit as tk;
+use breakitdown_engine::settings::Settings;
+use breakitdown_engine::tools::deep;
+use breakitdown_engine::workspace::MANIFEST;
+use breakitdown_engine::{CallOptions, Caller, Engine};
+use breakitdown_engines::ghidra;
+use breakitdown_testkit as tk;
 use serde_json::json;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -17,12 +17,12 @@ fn waiting_ghidra(d: &Path, bytes: &[u8]) -> Settings {
     let launcher = d.join(if cfg!(windows) { "analyzeHeadless.bat" } else { "analyzeHeadless" });
     std::fs::write(&launcher, "").unwrap();
     let store = d.join("store");
-    let mut settings = craft_anything_engine::testing::session().settings.clone();
+    let mut settings = breakitdown_engine::testing::session().settings.clone();
     settings.engines.store_dir = Some(store.clone());
     settings.engines.ghidra.install_dir = Some(launcher);
     settings.engines.ghidra.startup_timeout_secs = Some(40);
-    let sha = craft_anything_evidence::sha256_hex(bytes);
-    let digest = craft_anything_evidence::sha256_hex(b"craft-anything-ghidra-fast-profile-v2|lang=");
+    let sha = breakitdown_evidence::sha256_hex(bytes);
+    let digest = breakitdown_evidence::sha256_hex(b"craft-anything-ghidra-fast-profile-v2|lang=");
     let cache = ghidra::project_cache_dir(&store, &sha, &digest);
     std::fs::create_dir_all(cache.parent().unwrap()).unwrap();
     std::fs::write(cache.with_extension("analysing"), "").unwrap();
@@ -59,7 +59,7 @@ fn stopping_it_for_its_project_ends_it_and_keeps_the_project() {
     let a = {
         let root = root.clone();
         std::thread::spawn(move || {
-            deep::prepare(&settings, bytes, &craft_anything_evidence::sha256_hex(bytes), &root, &move |_| {
+            deep::prepare(&settings, bytes, &breakitdown_evidence::sha256_hex(bytes), &root, &move |_| {
                 let _ = began.send(());
             })
         })
@@ -67,7 +67,7 @@ fn stopping_it_for_its_project_ends_it_and_keeps_the_project() {
     assert!(waiting.recv_timeout(Duration::from_secs(30)).is_ok(), "the analysis never began waiting");
     assert!(deep::analysing_for(&root));
 
-    let e = Engine::new(craft_anything_engine::testing::session());
+    let e = Engine::new(breakitdown_engine::testing::session());
     let stop = |p: &Path| e.call("engines_analysis_stop", json!({"project": p}), CallOptions::new(Caller::Cli));
     assert_eq!(stop(&root).unwrap().to_json()["result"]["stopped"], true);
     assert!(!deep::analysing_for(&root), "the screen stops offering Stop at once");
@@ -92,10 +92,10 @@ fn a_decompile_after_stop_does_not_start_the_analysis_again() {
     let program = d.path().join("game.elf");
     std::fs::write(&program, &bytes).unwrap();
     let root = project(d.path());
-    let mut session = craft_anything_engine::testing::session();
+    let mut session = breakitdown_engine::testing::session();
     session.settings = waiting_ghidra(d.path(), &bytes);
     session.settings.deep_mode = true;
-    let investigation = craft_anything_engine::project::Project::create(&root.join("investigation.cany"), "Game", Default::default()).unwrap();
+    let investigation = breakitdown_engine::project::Project::create(&root.join("investigation.cany"), "Game", Default::default()).unwrap();
     session.open_project(investigation).unwrap();
     let e = Engine::new(session);
     e.call("core_target_open", json!({"path": program}), CallOptions::new(Caller::Cli)).unwrap();

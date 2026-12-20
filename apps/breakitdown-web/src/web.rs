@@ -3,9 +3,9 @@
 use crate::viewer::{Inbox, Viewer};
 use wasm_bindgen::JsCast as _;
 
-const CANVAS_ID: &str = "craft_anything_canvas";
-const LOADING_ID: &str = "craft_anything_loading";
-const STATUS_ID: &str = "craft_anything_status";
+const CANVAS_ID: &str = "breakitdown_canvas";
+const LOADING_ID: &str = "breakitdown_loading";
+const STATUS_ID: &str = "breakitdown_status";
 
 pub fn start() {
     eframe::WebLogger::init(log::LevelFilter::Info).ok();
@@ -45,7 +45,7 @@ pub fn start() {
         if let Some(el) = document.get_element_by_id(LOADING_ID) {
             match result {
                 Ok(()) => el.remove(),
-                Err(e) => el.set_inner_html(&format!("<p>Craft Anything failed to start: {e:?}</p><p>A browser with WebGPU or WebGL2 is required.</p>")),
+                Err(e) => el.set_inner_html(&format!("<p>BreakItDown failed to start: {e:?}</p><p>A browser with WebGPU or WebGL2 is required.</p>")),
             }
         }
     });

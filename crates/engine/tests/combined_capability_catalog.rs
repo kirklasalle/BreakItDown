@@ -1,9 +1,9 @@
 //! Cross-target acceptance tests for BreakItDown's deduplicated combined capability catalog
 //! (built-in Rust engine + pinned `rea-agents@7.2.0` external MCP provider).
 
-use craft_anything_engine::capability_registry;
-use craft_anything_engine::plugins;
-use craft_anything_engine::{CallOptions, Caller, Consent, Engine, ToolOutput, clean_room};
+use breakitdown_engine::capability_registry;
+use breakitdown_engine::plugins;
+use breakitdown_engine::{CallOptions, Caller, Consent, Engine, ToolOutput, clean_room};
 use serde_json::{Value, json};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -21,7 +21,7 @@ fn find_local_rea() -> Option<PathBuf> {
 }
 
 fn engine_with_rea(rea_path: Option<PathBuf>, deep: bool, expose_overlaps: bool) -> Arc<Engine> {
-    let mut s = craft_anything_engine::testing::session();
+    let mut s = breakitdown_engine::testing::session();
     s.settings.deep_mode = deep;
     s.settings.engines.tools.rea = rea_path;
     s.settings.plugins.rea_expose_overlaps = expose_overlaps;
@@ -58,7 +58,7 @@ fn minimal_fdt_v17() -> Vec<u8> {
 fn minimal_zip_bytes() -> Vec<u8> {
     let name = b"hello.txt";
     let data = b"breakitdown";
-    let crc = craft_anything_testkit::firmware::crc32(data);
+    let crc = breakitdown_testkit::firmware::crc32(data);
     let mut out = Vec::new();
     // Local file header
     out.extend_from_slice(&0x0403_4b50u32.to_le_bytes());
@@ -142,7 +142,7 @@ fn capability_registry_reports_deduplicated_union_in_both_modes() {
     assert_eq!(uefi["result"]["entries"].as_array().map(Vec::len), Some(3));
 
     // When a user refreshes REA with overlaps and enables rea_expose_overlaps, duplicates appear.
-    let mut s = craft_anything_engine::testing::session();
+    let mut s = breakitdown_engine::testing::session();
     s.settings.plugins.rea_expose_overlaps = true;
     let p = plugins::McpPlugin {
         id: "rea".into(),
@@ -206,7 +206,7 @@ fn live_dual_engine_cross_target_acceptance_suite() {
     };
 
     // 1. Native binary (ELF64 x86-64): built-in + live REA.
-    let (elf_bytes, _) = craft_anything_testkit::elf64(craft_anything_testkit::ElfArch::X86_64, true);
+    let (elf_bytes, _) = breakitdown_testkit::elf64(breakitdown_testkit::ElfArch::X86_64, true);
     let elf_path = dir.path().join("sample.elf");
     std::fs::write(&elf_path, elf_bytes).unwrap();
     engine.call("core_target_open", json!({"path": elf_path}), opts()).unwrap();
@@ -240,7 +240,7 @@ fn live_dual_engine_cross_target_acceptance_suite() {
     engine.call("core_target_close", json!({}), opts()).unwrap();
 
     // 3. Firmware / DeviceTree + SQLite + Managed .NET.
-    let (fw_bytes, _) = craft_anything_testkit::firmware::image();
+    let (fw_bytes, _) = breakitdown_testkit::firmware::image();
     let fw_path = dir.path().join("sample.fw");
     std::fs::write(&fw_path, fw_bytes).unwrap();
     engine.call("core_target_open", json!({"path": fw_path}), opts()).unwrap();
@@ -248,13 +248,13 @@ fn live_dual_engine_cross_target_acceptance_suite() {
     engine.call("core_target_close", json!({}), opts()).unwrap();
 
     let db_path = dir.path().join("sample.sqlite");
-    std::fs::write(&db_path, craft_anything_testkit::sqlite::simple_db()).unwrap();
+    std::fs::write(&db_path, breakitdown_testkit::sqlite::simple_db()).unwrap();
     engine.call("core_target_open", json!({"path": db_path}), opts()).unwrap();
     let _ = expect_evidence("db_sqlite_show", json!({}), false);
     engine.call("core_target_close", json!({}), opts()).unwrap();
 
     let dll_path = dir.path().join("sample.dll");
-    std::fs::write(&dll_path, craft_anything_testkit::managed::managed_assembly(4)).unwrap();
+    std::fs::write(&dll_path, breakitdown_testkit::managed::managed_assembly(4)).unwrap();
     engine.call("core_target_open", json!({"path": dll_path}), opts()).unwrap();
     let _ = expect_evidence("managed_assembly_show", json!({}), false);
     engine.call("core_target_close", json!({}), opts()).unwrap();

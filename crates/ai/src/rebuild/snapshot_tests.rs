@@ -38,7 +38,7 @@ fn a_snapshot_keeps_visual_events_once_and_returns_all_bookkeeping() {
     let dir = tempfile::tempdir().unwrap();
     let ws = Workspace::create(dir.path(), "snapshot", "Keep events", TargetRef::None).unwrap();
     let (mut run, tx, feed) = run(&ws);
-    let id = run.inbox.post(craft_anything_engine::inbox::RequestKind::Question, "Which colour?", "", vec![], true, None).unwrap();
+    let id = run.inbox.post(breakitdown_engine::inbox::RequestKind::Question, "Which colour?", "", vec![], true, None).unwrap();
     let question = run.inbox.pending().pop().unwrap();
     let events = vec![
         RunEvent::Agent(AgentEvent::TextDelta { text: "Before".into() }),

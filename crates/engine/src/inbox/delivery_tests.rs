@@ -81,7 +81,7 @@ fn withdrawal_keeps_undelivered_words_without_an_answerable_old_card() {
 fn a_busy_feed_reports_failure_before_answer_publication() {
     let (_dir, ws, inbox) = workspace();
     let id = question(&inbox, "Which colour?");
-    let held = craft_anything_platform::fs::open_lock_file(&ws.root.join(feed::FEED_LOCK), true).unwrap();
+    let held = breakitdown_platform::fs::open_lock_file(&ws.root.join(feed::FEED_LOCK), true).unwrap();
     held.try_lock().unwrap();
     assert_eq!(inbox.answer_recorded(&ws, &id, &reply("Blue"), "Blue").unwrap_err().code, ErrorCode::TimedOut);
     assert!(!inbox.path(&id, "answer").unwrap().exists());
@@ -180,9 +180,9 @@ fn a_windows_exclusive_data_lock_does_not_mean_the_waiting_request_was_withdrawn
             .is_err()
     );
     let path = inbox.path(&id, "request").unwrap();
-    let held = craft_anything_platform::fs::open_lock_file(&path, false).unwrap();
+    let held = breakitdown_platform::fs::open_lock_file(&path, false).unwrap();
     held.try_lock().unwrap();
-    assert!(craft_anything_platform::fs::read_file_capped(&path, MAX_REQUEST_BYTES).is_err(), "Windows denies the second handle's data read");
+    assert!(breakitdown_platform::fs::read_file_capped(&path, MAX_REQUEST_BYTES).is_err(), "Windows denies the second handle's data read");
     let displayed = waiting_card(&feed::for_display(&ws), &id);
     drop(held);
     assert!(displayed, "a Windows data-file lock must not hide a known waiting card");
@@ -198,7 +198,7 @@ fn old_and_recreated_sidecar_handles_cannot_revive_a_terminal_request() {
             let id = question(&inbox, "Which colour?");
             let answer = reply("Blue");
             let receipt = delivery::Receipt::new(&id, &answer, "Blue").unwrap();
-            let request = craft_anything_platform::fs::open_lock_file(&inbox.path(&id, "request").unwrap(), false).unwrap();
+            let request = breakitdown_platform::fs::open_lock_file(&inbox.path(&id, "request").unwrap(), false).unwrap();
             let coordination = inbox.open_request_lock(&id).unwrap();
             let result = inbox.answer_inner(
                 &id,
@@ -290,7 +290,7 @@ fn consuming_an_answer_between_metadata_and_read_does_not_leave_a_false_read_err
     let answer_path = inbox.path(&id, "answer").unwrap();
     let read = read_answer_using(&answer_path, |path| {
         assert_eq!(inbox.try_wait(&id, Duration::ZERO, &|| false).unwrap(), Some(answer.clone()));
-        craft_anything_platform::fs::read_file_capped(path, MAX_ANSWER_BYTES)
+        breakitdown_platform::fs::read_file_capped(path, MAX_ANSWER_BYTES)
     });
     assert_eq!(read.expect("a consumed answer is absent rather than an unreadable retained answer"), None);
     assert_eq!(inbox.answer_with(&id, &answer, "Blue", |_, _| panic!("the delivered reply persisted again")).unwrap(), submission);

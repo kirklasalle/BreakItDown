@@ -6,9 +6,9 @@ use crate::i18n::tr;
 use crate::state::{MakeDraft, Screen};
 use crate::theme::{self, Tokens};
 use crate::{CraftApp, Pick, icons, widgets};
-use craft_anything_engine::Mode;
-use craft_anything_engine::tools::web_common;
-use craft_anything_engine::workspace::{ExistingFiles, Status, TargetRef};
+use breakitdown_engine::Mode;
+use breakitdown_engine::tools::web_common;
+use breakitdown_engine::workspace::{ExistingFiles, Status, TargetRef};
 use egui::{RichText, Sense, Ui, Vec2};
 
 const SUGGESTIONS_WEB: &[&str] = &["Recreate this website", "Recreate it with darker colours"];
@@ -61,10 +61,10 @@ pub fn resolve_target(d: &MakeDraft) -> TargetRef {
 }
 
 /// A game is being copied or made, so it's built with a game engine ("Build with").
-pub fn is_game(kinds: &craft_anything_ai::rebuild::KindRegistry, d: &MakeDraft) -> bool {
-    use craft_anything_ai::rebuild::GameKind;
+pub fn is_game(kinds: &breakitdown_ai::rebuild::KindRegistry, d: &MakeDraft) -> bool {
+    use breakitdown_ai::rebuild::GameKind;
     if let Some(stack) = own_stack(kinds, d) {
-        return craft_anything_engines::game::Builder::from_stack(stack).is_some();
+        return breakitdown_engines::game::Builder::from_stack(stack).is_some();
     }
     d.found.is_some()
         || (d.game && matches!(d.target, TargetRef::Local { .. }))
@@ -73,7 +73,7 @@ pub fn is_game(kinds: &craft_anything_ai::rebuild::KindRegistry, d: &MakeDraft) 
 
 /// What the person's own files are built with, when they're the app and the request names no
 /// other stack (the run decides the same way: `project::first_stack`).
-pub fn own_stack<'a>(kinds: &craft_anything_ai::rebuild::KindRegistry, d: &'a MakeDraft) -> Option<&'a str> {
+pub fn own_stack<'a>(kinds: &breakitdown_ai::rebuild::KindRegistry, d: &'a MakeDraft) -> Option<&'a str> {
     let own = d.existing == Some(ExistingFiles::Edit) && kinds.named(&d.request, &resolve_target(d)).is_none();
     d.folder_stack.as_deref().filter(|_| own)
 }
@@ -301,7 +301,7 @@ fn extracted_by(app: &mut CraftApp, ui: &mut Ui) {
     let choices: Vec<String> = app
         .backends
         .iter()
-        .filter(|b| b.enabled && b.kind != craft_anything_ai::BackendKind::AgentCli && !app.missing_key.contains(&b.name))
+        .filter(|b| b.enabled && b.kind != breakitdown_ai::BackendKind::AgentCli && !app.missing_key.contains(&b.name))
         .map(|b| b.name.clone())
         .collect();
     if !app.settings.deep_mode || !matches!(app.state.make.target, TargetRef::Local { .. }) || (choices.is_empty() && app.extractor.is_none()) {
@@ -342,7 +342,7 @@ fn extracted_by(app: &mut CraftApp, ui: &mut Ui) {
             .color(t.text_faint),
     );
     if let Some(p) = pick {
-        app.set_role(craft_anything_ai::Role::Extractor, p);
+        app.set_role(breakitdown_ai::Role::Extractor, p);
     }
 }
 
@@ -658,7 +658,7 @@ fn reach_choice(app: &mut CraftApp, ui: &mut Ui) {
 
 /// Time since `ms` in plain words.
 pub fn ago(ms: u64) -> String {
-    let now = craft_anything_engine::inbox::now_ms();
+    let now = breakitdown_engine::inbox::now_ms();
     let s = now.saturating_sub(ms) / 1000;
     match s {
         0..=59 => tr("just now"),
@@ -671,7 +671,7 @@ pub fn ago(ms: u64) -> String {
 
 /// A project's status as the app shows it: waiting its turn, interrupted (its run stopped
 /// part-way: the app or the computer closed), or the one it saved. (label, text, fill).
-pub fn status_shown(app: &CraftApp, ws: &craft_anything_engine::workspace::Workspace, t: &Tokens) -> (&'static str, egui::Color32, egui::Color32) {
+pub fn status_shown(app: &CraftApp, ws: &breakitdown_engine::workspace::Workspace, t: &Tokens) -> (&'static str, egui::Color32, egui::Color32) {
     let s = ws.manifest.status;
     let (label, look) = if app.asking.contains(&ws.root) {
         ("Needs you", Status::NeedsYou)
@@ -696,8 +696,8 @@ pub fn status_colors(t: &Tokens, s: Status) -> (egui::Color32, egui::Color32) {
 }
 
 /// A project's icon: a game (built with a game engine), a website, an app, or something new.
-pub fn project_icon(m: &craft_anything_engine::workspace::Manifest) -> &'static str {
-    if craft_anything_engines::game::Builder::from_stack(&m.stack).is_some() {
+pub fn project_icon(m: &breakitdown_engine::workspace::Manifest) -> &'static str {
+    if breakitdown_engines::game::Builder::from_stack(&m.stack).is_some() {
         return "puzzle";
     }
     match m.target {
@@ -714,7 +714,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn no_update_installs_while_a_sign_in_window_is_open() {
-        let mut app = crate::demo::app(crate::demo::engine(craft_anything_engine::Mode::Beginner, true));
+        let mut app = crate::demo::app(crate::demo::engine(breakitdown_engine::Mode::Beginner, true));
         assert!(app.safe_to_install());
         app.signing_in = Some(1);
         assert!(!app.safe_to_install(), "installing closes the app before the sign-in is saved");
@@ -735,8 +735,8 @@ mod tests {
     #[test]
     fn the_persons_own_files_say_whether_it_is_a_game() {
         use crate::engine_ui::chosen;
-        use craft_anything_engines::game::Builder;
-        let kinds = craft_anything_ai::rebuild::KindRegistry::built_in();
+        use breakitdown_engines::game::Builder;
+        let kinds = breakitdown_ai::rebuild::KindRegistry::built_in();
         let own = |stack: Option<&str>, request: &str| MakeDraft {
             folder_stack: stack.map(str::to_string),
             existing: Some(ExistingFiles::Edit),

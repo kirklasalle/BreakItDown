@@ -4,7 +4,7 @@
 //! the build: its result passes with a note saying why, so the builder isn't sent to fix it.
 
 use super::*;
-use craft_anything_engine::wasm_plugins::PluginCheck;
+use breakitdown_engine::wasm_plugins::PluginCheck;
 use std::sync::Arc;
 
 /// Files listed per build.
@@ -118,7 +118,7 @@ pub fn build_json(ws: &Workspace, kind: &str, round: u32, extensions: &[String])
 #[cfg(test)]
 mod tests {
     use super::*;
-    use craft_anything_engine::workspace::TargetRef;
+    use breakitdown_engine::workspace::TargetRef;
 
     #[test]
     fn a_plugin_sees_the_files_and_the_text_it_asked_for() {

@@ -13,9 +13,9 @@
 use crate::settings::Settings;
 use crate::tool::{Ctx, ToolOutput};
 use crate::workspace::MANIFEST;
-use craft_anything_engines::ghidra::{self, DeepDecompiler, DeepFunction};
-use craft_anything_evidence::{Confidence, Environment, ErrorCode, EvidenceBuilder, Limitation, Location, ToolError, host_triple};
-use craft_anything_platform::sync::Mutex;
+use breakitdown_engines::ghidra::{self, DeepDecompiler, DeepFunction};
+use breakitdown_evidence::{Confidence, Environment, ErrorCode, EvidenceBuilder, Limitation, Location, ToolError, host_triple};
+use breakitdown_platform::sync::Mutex;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
@@ -26,7 +26,7 @@ use std::time::Duration;
 /// different pinned language re-analyses rather than reusing the auto-detected project.
 fn settings_hash(language_id: Option<&str>) -> String {
     let seed = format!("craft-anything-ghidra-fast-profile-v2|lang={}", language_id.unwrap_or(""));
-    craft_anything_evidence::sha256_hex(seed.as_bytes())
+    breakitdown_evidence::sha256_hex(seed.as_bytes())
 }
 
 /// A per-target Ghidra language override set by `core_target_open` (wins over the global setting).
@@ -142,8 +142,8 @@ pub const STOPPED_NOTE: &str = "The person stopped Ghidra's analysis for this pr
 /// listing shows. What the builder sees here and what the availability panel says come from the
 /// same place, so neither can contradict the Settings page. The verdict is passed in, not looked
 /// up again: a second look could see another state than the one that refused the call.
-pub fn why_not_ghidra(st: &craft_anything_engines::ghidra::get::GhidraStatus) -> (String, String) {
-    use craft_anything_engines::ghidra::get::{GhidraJava, GhidraState, VERSION};
+pub fn why_not_ghidra(st: &breakitdown_engines::ghidra::get::GhidraStatus) -> (String, String) {
+    use breakitdown_engines::ghidra::get::{GhidraJava, GhidraState, VERSION};
     let hint = st.install.as_ref().map(|i| format!(" ({})", i.launcher.display())).unwrap_or_default();
     // The install actually chosen: a kept 12.1.4 needs Java 21 where 12.2 needs 25.
     let chosen = match st.install.as_ref().and_then(|i| i.version_hint.as_ref()) {
@@ -336,7 +336,7 @@ pub fn stop_for(project: &Path) -> Result<bool, ToolError> {
     let at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_nanos();
     let record = StopRecord { version: STOP_VERSION, stopped_at_ns: u64::try_from(at).unwrap_or(u64::MAX) };
     let bytes = serde_json::to_vec(&record).map_err(|e| ToolError::internal(e.to_string()))?;
-    craft_anything_platform::fs::write_atomic(&project.join(STOPPED), &bytes)?;
+    breakitdown_platform::fs::write_atomic(&project.join(STOPPED), &bytes)?;
     let mut asked = PREPARING.lock().unwrap_or_else(PoisonError::into_inner);
     let before = asked.len();
     asked.retain(|(_, p)| p != project);
@@ -776,7 +776,7 @@ fn build_evidence(
 mod tests {
     use super::super::native_common::test_support::*;
     use super::*;
-    use craft_anything_testkit as tk;
+    use breakitdown_testkit as tk;
     use serde_json::json;
     use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -842,7 +842,7 @@ mod tests {
     /// A deep engine that waits before answering, and what the project's inbox showed meanwhile.
     struct Slow {
         inbox: std::path::PathBuf,
-        seen: craft_anything_platform::sync::Mutex<Vec<(String, String)>>,
+        seen: breakitdown_platform::sync::Mutex<Vec<(String, String)>>,
     }
 
     impl DeepDecompiler for Slow {
@@ -872,7 +872,7 @@ mod tests {
         let (elf, _) = tk::elf64(tk::ElfArch::X86_64, true);
         let e = engine_with("prog", &elf);
         let d = tempfile::tempdir().unwrap();
-        let slow = Arc::new(Slow { inbox: d.path().to_path_buf(), seen: craft_anything_platform::sync::Mutex::default() });
+        let slow = Arc::new(Slow { inbox: d.path().to_path_buf(), seen: breakitdown_platform::sync::Mutex::default() });
         {
             let mut s = e.session();
             s.settings.deep_mode = true;
@@ -1200,7 +1200,7 @@ mod tests {
             let tmp = tempfile::tempdir().unwrap();
             let folder = tmp.path().join("out");
             let out = e.call("native_source_folder_write", json!({"folder": folder}), crate::CallOptions::new(crate::Caller::Mcp).with_cancel(token));
-            assert_eq!(out.unwrap_err().code, craft_anything_evidence::ErrorCode::Cancelled);
+            assert_eq!(out.unwrap_err().code, breakitdown_evidence::ErrorCode::Cancelled);
             let state = export_state(&folder);
             let functions = state["functions"].as_object().unwrap();
             assert_eq!(functions.len(), 1, "the first function is saved before cancellation: {state}");
@@ -1255,7 +1255,7 @@ mod tests {
                 let result = worker.join().expect("export worker");
                 assert!(entered.is_ok(), "the second decompile did not start (cached={cached})");
                 assert!(cancelled_while_waiting.is_ok(), "the export waited for the decompile to return (cached={cached})");
-                assert_eq!(result.unwrap_err().code, craft_anything_evidence::ErrorCode::Cancelled);
+                assert_eq!(result.unwrap_err().code, breakitdown_evidence::ErrorCode::Cancelled);
             });
 
             let state = export_state(&folder);

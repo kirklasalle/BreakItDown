@@ -5,8 +5,8 @@
 use super::native_common::{hex, image, params_json, select_document, spec};
 use super::static_input::{self, builder};
 use crate::tool::{Ctx, Effects, Requires, ToolOutput, ToolSpec, Toolset, parse_params, schema_of};
-use craft_anything_evidence::{Authority, Confidence, Coverage, CoverageStatus, Limitation, Location, ToolError};
-use craft_anything_formats::Binary;
+use breakitdown_evidence::{Authority, Confidence, Coverage, CoverageStatus, Limitation, Location, ToolError};
+use breakitdown_formats::Binary;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -189,7 +189,7 @@ fn native_bytes_find(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, Too
 
     // Address mapping for native programs: the cached image for the active target, a fresh parse for a path.
     let cached = if p.path.is_none() { image(ctx).ok() } else { None };
-    let parsed = if cached.is_none() { craft_anything_formats::parse_binary(&input.bytes).ok() } else { None };
+    let parsed = if cached.is_none() { breakitdown_formats::parse_binary(&input.bytes).ok() } else { None };
     let bin: Option<&Binary> = cached.as_ref().map(|i| &i.0.bin).or(parsed.as_ref());
 
     let cancel = ctx.cancel.clone();
@@ -279,7 +279,7 @@ mod tests {
     use super::super::native_common::test_support::{call, call_err, engine_with};
     use super::{find_all, parse_pattern};
     use crate::Engine;
-    use craft_anything_testkit as tk;
+    use breakitdown_testkit as tk;
     use serde_json::json;
     use std::cell::Cell;
 

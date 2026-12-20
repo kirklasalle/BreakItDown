@@ -1,5 +1,5 @@
 [package]
-name = "craft-anything-engines"
+name = "breakitdown-engines"
 description = "Adapters for optional external engines (Ghidra, adb, Chromium, Frida, JADX…) used by Craft Anything"
 version.workspace = true
 edition.workspace = true
@@ -10,9 +10,9 @@ publish = false
 workspace = true
 
 [dependencies]
-craft-anything-evidence = { workspace = true }
-craft-anything-platform = { workspace = true }
-craft-anything-formats = { workspace = true }
+breakitdown-evidence = { workspace = true }
+breakitdown-platform = { workspace = true }
+breakitdown-formats = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 log = { workspace = true }
@@ -40,4 +40,4 @@ wasm-plugins = ["dep:wasmtime"]
 rcgen = { version = "0.14", default-features = false, features = ["crypto", "ring"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 tempfile = "3"
-craft-anything-testkit = { workspace = true }
+breakitdown-testkit = { workspace = true }

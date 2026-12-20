@@ -29,10 +29,10 @@ use crate::inbox::now_ms;
 use crate::outputs::CargoEnv;
 use crate::versioned;
 use crate::workspace::{self, Workspace};
-use craft_anything_evidence::{ErrorCode, ToolError};
-use craft_anything_platform::serve::StaticServer;
-use craft_anything_platform::sync::Mutex;
-use craft_anything_platform::{Ended, Launch, Launched};
+use breakitdown_evidence::{ErrorCode, ToolError};
+use breakitdown_platform::serve::StaticServer;
+use breakitdown_platform::sync::Mutex;
+use breakitdown_platform::{Ended, Launch, Launched};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -608,7 +608,7 @@ pub fn create(ws: &Workspace, mode: PinMode, name: Option<&str>, godot: Option<&
     };
     let made = (|| {
         let files = planned(ws, &built, &pin.app_dir(ws))?;
-        let pinned = if craft_anything_platform::fs::clones_in(&ws.root.join(PINNED)) { PinnedMedia::of(ws) } else { PinnedMedia::default() };
+        let pinned = if breakitdown_platform::fs::clones_in(&ws.root.join(PINNED)) { PinnedMedia::of(ws) } else { PinnedMedia::default() };
         (pin.bytes, pin.shared_bytes, pin.copied_shared_bytes) = copy_files(&files, mode, &pinned, progress, &|from, to| std::fs::hard_link(from, to))?;
         // Only copies are made here, and a copy's program is looked for inside it, where no
         // Cargo environment applies.
@@ -758,7 +758,7 @@ fn symlink_file(_: &Path, _: &Path) -> std::io::Result<()> {
 /// Copy `pinned` to `to` with the permissions of `from`, the project's file, if the copy holds
 /// `wanted`; otherwise nothing is left at `to`, so the project's file can be copied there instead.
 fn copy_from_pin(pinned: &Path, from: &Path, to: &Path, wanted: [u8; 32]) -> bool {
-    let copied = craft_anything_platform::fs::clone_or_copy(pinned, to).is_ok()
+    let copied = breakitdown_platform::fs::clone_or_copy(pinned, to).is_ok()
         && digest(to) == Some(wanted)
         && std::fs::metadata(from).and_then(|m| std::fs::set_permissions(to, m.permissions())).is_ok();
     if !copied
@@ -911,7 +911,7 @@ impl Sites {
         if let Some(server) = map.get(&key(dir)) {
             return Ok((server.url(), true));
         }
-        let server = craft_anything_platform::serve::serve_dir(dir).map_err(|e| ToolError::io(dir.display(), e))?;
+        let server = breakitdown_platform::serve::serve_dir(dir).map_err(|e| ToolError::io(dir.display(), e))?;
         let url = server.url();
         map.insert(key(dir), server);
         Ok((url, false))
@@ -1462,7 +1462,7 @@ mod tests {
 
         let pin = create(&ws, PinMode::Frozen, None, None, &mut |_, _| true).unwrap();
         let served = std::fs::canonicalize(pin.app_dir(&ws)).unwrap();
-        let serves = |path: &str| craft_anything_platform::serve::resolve(&served, path).map(|f| std::fs::read_to_string(f).unwrap());
+        let serves = |path: &str| breakitdown_platform::serve::resolve(&served, path).map(|f| std::fs::read_to_string(f).unwrap());
         assert_eq!(serves("/img/logo.png").as_deref(), Some("logo"), "a linked file");
         assert_eq!(serves("/assets/app.js").as_deref(), Some("go()"), "a linked folder");
         assert!(!served.join("private.txt").exists(), "a link out of the site isn't copied");
@@ -1503,7 +1503,7 @@ mod tests {
 
         let pin = create(&ws, PinMode::Frozen, None, None, &mut |_, _| true).unwrap();
         let served = std::fs::canonicalize(pin.app_dir(&ws)).unwrap();
-        let file = |path: &str| craft_anything_platform::serve::resolve(&served, path).unwrap();
+        let file = |path: &str| breakitdown_platform::serve::resolve(&served, path).unwrap();
         assert_eq!(file("/main"), served.join("build/app.js"), "served as the .js file it leads to");
         assert_eq!(file("/assets/latest"), served.join("build/app.js"), "from inside a linked folder too");
         assert_eq!(std::fs::read_to_string(file("/main")).unwrap(), "go()");

@@ -1,5 +1,5 @@
 [package]
-name = "craft-anything-web"
+name = "breakitdown-web"
 description = "Craft Anything in the browser: drop a file to see what it is (eframe web runner, WebGPU with WebGL2 fallback)"
 version.workspace = true
 edition.workspace = true
@@ -10,14 +10,14 @@ publish = false
 workspace = true
 
 [[bin]]
-name = "craft-anything-web"
+name = "breakitdown-web"
 path = "src/main.rs"
 
 [dependencies]
 # Only the wasm-safe crates (`cargo xtask wasm`): no engine, platform, AI or desktop UI.
-craft-anything-evidence = { workspace = true }
-craft-anything-formats = { workspace = true }
-craft-anything-analysis = { workspace = true }
+breakitdown-evidence = { workspace = true }
+breakitdown-formats = { workspace = true }
+breakitdown-analysis = { workspace = true }
 egui = { workspace = true }
 serde_json = { workspace = true }
 log = { workspace = true }

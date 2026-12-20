@@ -1,5 +1,5 @@
 use super::*;
-use craft_anything_engine::workspace::WebsiteLanguage;
+use breakitdown_engine::workspace::WebsiteLanguage;
 
 fn note(id: u64, text: &str) -> Note {
     Note { id, text: text.into(), shown: text.into(), pictures: Vec::new(), questions: Vec::new(), added: std::time::SystemTime::now() }
@@ -53,7 +53,7 @@ fn website_language_write_failure_keeps_notes_and_refuses_the_check() {
             notes::claim(&inbox);
         }
         // A deterministic write refusal, including on privileged test runners.
-        ws.manifest.version = craft_anything_engine::workspace::MANIFEST_VERSION + 1;
+        ws.manifest.version = breakitdown_engine::workspace::MANIFEST_VERSION + 1;
         let error = if claimed { worker.relay_read_notes(&mut ws).unwrap_err() } else { worker.added(&mut ws, false, true).unwrap_err() };
         assert_eq!(error.code, ErrorCode::NotSupported);
         assert_eq!(ws.manifest.website_language, before);

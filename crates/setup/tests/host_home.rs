@@ -1,4 +1,4 @@
-use craft_anything_setup::Host;
+use breakitdown_setup::Host;
 use std::path::PathBuf;
 
 const TEST: &str = "the_home_folder_is_the_one_the_apps_use";

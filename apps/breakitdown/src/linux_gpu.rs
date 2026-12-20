@@ -12,7 +12,7 @@
 //! 3. displays on only one GPU: that GPU;
 //! 4. otherwise (displays on several GPUs, or nothing readable): the discrete GPU, as before.
 
-use craft_anything_platform::display::DisplayCard;
+use breakitdown_platform::display::DisplayCard;
 use eframe::wgpu::{DeviceType, PowerPreference};
 
 /// What we know of one adapter wgpu offers.
@@ -129,7 +129,7 @@ impl Asked {
 pub(crate) fn pick_adapter(adapters: &[eframe::wgpu::Adapter], surface: Option<&eframe::wgpu::Surface<'_>>) -> Result<eframe::wgpu::Adapter, String> {
     let usable: Vec<&eframe::wgpu::Adapter> = adapters.iter().filter(|a| surface.is_none_or(|s| a.is_surface_supported(s))).collect();
     let candidates: Vec<Candidate> = usable.iter().map(|a| Candidate::of(&a.get_info())).collect();
-    let cards = craft_anything_platform::display::display_cards();
+    let cards = breakitdown_platform::display::display_cards();
     let picked = choose(&candidates, &cards, &Asked::from_env()).and_then(|(i, why)| Some((*usable.get(i)?, why)));
     match picked {
         Some((a, why)) => {

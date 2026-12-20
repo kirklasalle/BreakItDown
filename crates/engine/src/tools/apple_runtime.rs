@@ -5,11 +5,11 @@
 //! PowerShell script that ships with us); the walkthrough and call tracing need macOS and `lldb`. On
 //! any other host they return a clear `wrong_os` result immediately — they never hang
 //! waiting for something that cannot exist. The work goes through
-//! `craft_anything_platform::process` with a deadline, closed stdin and capped output, like every
+//! `breakitdown_platform::process` with a deadline, closed stdin and capped output, like every
 //! other external program we run.
 
 use crate::tool::{Ctx, Effects, Requires, ToolOutput, ToolSpec, Toolset, parse_params, schema_of};
-use craft_anything_evidence::{ErrorCode, ToolError};
+use breakitdown_evidence::{ErrorCode, ToolError};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
@@ -58,9 +58,9 @@ pub fn specs() -> Vec<ToolSpec> {
 /// The error returned on hosts that cannot run these tools.
 #[cfg(not(target_os = "macos"))]
 fn wrong_os(what: &str) -> ToolError {
-    ToolError::new(ErrorCode::FeatureMissing, format!("{what} needs macOS and is not available on this host ({}).", craft_anything_evidence::host_triple()))
+    ToolError::new(ErrorCode::FeatureMissing, format!("{what} needs macOS and is not available on this host ({}).", breakitdown_evidence::host_triple()))
         .with_remediation("Run this on a macOS machine with the command-line developer tools installed.")
-        .with_details(serde_json::json!({"reason": "wrong_os", "host": craft_anything_evidence::host_triple()}))
+        .with_details(serde_json::json!({"reason": "wrong_os", "host": breakitdown_evidence::host_triple()}))
 }
 
 // --------------------------------------------------------------------------------------------
@@ -306,8 +306,8 @@ fn lldb_script(p: &ObserveCallsParams) -> String {
 #[cfg(target_os = "macos")]
 mod macos {
     use super::*;
-    use craft_anything_evidence::{Authority, Confidence, Coverage, Environment, EvidenceBuilder, Limitation, Subject, host_triple};
-    use craft_anything_platform::process::{Process, StdinMode};
+    use breakitdown_evidence::{Authority, Confidence, Coverage, Environment, EvidenceBuilder, Limitation, Subject, host_triple};
+    use breakitdown_platform::process::{Process, StdinMode};
     use serde_json::json;
     use std::time::Duration;
 
@@ -338,7 +338,7 @@ mod macos {
 
         let root = private_root()?;
         let script_path = root.join("trace.lldb");
-        craft_anything_platform::write_atomic(&script_path, setup.as_bytes())?;
+        breakitdown_platform::write_atomic(&script_path, setup.as_bytes())?;
 
         let ct = ctx.cancel.clone();
         let mut cmd = Process::new(&lldb)
@@ -384,7 +384,7 @@ mod macos {
         .limitation(Limitation::new("observational", "A trace shows one run; other inputs may call differently."));
         if truncated {
             b = b.coverage(Coverage {
-                status: craft_anything_evidence::CoverageStatus::Partial,
+                status: breakitdown_evidence::CoverageStatus::Partial,
                 examined: Some(hits.len() as u64),
                 total: None,
                 next_offset: None,
@@ -399,12 +399,12 @@ mod macos {
     const UI_HELPER_SWIFT: &str = include_str!("apple_runtime/native_ui_helper.swift");
 
     fn build_helper(root: &std::path::Path) -> Result<std::path::PathBuf, ToolError> {
-        let xcrun = craft_anything_platform::which::which("xcrun").ok_or_else(|| {
+        let xcrun = breakitdown_platform::which::which("xcrun").ok_or_else(|| {
             ToolError::new(ErrorCode::EngineMissing, "xcrun was not found.")
                 .with_remediation("Install the macOS command-line developer tools (xcode-select --install).")
         })?;
         let src = root.join("native_ui_helper.swift");
-        craft_anything_platform::write_atomic(&src, UI_HELPER_SWIFT.as_bytes())?;
+        breakitdown_platform::write_atomic(&src, UI_HELPER_SWIFT.as_bytes())?;
         let bin = root.join("native_ui_helper");
         let cache = root.join("module-cache");
         Process::new(&xcrun)
@@ -495,10 +495,10 @@ mod macos {
         if truncated {
             b = b
                 .limitation(Limitation::new("tree_truncated", "The accessibility tree reached the node or output limit; only a prefix is included."))
-                .coverage(Coverage { status: craft_anything_evidence::CoverageStatus::Partial, ..Coverage::default() });
+                .coverage(Coverage { status: breakitdown_evidence::CoverageStatus::Partial, ..Coverage::default() });
         }
         if let Some(limitation) = screenshot_limitation {
-            b = b.limitation(limitation).coverage(Coverage { status: craft_anything_evidence::CoverageStatus::Partial, ..Coverage::default() });
+            b = b.limitation(limitation).coverage(Coverage { status: breakitdown_evidence::CoverageStatus::Partial, ..Coverage::default() });
         }
         Ok(ToolOutput::evidence(b.build()?))
     }
@@ -525,8 +525,8 @@ mod macos {
 #[cfg(windows)]
 mod windows {
     use super::*;
-    use craft_anything_evidence::{Authority, Confidence, Environment, EvidenceBuilder, Limitation, Subject, host_triple};
-    use craft_anything_platform::process::{Process, StdinMode};
+    use breakitdown_evidence::{Authority, Confidence, Environment, EvidenceBuilder, Limitation, Subject, host_triple};
+    use breakitdown_platform::process::{Process, StdinMode};
     use serde_json::json;
     use std::time::Duration;
 
@@ -648,12 +648,12 @@ mod tests {
         }
         for (id, params) in tools {
             let err = e.call(id, params, granted()).unwrap_err();
-            assert_eq!(err.code, craft_anything_evidence::ErrorCode::FeatureMissing, "{id}");
+            assert_eq!(err.code, breakitdown_evidence::ErrorCode::FeatureMissing, "{id}");
             assert_eq!(err.details.as_ref().unwrap()["reason"], "wrong_os", "{id}");
             assert!(err.remediation.is_some());
             // The host check comes before consent, and capabilities report the tool unavailable.
             let err = e.call(id, json!({}), CallOptions::new(Caller::Mcp)).unwrap_err();
-            assert_eq!(err.code, craft_anything_evidence::ErrorCode::FeatureMissing, "{id}");
+            assert_eq!(err.code, breakitdown_evidence::ErrorCode::FeatureMissing, "{id}");
             let spec = *e.registry().get(id).unwrap();
             assert!(!e.availability(&spec, &e.session()).available, "{id}");
         }
@@ -663,7 +663,7 @@ mod tests {
     #[cfg(target_os = "macos")]
     #[test]
     fn macos_budgets_combined_tree_and_screenshot_output() {
-        use craft_anything_platform::process::Process;
+        use breakitdown_platform::process::Process;
         use std::time::Duration;
         let root = tempfile::tempdir().unwrap();
         let source = include_str!("apple_runtime/native_ui_helper.swift").split("let input = FileHandle.standardInput").next().unwrap();
@@ -735,7 +735,7 @@ mod tests {
         let err = e
             .call("apple_calls_observe", json!({"executable": "/bin/true", "breakpoints": [{"kind": "function", "name": "main"}], "duration_ms": 1}), granted())
             .unwrap_err();
-        assert_eq!(err.code, craft_anything_evidence::ErrorCode::BadInput);
+        assert_eq!(err.code, breakitdown_evidence::ErrorCode::BadInput);
     }
 
     /// Exercise the real debugger with a program we own. Running this needs the macOS developer
@@ -744,8 +744,8 @@ mod tests {
     #[test]
     #[ignore = "needs macOS developer tools and permission to launch the debugger"]
     fn lldb_records_our_probe_and_refuses_a_non_executable() {
-        use craft_anything_evidence::ErrorCode;
-        use craft_anything_platform::process::Process;
+        use breakitdown_evidence::ErrorCode;
+        use breakitdown_platform::process::Process;
         use std::time::Duration;
 
         let root = tempfile::tempdir().unwrap();
@@ -796,11 +796,11 @@ mod tests {
         let e = Engine::new(crate::testing::session());
         // This test process has no windows: a clear error, not an empty tree.
         let err = e.call("runtime_ui_read", json!({"pid": std::process::id()}), granted()).unwrap_err();
-        assert_eq!(err.code, craft_anything_evidence::ErrorCode::NotFound, "{err:?}");
+        assert_eq!(err.code, breakitdown_evidence::ErrorCode::NotFound, "{err:?}");
         assert!(err.message.contains("no windows"), "{}", err.message);
         // Reading another app's screen needs consent, like on macOS.
         let err = e.call("runtime_ui_read", json!({"pid": 1}), CallOptions::new(Caller::Mcp)).unwrap_err();
-        assert_eq!(err.code, craft_anything_evidence::ErrorCode::ConsentRequired);
+        assert_eq!(err.code, breakitdown_evidence::ErrorCode::ConsentRequired);
     }
 
     /// An off-screen WinForms window: a button that writes "hi there" into a box, a password box
@@ -876,7 +876,7 @@ mod tests {
     fn calls_need_consent() {
         let e = Engine::new(crate::testing::session());
         let err = e.call("runtime_ui_read", json!({"pid": 1}), CallOptions::new(Caller::Mcp)).unwrap_err();
-        assert_eq!(err.code, craft_anything_evidence::ErrorCode::ConsentRequired);
+        assert_eq!(err.code, breakitdown_evidence::ErrorCode::ConsentRequired);
     }
 
     /// #240: the helper answers a denied Accessibility permission with `{"error": …}` and exits 0,
@@ -884,7 +884,7 @@ mod tests {
     #[cfg(target_os = "macos")]
     #[test]
     fn a_denied_accessibility_permission_is_an_error_not_an_empty_tree() {
-        use craft_anything_evidence::ErrorCode;
+        use breakitdown_evidence::ErrorCode;
         let denied = json!({
             "error": "accessibility permission not granted",
             "reason": "accessibility_not_granted",
@@ -935,7 +935,7 @@ mod tests {
         use super::lldb_failure;
         assert!(lldb_failure(true, Some(0), "").is_none());
         let e = lldb_failure(false, Some(1), "SyntaxError('unexpected character after line continuation character')").unwrap();
-        assert_eq!(e.code, craft_anything_evidence::ErrorCode::ProgramFailed);
+        assert_eq!(e.code, breakitdown_evidence::ErrorCode::ProgramFailed);
         assert!(e.message.contains("exited with code 1") && e.message.contains("SyntaxError") && e.message.contains("nothing was observed"), "{}", e.message);
         assert!(lldb_failure(false, None, "").unwrap().message.contains("stopped by the system"));
     }

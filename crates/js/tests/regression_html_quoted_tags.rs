@@ -1,4 +1,4 @@
-use craft_anything_js::html::scan_html;
+use breakitdown_js::html::scan_html;
 
 #[test]
 fn regression_markup_in_attributes_is_not_scanned_as_tags() {

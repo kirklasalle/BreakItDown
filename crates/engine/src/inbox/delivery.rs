@@ -1,7 +1,7 @@
 //! Durable proof for a saved inbox submission. The request's OS lock guards transitions.
 
 use super::{Answer, no_longer_waiting};
-use craft_anything_evidence::{ErrorCode, ToolError};
+use breakitdown_evidence::{ErrorCode, ToolError};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
@@ -85,7 +85,7 @@ pub(super) fn read(dir: &Path, id: &str) -> Result<Option<Receipt>, ToolError> {
     if !metadata.is_file() || metadata.file_type().is_symlink() {
         return Err(unreadable(ToolError::invalid("This question's delivery record isn't a regular file.")));
     }
-    let bytes = craft_anything_platform::fs::read_file_capped(&path, MAX_RECEIPT_BYTES).map_err(unreadable)?;
+    let bytes = breakitdown_platform::fs::read_file_capped(&path, MAX_RECEIPT_BYTES).map_err(unreadable)?;
     let value: serde_json::Value = serde_json::from_slice(&bytes)
         .map_err(|_| unreadable(ToolError::new(ErrorCode::GarbledOutput, "This question's delivery record could not be read.")))?;
     if value.get("format").and_then(serde_json::Value::as_str) != Some(FORMAT)
@@ -105,7 +105,7 @@ pub(super) fn read(dir: &Path, id: &str) -> Result<Option<Receipt>, ToolError> {
 
 fn write(dir: &Path, receipt: &Receipt) -> Result<(), ToolError> {
     let bytes = serde_json::to_vec(receipt).map_err(|error| ToolError::internal(error.to_string()))?;
-    craft_anything_platform::fs::write_atomic_private(&path(dir, &receipt.id)?, &bytes).map_err(unreadable)
+    breakitdown_platform::fs::write_atomic_private(&path(dir, &receipt.id)?, &bytes).map_err(unreadable)
 }
 
 pub(super) fn sync_directory(dir: &Path) -> Result<(), ToolError> {

@@ -2,12 +2,12 @@
 //! graphs and paths, feature tracing, API boundaries, Objective-C/Swift metadata, UI action
 //! traces and value flow. Each returns a [`Report`] the engine turns into evidence.
 
-use craft_anything_disasm::dataflow::def_use;
-use craft_anything_disasm::pseudo::lift;
-use craft_anything_disasm::{Function, Image, Program, XrefKind};
-use craft_anything_evidence::{Confidence, Limitation, Location};
-use craft_anything_formats::hints::{Hint, detect};
-use craft_anything_formats::{Binary, Format};
+use breakitdown_disasm::dataflow::def_use;
+use breakitdown_disasm::pseudo::lift;
+use breakitdown_disasm::{Function, Image, Program, XrefKind};
+use breakitdown_evidence::{Confidence, Limitation, Location};
+use breakitdown_formats::hints::{Hint, detect};
+use breakitdown_formats::{Binary, Format};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
@@ -191,7 +191,7 @@ fn triage_hints(bin: &Binary, data: &[u8], file_name: &str, hints: &[Hint], dart
     let packers: Vec<&Hint> = hints.iter().filter(|h| matches!(h.category, "packer" | "protector" | "installer")).collect();
     let has = |id: &str| hints.iter().any(|h| h.id == id);
     // An AnyCPU .NET assembly has a 32-bit PE header but runs at the machine's own size.
-    let managed = if has("dotnet") { craft_anything_formats::dotnet::pe::parse_pe(data).ok().map(|p| p.dotnet_arch()) } else { None };
+    let managed = if has("dotnet") { breakitdown_formats::dotnet::pe::parse_pe(data).ok().map(|p| p.dotnet_arch()) } else { None };
     let built_for = match managed.as_deref() {
         Some("anycpu") => "any CPU (64-bit on a 64-bit system)".to_string(),
         Some("anycpu-prefer-32") => "any CPU, preferring 32-bit".to_string(),
@@ -927,7 +927,7 @@ pub fn resolve_name(prog: &Program, user: &BTreeMap<u64, String>, name: &str) ->
     }
     prog.import_slots
         .iter()
-        .find(|(_, s)| s.name == name || craft_anything_disasm::slot_label(s) == name || s.name.trim_start_matches('_') == name)
+        .find(|(_, s)| s.name == name || breakitdown_disasm::slot_label(s) == name || s.name.trim_start_matches('_') == name)
         .map(|(a, _)| *a)
 }
 
@@ -972,7 +972,7 @@ fn glob_like(name: &str, pattern: &str) -> bool {
 }
 
 pub fn objc_classes(img: &Image, pattern: &str) -> Report {
-    let meta = craft_anything_formats::macho::objc_metadata(&img.data, &img.bin);
+    let meta = breakitdown_formats::macho::objc_metadata(&img.data, &img.bin);
     let mut labels: Vec<String> = meta
         .classes
         .iter()
@@ -1002,11 +1002,11 @@ pub fn objc_classes(img: &Image, pattern: &str) -> Report {
 }
 
 pub fn objc_protocols(img: &Image) -> Report {
-    let meta = craft_anything_formats::macho::objc_metadata(&img.data, &img.bin);
+    let meta = breakitdown_formats::macho::objc_metadata(&img.data, &img.bin);
     let mut protocols: Vec<Value> = meta.protocols.iter().map(|p| json!({"name": p.name, "address": hex(p.addr), "methods": p.methods})).collect();
     // Swift protocol descriptors from symbols.
     let swift: BTreeSet<String> =
-        img.bin.symbols.iter().filter_map(|s| craft_anything_formats::swift::classify(&s.name)).filter(|c| c.category == "protocols").map(|c| c.path).collect();
+        img.bin.symbols.iter().filter_map(|s| breakitdown_formats::swift::classify(&s.name)).filter(|c| c.category == "protocols").map(|c| c.path).collect();
     for s in &swift {
         protocols.push(json!({"name": s, "swift": true}));
     }
@@ -1022,7 +1022,7 @@ pub fn swift_types(bin: &Binary, category: Option<&str>, pattern: Option<&str>) 
     let mut groups: BTreeMap<&str, BTreeMap<String, Vec<String>>> = BTreeMap::new();
     let mut total = 0usize;
     for s in &bin.symbols {
-        let Some(c) = craft_anything_formats::swift::classify(&s.name) else { continue };
+        let Some(c) = breakitdown_formats::swift::classify(&s.name) else { continue };
         if category.is_some_and(|cat| cat != c.category) || pattern.is_some_and(|p| !glob_like(&c.path, p)) {
             continue;
         }
@@ -1046,7 +1046,7 @@ pub fn swift_types(bin: &Binary, category: Option<&str>, pattern: Option<&str>) 
 }
 
 pub fn dispatch_metadata(img: &Image, prog: &Program, max_records: usize, names: Names<'_>) -> Report {
-    let meta = craft_anything_formats::macho::objc_metadata(&img.data, &img.bin);
+    let meta = breakitdown_formats::macho::objc_metadata(&img.data, &img.bin);
     let mut records = Vec::new();
     'outer: for c in &meta.classes {
         for m in &c.methods {
@@ -1069,7 +1069,7 @@ pub fn dispatch_metadata(img: &Image, prog: &Program, max_records: usize, names:
         if records.len() >= max_records {
             break;
         }
-        if let Some(c) = craft_anything_formats::swift::classify(&s.name)
+        if let Some(c) = breakitdown_formats::swift::classify(&s.name)
             && matches!(c.role, "Objective-C thunk" | "protocol witness table" | "metadata accessor")
         {
             records.push(json!({"kind": "swift_symbol", "symbol": s.name, "type": c.path, "role": c.role, "address": hex(s.addr)}));
@@ -1087,7 +1087,7 @@ pub fn dispatch_metadata(img: &Image, prog: &Program, max_records: usize, names:
 
 /// UI action / selector → handlers → static calls.
 pub fn ui_action(img: &Image, prog: &Program, action: &str, max_depth: usize, max_nodes: usize, max_edges: usize, names: Names<'_>) -> Report {
-    let meta = craft_anything_formats::macho::objc_metadata(&img.data, &img.bin);
+    let meta = breakitdown_formats::macho::objc_metadata(&img.data, &img.bin);
     let mut handlers: Vec<(u64, String)> = Vec::new();
     for c in &meta.classes {
         for m in &c.methods {
@@ -1249,8 +1249,8 @@ pub fn value_trace(img: &Image, prog: &Program, f: &Function, o: &ValueTraceOpts
 #[cfg(test)]
 mod tests {
     use super::*;
-    use craft_anything_disasm::{Limits, NoControl};
-    use craft_anything_testkit as tk;
+    use breakitdown_disasm::{Limits, NoControl};
+    use breakitdown_testkit as tk;
     use std::sync::Arc;
 
     fn setup(bytes: Vec<u8>) -> (Image, Program) {
@@ -1262,7 +1262,7 @@ mod tests {
     #[test]
     fn triage_does_not_call_go_or_dotnet_stripped() {
         let (elf, _) = tk::elf64(tk::ElfArch::X86_64, false);
-        let bin = craft_anything_formats::parse_binary(&elf).unwrap();
+        let bin = breakitdown_formats::parse_binary(&elf).unwrap();
         assert!(bin.mitigations.stripped);
         let plain = triage(&bin, &elf, "s");
         assert!(plain.summary.contains("(stripped)"), "{}", plain.summary);
@@ -1289,14 +1289,14 @@ mod tests {
         // #2227: the engine import or the files beside the program are observed; text alone is
         // inferred; a plain program says nothing about Flutter.
         let pe = tk::flutter::flutter_windows_exe();
-        let bin = craft_anything_formats::parse_binary(&pe).unwrap();
+        let bin = breakitdown_formats::parse_binary(&pe).unwrap();
         let t = triage(&bin, &pe, "localsend_app.exe");
         assert_eq!(t.result["flutter"]["confidence"], "observed", "{}", t.result);
         assert_eq!(t.result["flutter"]["dart_code"], Value::Null);
         assert!(t.summary.contains("Flutter") && t.summary.contains("data\\app.so"), "{}", t.summary);
 
         let text = tk::flutter::pe_mentioning_flutter();
-        let bin = craft_anything_formats::parse_binary(&text).unwrap();
+        let bin = breakitdown_formats::parse_binary(&text).unwrap();
         let t = triage(&bin, &text, "app.exe");
         assert_eq!(t.result["flutter"]["confidence"], "inferred", "{}", t.result);
         assert_eq!(t.confidence, Confidence::Inferred);
@@ -1318,7 +1318,7 @@ mod tests {
 
         // The layout alone, with nothing in the program, still names Flutter.
         let plain = tk::pe64();
-        let bin = craft_anything_formats::parse_binary(&plain).unwrap();
+        let bin = breakitdown_formats::parse_binary(&plain).unwrap();
         assert!(triage(&bin, &plain, "craft.exe").result.get("flutter").is_none());
         let t = triage_beside(&bin, &plain, "craft.exe", &beside);
         assert_eq!(t.result["flutter"]["confidence"], "observed", "{}", t.result);
@@ -1328,7 +1328,7 @@ mod tests {
     #[test]
     fn triage_calls_an_anycpu_assembly_any_cpu_not_32_bit() {
         let data = tk::managed::managed_assembly(1);
-        let bin = craft_anything_formats::parse_binary(&data).unwrap();
+        let bin = breakitdown_formats::parse_binary(&data).unwrap();
         assert_eq!(bin.bits, 32, "the PE header itself is PE32");
         let t = triage(&bin, &data, "Sample.dll");
         assert_eq!(t.result["dotnet_arch"], "anycpu");
@@ -1343,7 +1343,7 @@ mod tests {
             (linux, "libflutter_linux_gtk.so", "android_dart_snapshot_show", "android"),
             (tk::macho64(), "@rpath/FlutterMacOS.framework/FlutterMacOS", "apple_macho_show", "apple"),
         ] {
-            let mut bin = craft_anything_formats::parse_binary(&data).unwrap();
+            let mut bin = breakitdown_formats::parse_binary(&data).unwrap();
             bin.libraries.push(engine.into());
             let report = triage(&bin, &data, "runner");
             assert_eq!(report.result["next_steps"][0]["tool"], "app_folder_explain");
@@ -1359,7 +1359,7 @@ mod tests {
         }
 
         let data = tk::flutter::libapp_so(tk::flutter::SymbolTable::Sections);
-        let bin = craft_anything_formats::parse_binary(&data).unwrap();
+        let bin = breakitdown_formats::parse_binary(&data).unwrap();
         assert_eq!(triage(&bin, &data, "libapp.so").result["next_steps"][0]["tool"], "android_flutter_identify");
     }
 

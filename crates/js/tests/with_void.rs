@@ -1,4 +1,4 @@
-use craft_anything_js::{
+use breakitdown_js::{
     Limits,
     recover::{RewriteLevel, pretty_print},
 };

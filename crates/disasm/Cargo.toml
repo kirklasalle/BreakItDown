@@ -1,5 +1,5 @@
 [package]
-name = "craft-anything-disasm"
+name = "breakitdown-disasm"
 description = "Craft Anything's own native engine: decoding, functions, control flow, references, pseudo-C"
 version.workspace = true
 edition.workspace = true
@@ -10,7 +10,7 @@ publish = false
 workspace = true
 
 [dependencies]
-craft-anything-formats = { workspace = true }
+breakitdown-formats = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
@@ -20,4 +20,4 @@ yaxpeax-arch = { workspace = true }
 wasmparser = { workspace = true }
 
 [dev-dependencies]
-craft-anything-testkit = { workspace = true }
+breakitdown-testkit = { workspace = true }

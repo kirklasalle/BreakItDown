@@ -3,8 +3,8 @@
 
 use crate::model::{Effort, Stop};
 use crate::{BackendConfig, BackendEntry, BackendOptions};
-use craft_anything_evidence::{ErrorCode, ToolError};
-use craft_anything_platform::{Output, Process, process};
+use breakitdown_evidence::{ErrorCode, ToolError};
+use breakitdown_platform::{Output, Process, process};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::ffi::OsStr;
@@ -208,7 +208,7 @@ fn from_private_server(config: &BackendConfig, options: &BackendOptions, directo
 /// A successful empty list is the answer once [`CATALOGUE_WAIT`] is up; with no successful answer
 /// by then, the last "still starting" or timed-out request's error is.
 fn ask_private_server(
-    server: &mut craft_anything_platform::RunningProcess,
+    server: &mut breakitdown_platform::RunningProcess,
     rx: &std::sync::mpsc::Receiver<String>,
     config: &BackendConfig,
     options: &BackendOptions,
@@ -373,7 +373,7 @@ mod tests {
     /// An owner's cancellation survives reset and prevents model-selection I/O.
     #[test]
     fn a_cancelled_tool_stops_selection_before_io() {
-        let cancel = craft_anything_engine::CancelToken::default();
+        let cancel = breakitdown_engine::CancelToken::default();
         let stop = Stop::for_tool(cancel.clone());
         cancel.cancel();
         assert!(stop.is_stopped());

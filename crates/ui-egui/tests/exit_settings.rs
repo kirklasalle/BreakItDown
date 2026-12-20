@@ -1,9 +1,9 @@
 //! Exercise the real exit-save path in a child whose global config directory is isolated.
 
-use craft_anything_ai::{AiConfig, AiHub, BackendConfig, BackendEntry, BackendKind, BackendOptions, Effort, KeyStore};
-use craft_anything_engine::{Engine, Mode, Session, Settings};
-use craft_anything_platform::process::Process;
-use craft_anything_ui_egui::CraftApp;
+use breakitdown_ai::{AiConfig, AiHub, BackendConfig, BackendEntry, BackendKind, BackendOptions, Effort, KeyStore};
+use breakitdown_engine::{Engine, Mode, Session, Settings};
+use breakitdown_platform::process::Process;
+use breakitdown_ui_egui::CraftApp;
 use eframe::App;
 use std::{sync::Arc, time::Duration};
 

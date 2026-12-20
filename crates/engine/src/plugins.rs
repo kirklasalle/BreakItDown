@@ -24,12 +24,12 @@
 use crate::registry::{RuntimeTool, custom_toolset};
 use crate::session::Session;
 use crate::tool::{Ctx, Effects, Requires, ToolOutput};
-use craft_anything_engines::mcp_client::{McpClient, RemoteTool, Server, ServerCommand, ServerUrl, content_text, url_allowed};
-use craft_anything_evidence::{
+use breakitdown_engines::mcp_client::{McpClient, RemoteTool, Server, ServerCommand, ServerUrl, content_text, url_allowed};
+use breakitdown_evidence::{
     Authority, Confidence, Coverage, CoverageStatus, Environment, ErrorCode, EvidenceBuilder, Limitation, Location, Subject, ToolError,
 };
-use craft_anything_platform::sync::Mutex;
-use craft_anything_platform::which;
+use breakitdown_platform::sync::Mutex;
+use breakitdown_platform::which;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap};
@@ -351,7 +351,7 @@ fn logged(p: &McpPlugin, config: &std::path::Path, e: ToolError) -> ToolError {
         return e;
     }
     // An argument can carry a key where no flag names it (`https://…/mcp?token=…`).
-    let command = crate::journal::scrubbed_line(&craft_anything_platform::process::printable_command(std::ffi::OsStr::new(&cmd.command), &cmd.args));
+    let command = crate::journal::scrubbed_line(&breakitdown_platform::process::printable_command(std::ffi::OsStr::new(&cmd.command), &cmd.args));
     let detail = |k: &str| e.details.as_ref().and_then(|d| d.get(k)).cloned();
     let report = crate::failure_log::Report {
         what: format!("The {} plugin (an MCP server) didn't start", p.display_name()),
@@ -382,14 +382,14 @@ fn bridge_mcp_result(
     clean_room: bool,
     params: Value,
     result: Value,
-) -> Result<craft_anything_evidence::Evidence, ToolError> {
+) -> Result<breakitdown_evidence::Evidence, ToolError> {
     let text = content_text(&result);
     let summary: String = if text.is_empty() { format!("{} answered.", plugin.display_name()) } else { text.chars().take(300).collect() };
     let env = Environment {
         clean_room,
         engine: format!("plugin:{}", plugin.id),
         engine_version: (plugin.id == "rea").then(|| crate::capability_registry::REA_VERSION.to_string()),
-        host: craft_anything_evidence::host_triple(),
+        host: breakitdown_evidence::host_triple(),
         language_id: None,
     };
     let untrusted = result

@@ -1,7 +1,7 @@
 //! `web_site_open` with the person's own running browser (`cdp_endpoint`), against a stand-in
 //! DevTools endpoint on 127.0.0.1 that already has one tab of the person's open. No real browser.
 
-use craft_anything_platform::sync::Mutex;
+use breakitdown_platform::sync::Mutex;
 use serde_json::{Value, json};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -148,7 +148,7 @@ fn engine() -> crate::Engine {
     crate::Engine::new(s)
 }
 
-fn call(e: &crate::Engine, id: &str, p: Value) -> Result<Value, craft_anything_evidence::ToolError> {
+fn call(e: &crate::Engine, id: &str, p: Value) -> Result<Value, breakitdown_evidence::ToolError> {
     e.call(id, p, crate::CallOptions::new(crate::Caller::Mcp).with_consent(crate::Consent::Granted)).map(|o| o.to_json())
 }
 
@@ -212,7 +212,7 @@ fn the_persons_browser_must_be_on_this_computer() {
     let e = engine();
     for ep in ["http://192.168.1.5:9222", "http://example.com:9222", "ws://10.0.0.2:9222/devtools/browser/x", "http://127.0.0.1"] {
         let err = call(&e, "web_site_open", json!({"url": "https://app.test/", "cdp_endpoint": ep, "timeout_secs": 5})).unwrap_err();
-        assert_eq!(err.code, craft_anything_evidence::ErrorCode::BadSettings, "{ep}: {err:?}");
+        assert_eq!(err.code, breakitdown_evidence::ErrorCode::BadSettings, "{ep}: {err:?}");
     }
     let err = call(&e, "web_site_open", json!({"url": "https://app.test/", "cdp_endpoint": "9222", "signed_in": true})).unwrap_err();
     assert!(err.message.contains("cdp_endpoint"), "{err:?}");

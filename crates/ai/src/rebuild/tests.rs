@@ -418,7 +418,7 @@ fn a_windows_games_folder_has_its_program_on_every_system() {
 fn a_windows_console_program_is_studied_but_started_only_on_windows() {
     let d = tempfile::tempdir().unwrap();
     let folder = d.path();
-    std::fs::write(folder.join("Tool.exe"), craft_anything_testkit::pe64_subsystem(3)).unwrap();
+    std::fs::write(folder.join("Tool.exe"), breakitdown_testkit::pe64_subsystem(3)).unwrap();
     let program = locate(folder, "game").0;
     assert_eq!(program, folder.join("Tool.exe"), "picked for Deep study on every system");
     // Without the start check, runtime study would run it with each input, as a console program.
@@ -517,7 +517,7 @@ fn games_hear_about_generated_assets_only_when_allowed_and_with_a_key() {
 #[test]
 fn a_new_project_keeps_the_persons_asset_choice() {
     let d = tempfile::tempdir().unwrap();
-    let settings = craft_anything_engine::Settings::default();
+    let settings = breakitdown_engine::Settings::default();
     for allow in [false, true] {
         let ws = project::new_project(&settings, "-", "A snake game", project::Place::In(d.path()), Some("unity"), allow, None).unwrap();
         assert_eq!(Workspace::open(&ws.root).unwrap().manifest.generate_assets, allow);
@@ -548,7 +548,7 @@ fn notes_added_while_it_works_reach_the_agent_at_its_next_step() {
     let notes: Arc<Mutex<Vec<Note>>> = Arc::default();
     let w = Worker {
         wake: Default::default(),
-        engine: Arc::new(Engine::new(craft_anything_engine::testing::session())),
+        engine: Arc::new(Engine::new(breakitdown_engine::testing::session())),
         tx,
         stop: CancelToken::default(),
         preview: Arc::default(),
@@ -567,7 +567,7 @@ fn notes_added_while_it_works_reach_the_agent_at_its_next_step() {
         taken_in_turn: Vec::new(),
     };
     assert!(w.added(&mut ws, true, true).unwrap().is_none(), "nothing added, nothing to say");
-    use craft_anything_engine::questions::{self, AskedQuestion};
+    use breakitdown_engine::questions::{self, AskedQuestion};
     let asked = AskedQuestion { deep: false, ..AskedQuestion::new("where is the score kept".into(), "In src.".into(), true, "Stand-in".into(), None, 0) };
     questions::add(&ws, asked.clone()).unwrap();
     let note = |id, text: &str| Note {
@@ -581,16 +581,16 @@ fn notes_added_while_it_works_reach_the_agent_at_its_next_step() {
     // A note left waiting when the person pressed Stop was asked before it: Ghidra stays off.
     notes.lock().unwrap().push(note(9, "Older"));
     std::thread::sleep(Duration::from_millis(5));
-    craft_anything_engine::tools::deep::stop_for(&ws.root).unwrap();
+    breakitdown_engine::tools::deep::stop_for(&ws.root).unwrap();
     w.added(&mut ws, true, true).unwrap().unwrap();
-    assert!(craft_anything_engine::tools::deep::stopped(&ws.root), "a note from before the stop doesn't undo it");
+    assert!(breakitdown_engine::tools::deep::stopped(&ws.root), "a note from before the stop doesn't undo it");
     let _ = rx.try_iter().count();
     std::thread::sleep(Duration::from_millis(5));
     let mut first = note(1, "Make it faster");
     first.questions = vec![asked];
     notes.lock().unwrap().extend([first, note(2, "A blue sky")]);
     let (p, more) = w.added(&mut ws, true, true).unwrap().unwrap();
-    assert!(!craft_anything_engine::tools::deep::stopped(&ws.root), "a note is a new request, so Ghidra may run again");
+    assert!(!breakitdown_engine::tools::deep::stopped(&ws.root), "a note is a new request, so Ghidra may run again");
     assert!(p.contains("where is the score kept") && p.contains("- Make it faster (pictures: a.png)\n- A blue sky"), "{p}");
     assert_eq!(more.len(), 1, "the question is marked told after the turn");
     assert!(notes.lock().unwrap().is_empty(), "each note goes in once");
@@ -605,7 +605,7 @@ fn notes_added_while_it_works_reach_the_agent_at_its_next_step() {
 /// the Just-ask answers are put in the note itself (only the ones this mode may show).
 #[test]
 fn a_note_carries_the_just_ask_answers_once_and_only_in_their_mode() {
-    use craft_anything_engine::questions::{self, AskedQuestion};
+    use breakitdown_engine::questions::{self, AskedQuestion};
     let d = tempfile::tempdir().unwrap();
     let ws = Workspace::create(d.path(), "x", "A thing", TargetRef::None).unwrap();
     let clean =
@@ -633,7 +633,7 @@ fn a_note_carries_the_just_ask_answers_once_and_only_in_their_mode() {
 /// The app writes the enriched note for both hand-over paths, so the hook prints the answers.
 #[test]
 fn a_note_written_for_the_hook_carries_its_answers() {
-    use craft_anything_engine::questions::{self, AskedQuestion};
+    use breakitdown_engine::questions::{self, AskedQuestion};
     let d = tempfile::tempdir().unwrap();
     let ws = Workspace::create(d.path(), "x", "A thing", TargetRef::None).unwrap();
     let asked =
@@ -696,7 +696,7 @@ fn notes_worker(ws: &Workspace, run: &RebuildRun) -> Worker {
     let (tx, _rx) = std::sync::mpsc::channel();
     Worker {
         wake: Default::default(),
-        engine: Arc::new(Engine::new(craft_anything_engine::testing::session())),
+        engine: Arc::new(Engine::new(breakitdown_engine::testing::session())),
         tx,
         stop: CancelToken::default(),
         preview: Arc::default(),
@@ -722,7 +722,7 @@ fn notes_worker(ws: &Workspace, run: &RebuildRun) -> Worker {
 /// or one from a version that kept no time, is a new request and lets Ghidra run again.
 #[test]
 fn a_note_left_before_a_stop_keeps_it_across_a_restart() {
-    use craft_anything_engine::tools::deep;
+    use breakitdown_engine::tools::deep;
     // Run, then restart without a new request: what the builder sees once it reads the left notes.
     fn restart(ws: &mut Workspace) -> bool {
         let left = notes::take_left(&notes::notes_dir(&ws.inbox_dir()), true);
@@ -1188,7 +1188,7 @@ mod typed_retries {
         let dir = tempfile::tempdir().unwrap();
         let mut ws = Workspace::create(dir.path(), "x", "Build a thing", TargetRef::None).unwrap();
         let asks = Inbox::new(self_check::asks_dir(&ws.root));
-        let id = asks.post(craft_anything_engine::inbox::RequestKind::Question, "Check the build", "", Vec::new(), false, None).unwrap();
+        let id = asks.post(breakitdown_engine::inbox::RequestKind::Question, "Check the build", "", Vec::new(), false, None).unwrap();
         let mut worker = check_worker(&ws, false);
         worker.self_check = Some((Arc::new(BlockReply { answer: asks.dir().join(format!("{id}.answer.json")) }), 90.0));
         let mut agent = RateLimited { sent: 0, first_poll: false };
@@ -1242,7 +1242,7 @@ mod typed_retries {
                 context_tokens: 0,
                 tools: Default::default(),
             };
-            let enabled = std::collections::BTreeSet::from([craft_anything_engine::Toolset::Core, craft_anything_engine::Toolset::Build]);
+            let enabled = std::collections::BTreeSet::from([breakitdown_engine::Toolset::Core, breakitdown_engine::Toolset::Build]);
             let mut api = ApiConversation::start_with(Arc::new(EngineHost(worker.engine.clone())), vec![slot], LoopConfig::default(), enabled).unwrap();
             let mut waits = Vec::new();
             assert_eq!(
@@ -1284,7 +1284,7 @@ mod typed_retries {
     fn wait_before_a_retry(status: u16, backend: &'static str, older_backend: &'static str) {
         let _alone = crate::tests::requests::one_at_a_time();
         use crate::agent::{ApiConversation, EngineHost, LoopConfig, ModelSlot};
-        use craft_anything_engine::ai_requests::RequestResult;
+        use breakitdown_engine::ai_requests::RequestResult;
         let reply = crate::tests::chat_sse(&[json!({"choices":[{"delta":{"content":"Built"}}]}), json!({"choices":[{"delta":{},"finish_reason":"stop"}]})]);
         let refusal = json!({"error":{"message":"slow down"}}).to_string();
         let (url, _) = crate::tests::mock(vec![(status, "application/json\r\nretry-after: 3", refusal), (200, "text/event-stream", reply)]);
@@ -1296,7 +1296,7 @@ mod typed_retries {
         let mut ws = Workspace::create(dir.path(), "x", "Build a thing", TargetRef::None).unwrap();
         let mut worker = check_worker(&ws, false);
         worker.attach(&ws).unwrap();
-        let enabled = std::collections::BTreeSet::from([craft_anything_engine::Toolset::Core]);
+        let enabled = std::collections::BTreeSet::from([breakitdown_engine::Toolset::Core]);
         let mut api = ApiConversation::start_with(Arc::new(EngineHost(worker.engine.clone())), vec![slot], LoopConfig::default(), enabled).unwrap();
         // A request to another backend that has waited longer for its reply.
         let silent = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
@@ -1615,7 +1615,7 @@ fn prompts_carry_the_request_rules_and_measurements() {
 
 #[test]
 fn needs_an_agent_app() {
-    let engine = Arc::new(Engine::new(craft_anything_engine::testing::session()));
+    let engine = Arc::new(Engine::new(breakitdown_engine::testing::session()));
     let d = tempfile::tempdir().unwrap();
     let hub = AiHub::with_stores(engine, d.path().join("settings.toml"), crate::KeyStore::file_only(d.path().join("keys.toml")));
     let ws = Workspace::create(d.path(), "x", "y", TargetRef::None).unwrap();
@@ -1691,12 +1691,12 @@ fn a_registered_kind_is_chosen_from_its_words_and_brings_its_checks() {
 /// run after it: every brief names Craft Anything's records, by the names the workspace uses.
 #[test]
 fn every_brief_names_the_records_a_builder_must_not_write() {
-    use craft_anything_engine::workspace::{MANIFEST, OWN_NAMES, progress::BUILD_PROGRESS_FILE};
+    use breakitdown_engine::workspace::{MANIFEST, OWN_NAMES, progress::BUILD_PROGRESS_FILE};
     let d = tempfile::tempdir().unwrap();
     for k in ["app", "game", "website"] {
         let ws = Workspace::create(d.path(), k, "A thing", TargetRef::None).unwrap();
         let b = brief(&ws, k, false, false, None, false, None);
-        let records = format!("Craft Anything's own records there ({MANIFEST}, {}, everything in inbox/)", craft_anything_engine::feed::FEED_FILE);
+        let records = format!("Craft Anything's own records there ({MANIFEST}, {}, everything in inbox/)", breakitdown_engine::feed::FEED_FILE);
         assert!(b.contains(&records), "{k}: {b}");
     }
     assert!(BUILD_PROGRESS_FILE.starts_with("inbox/") && OWN_NAMES.contains(&"inbox"), "the brief's inbox/ is where the record is");
@@ -1798,7 +1798,7 @@ fn an_api_backend_builds_with_the_build_tools() {
     use crate::model::{Block, StopReason};
     let d = tempfile::tempdir().unwrap();
     let mut ws = Workspace::create(d.path(), "Notes", "A notes app", TargetRef::None).unwrap();
-    let engine = Arc::new(Engine::new(craft_anything_engine::testing::session()));
+    let engine = Arc::new(Engine::new(breakitdown_engine::testing::session()));
     let (tx, _rx) = std::sync::mpsc::channel();
     let mut w = Worker {
         wake: Default::default(),
@@ -1832,7 +1832,7 @@ fn an_api_backend_builds_with_the_build_tools() {
     };
     let slot =
         ModelSlot { name: "Scripted".into(), model: Box::new(script), local: false, effort: None, max_turns: 10, context_tokens: 0, tools: Default::default() };
-    let enabled = std::collections::BTreeSet::from([craft_anything_engine::Toolset::Core, craft_anything_engine::Toolset::Build]);
+    let enabled = std::collections::BTreeSet::from([breakitdown_engine::Toolset::Core, breakitdown_engine::Toolset::Build]);
     let mut api = ApiConversation::start_with(Arc::new(EngineHost(engine)), vec![slot], LoopConfig::default(), enabled).unwrap();
     let reply = w.turn(&mut ws, &mut api, "Build it.", true, None).unwrap();
     assert_eq!(reply.trim(), "Built the notes app.");
@@ -2009,7 +2009,7 @@ fn builder_instructions_allow_an_unverified_comparison_to_remain_open() {
 fn the_mechanics_sheet_is_required_without_claiming_effective_behavior() {
     let d = tempfile::tempdir().unwrap();
     let ws = Workspace::create(d.path(), "Arena", "Recreate this game", TargetRef::None).unwrap();
-    let engine = Arc::new(Engine::new(craft_anything_engine::testing::session()));
+    let engine = Arc::new(Engine::new(breakitdown_engine::testing::session()));
     let (tx, _rx) = std::sync::mpsc::channel();
     let w = Worker {
         wake: Default::default(),
@@ -2183,7 +2183,7 @@ fn deep_mode_maps_the_javascript_beside_an_exe_target() {
     let app = d.path().join("App");
     std::fs::create_dir_all(app.join("resources")).unwrap();
     std::fs::write(app.join("App.exe"), b"MZ").unwrap();
-    std::fs::write(app.join("resources/app.asar"), craft_anything_testkit::electron::notes_app_asar()).unwrap();
+    std::fs::write(app.join("resources/app.asar"), breakitdown_testkit::electron::notes_app_asar()).unwrap();
     for (name, target) in [("folder", app.clone()), ("exe", app.join("App.exe"))] {
         let mut ws = Workspace::create(&d.path().join("projects"), name, "Recreate this app", TargetRef::Local { path: target }).unwrap();
         let mut w = check_worker(&ws, true);
@@ -2256,7 +2256,7 @@ mod picking_up_a_build {
         let agent = dir.path().join("agent.sh");
         std::fs::write(&agent, format!("#!/bin/sh\nfor last; do :; done\nprintf '%s\\n===\\n' \"$last\" >> '{}'\necho Done.\n", prompts.display())).unwrap();
         std::fs::set_permissions(&agent, std::fs::Permissions::from_mode(0o755)).unwrap();
-        let engine = Arc::new(Engine::new(craft_anything_engine::testing::session()));
+        let engine = Arc::new(Engine::new(breakitdown_engine::testing::session()));
         let hub = AiHub::with_stores(engine, dir.path().join("settings.toml"), crate::KeyStore::file_only(dir.path().join("keys.toml")));
         let mut cfg = hub.config();
         cfg.upsert(crate::BackendEntry {
@@ -2286,7 +2286,7 @@ mod picking_up_a_build {
         // The run loads them in its own engine; the app's takes them on at its next call.
         assert!(b.hub.engine.asset_keys_loaded());
         let _ = b.hub.engine.call("core_session_show", serde_json::Value::Null, CallOptions::new(Caller::Cli));
-        let keys = b.hub.engine.session().ext.get::<craft_anything_engine::tools::asset_tools::AssetKeys>().unwrap_or_default();
+        let keys = b.hub.engine.session().ext.get::<breakitdown_engine::tools::asset_tools::AssetKeys>().unwrap_or_default();
         assert_eq!(keys.get("fal"), Some("k-1"));
     }
 
@@ -2397,7 +2397,7 @@ mod picking_up_a_build {
 
     #[test]
     fn a_restored_follow_up_keeps_a_ghidra_stop_made_after_it_was_queued() {
-        use craft_anything_engine::tools::deep;
+        use breakitdown_engine::tools::deep;
         let b = bench();
         let ws = worked_on(&b);
         let asked = std::time::UNIX_EPOCH + Duration::from_nanos(1_234_567_890);
@@ -2454,7 +2454,7 @@ mod picking_up_a_build {
             }
         };
         assert!(!finished.0, "{finished:?}");
-        assert!(finished.1.contains("craft-anything-cli"), "{finished:?}");
+        assert!(finished.1.contains("breakitdown-cli"), "{finished:?}");
         assert_eq!(prompts_given(&b), 0, "the agent was asked anyway");
         assert!(!studied(&feed::load(&Workspace::open(&ws.root).unwrap())), "it studied first");
     }
@@ -2530,7 +2530,7 @@ mod picking_up_a_build {
 
     #[test]
     fn a_message_after_just_ask_tells_the_builder_what_was_asked_once() {
-        use craft_anything_engine::questions::{self, AskedQuestion};
+        use breakitdown_engine::questions::{self, AskedQuestion};
         let b = bench();
         let ws = worked_on(&b);
         let ask = |q: &str| {
@@ -2559,7 +2559,7 @@ mod picking_up_a_build {
     /// A turn that failed may never have reached the builder, so its questions are still to tell.
     #[test]
     fn a_failed_turn_leaves_just_ask_questions_to_tell_with_the_next_message() {
-        use craft_anything_engine::questions::{self, AskedQuestion};
+        use breakitdown_engine::questions::{self, AskedQuestion};
         let b = bench();
         let ws = worked_on(&b);
         questions::add(
@@ -3021,7 +3021,7 @@ mod picking_up_a_build {
 
     /// A resumable stand-in: records the session id the runner would continue.
     struct ResumingStandIn {
-        seen: Arc<craft_anything_platform::sync::Mutex<Vec<Option<String>>>>,
+        seen: Arc<breakitdown_platform::sync::Mutex<Vec<Option<String>>>>,
     }
 
     impl crate::cli_agents::AgentAdapter for ResumingStandIn {
@@ -3060,7 +3060,7 @@ mod picking_up_a_build {
             ws.save().unwrap();
             std::fs::write(ws.capture_dir().join("README.md"), "# What we found in the Deep run\n\ninside evidence").unwrap();
             b.hub.engine.session().settings.deep_mode = deep;
-            let seen = Arc::new(craft_anything_platform::sync::Mutex::new(Vec::new()));
+            let seen = Arc::new(breakitdown_platform::sync::Mutex::new(Vec::new()));
             let mut adapters = crate::cli_agents::AgentAdapters::built_in();
             adapters.register(Arc::new(ResumingStandIn { seen: seen.clone() }));
             let (ok, feed) = try_with(&b, &ws, RunOptions { adapters, ..Default::default() });
@@ -3396,7 +3396,7 @@ mod picking_up_a_build {
 
 #[test]
 fn just_ask_is_told_to_the_builder_shortly_and_cut_on_a_character() {
-    use craft_anything_engine::questions::AskedQuestion;
+    use breakitdown_engine::questions::AskedQuestion;
     assert_eq!(super::just_asked(&[]), "", "nothing asked, nothing added");
     let q = |n: usize, answer: String| AskedQuestion::new(format!("question {n}"), answer, true, "Claude".into(), None, 0);
     let mut asked: Vec<_> = (0..7).map(|n| q(n, "short".into())).collect();
@@ -3438,11 +3438,11 @@ fn a_caught_bug_leaves_a_status_the_person_can_act_on() {
 #[test]
 fn a_key_removed_through_a_run_stops_being_spent_by_every_run_and_the_app() {
     let dir = tempfile::tempdir().unwrap();
-    let app = Engine::shared(craft_anything_engine::testing::session(), Vec::new());
+    let app = Engine::shared(breakitdown_engine::testing::session(), Vec::new());
     let worker = |name: &str| {
         let ws = Workspace::create(dir.path(), name, "Make a game", TargetRef::None).unwrap();
         let mut w = check_worker(&ws, false);
-        w.engine = app.for_a_run(craft_anything_engine::testing::session);
+        w.engine = app.for_a_run(breakitdown_engine::testing::session);
         w.attach(&ws).unwrap();
         (ws, w)
     };
@@ -3503,8 +3503,8 @@ fn a_saved_asset_key_gets_an_api_builders_tool_past_the_key_check() {
 /// it again. A build with its own session would keep the target open (see the roadmap gap).
 #[test]
 fn a_build_attach_closes_a_target_opened_in_another_project() {
-    use craft_anything_engine::project::{Project, Purpose};
-    use craft_anything_engine::target::Target;
+    use breakitdown_engine::project::{Project, Purpose};
+    use breakitdown_engine::target::Target;
     let dir = tempfile::tempdir().unwrap();
     let a = Project::create(&dir.path().join("a.cany"), "A", Purpose::Education).unwrap();
     let ws = Workspace::create(&dir.path().join("build"), "B", "Build an app", TargetRef::None).unwrap();
@@ -3536,7 +3536,7 @@ fn a_comfyui_server_alone_gives_a_run_its_assets() {
     worker.engine.session().settings.assets.comfyui.address = "http://192.168.1.20:8188".into();
     worker.load_asset_keys(&store);
     assert!(!worker.assets, "an address alone, with another picture model");
-    worker.engine.session().settings.assets.image_model = Some(craft_anything_engines::assets::comfyui::ID.into());
+    worker.engine.session().settings.assets.image_model = Some(breakitdown_engines::assets::comfyui::ID.into());
     worker.load_asset_keys(&store);
     assert!(!worker.assets, "no checkpoint, so the asset tools would refuse every picture");
     worker.engine.session().settings.assets.comfyui.checkpoint = "sd_xl_base_1.0.safetensors".into();
@@ -3546,7 +3546,7 @@ fn a_comfyui_server_alone_gives_a_run_its_assets() {
 
 /// A worker over a test session and the workspace's feed, for check tests.
 pub(crate) fn check_worker(ws: &Workspace, deep: bool) -> Worker {
-    let mut s = craft_anything_engine::testing::session();
+    let mut s = breakitdown_engine::testing::session();
     s.settings.deep_mode = deep;
     let (tx, _rx) = std::sync::mpsc::channel();
     Worker {
@@ -3602,7 +3602,7 @@ fn console_study_keeps_two_real_observations_for_each_input() {
 
 #[test]
 fn a_check_that_worked_stands_while_nothing_it_looks_at_changes() {
-    use craft_anything_engine::workspace::progress::CheckedBuild;
+    use breakitdown_engine::workspace::progress::CheckedBuild;
     use std::cell::Cell;
     let d = tempfile::tempdir().unwrap();
     let mut ws = Workspace::create(d.path(), "Arena", "Recreate this game", TargetRef::None).unwrap();
@@ -3687,7 +3687,7 @@ fn a_check_that_worked_stands_while_nothing_it_looks_at_changes() {
 #[cfg(unix)]
 #[test]
 fn new_python_projects_build_and_save_screenshots_through_their_toolchain() {
-    use craft_anything_engine::tools::web_common::{Image, encode_png};
+    use breakitdown_engine::tools::web_common::{Image, encode_png};
     use std::os::unix::fs::PermissionsExt;
     let dir = tempfile::tempdir().unwrap();
     let ws = Workspace::create(dir.path(), "Python sample", "Make an app in Python", TargetRef::None).unwrap();
@@ -3741,12 +3741,12 @@ fn new_python_projects_build_and_save_screenshots_through_their_toolchain() {
 #[test]
 #[ignore = "requires Python 3 on PATH; runs an owned headless fixture"]
 fn real_python_new_project_build_and_screenshot() {
-    use craft_anything_engine::tools::web_common::{Image, encode_png};
+    use breakitdown_engine::tools::web_common::{Image, encode_png};
     let dir = tempfile::tempdir().unwrap();
     let ws = Workspace::create(dir.path(), "Python smoke", "An app in Python", TargetRef::None).unwrap();
     let app = ws.app_dir();
     std::fs::create_dir_all(app.join(".venv/bin")).unwrap();
-    let python = craft_anything_platform::which("python3").expect("install Python 3 to run this ignored test");
+    let python = breakitdown_platform::which("python3").expect("install Python 3 to run this ignored test");
     std::os::unix::fs::symlink(python, app.join(".venv/bin/python")).unwrap();
     let rgba = (0..64 * 36).flat_map(|i| if i % 2 == 0 { [255, 0, 0, 255] } else { [0, 0, 255, 255] }).collect();
     let png = encode_png(&Image { width: 64, height: 36, rgba }).unwrap();
@@ -4010,12 +4010,12 @@ fn a_resumed_game_builder_hears_the_asset_choice_as_it_is_now() {
     assert!(on[0].contains("assets_model_generate") && on[0].contains("$5.00"), "{on:?}");
     assert!(game.follow_up_sections(&cx(&ws, false)).is_empty(), "no key: not offered");
     // Turned off after only a failed, charged generation: nothing was saved to keep.
-    let charge = craft_anything_engine::workspace::AssetRecord { file: String::new(), kind: "model".into(), prompt: "a crate".into(), cost_usd: 0.5, at_ms: 1 };
+    let charge = breakitdown_engine::workspace::AssetRecord { file: String::new(), kind: "model".into(), prompt: "a crate".into(), cost_usd: 0.5, at_ms: 1 };
     ws.record_asset(charge).unwrap();
     ws.set_person(|m| m.generate_assets = false).unwrap();
     assert!(game.follow_up_sections(&cx(&ws, true)).is_empty(), "a charge alone has no assets to keep");
     // Turned off after some were made: say so.
-    let rec = craft_anything_engine::workspace::AssetRecord { file: "a.glb".into(), kind: "model".into(), prompt: "a crate".into(), cost_usd: 0.5, at_ms: 1 };
+    let rec = breakitdown_engine::workspace::AssetRecord { file: "a.glb".into(), kind: "model".into(), prompt: "a crate".into(), cost_usd: 0.5, at_ms: 1 };
     ws.record_asset(rec).unwrap();
     ws.set_person(|m| m.generate_assets = false).unwrap();
     assert!(game.follow_up_sections(&cx(&ws, true))[0].contains("now off"));
@@ -4119,7 +4119,7 @@ impl Conversation for ChecksItsWork {
     fn send(&mut self, _text: &str) {
         let asks = Inbox::new(self_check::asks_dir(&self.root));
         self.asked = Some(std::thread::spawn(move || {
-            let id = asks.post(craft_anything_engine::inbox::RequestKind::Question, "Check the build", "", Vec::new(), false, None).ok()?;
+            let id = asks.post(breakitdown_engine::inbox::RequestKind::Question, "Check the build", "", Vec::new(), false, None).ok()?;
             asks.wait(&id, Duration::from_secs(20), &|| false).and_then(|a| a.text)
         }));
     }
@@ -4158,7 +4158,7 @@ fn preparing_the_builders_agent_does_not_lock_up() {
     let (tx, _rx) = std::sync::mpsc::channel();
     let w = Worker {
         wake: Default::default(),
-        engine: Arc::new(Engine::new(craft_anything_engine::testing::session())),
+        engine: Arc::new(Engine::new(breakitdown_engine::testing::session())),
         tx,
         stop: CancelToken::default(),
         preview: Arc::default(),
@@ -4203,7 +4203,7 @@ fn the_run_answers_the_builders_own_check_during_its_turn() {
     let (tx, rx) = std::sync::mpsc::channel();
     let mut w = Worker {
         wake: Default::default(),
-        engine: Arc::new(Engine::new(craft_anything_engine::testing::session())),
+        engine: Arc::new(Engine::new(breakitdown_engine::testing::session())),
         tx,
         stop: CancelToken::default(),
         preview: Arc::default(),
@@ -4244,7 +4244,7 @@ fn a_stopped_build_answers_the_check_it_took() {
     let (tx, _rx) = std::sync::mpsc::channel();
     let mut w = Worker {
         wake: Default::default(),
-        engine: Arc::new(Engine::new(craft_anything_engine::testing::session())),
+        engine: Arc::new(Engine::new(breakitdown_engine::testing::session())),
         tx,
         stop: CancelToken::default(),
         preview: Arc::default(),
@@ -4263,7 +4263,7 @@ fn a_stopped_build_answers_the_check_it_took() {
         taken_in_turn: Vec::new(),
     };
     let asks = Inbox::new(self_check::asks_dir(&ws.root));
-    let id = asks.post(craft_anything_engine::inbox::RequestKind::Question, "Check the build", "", Vec::new(), false, None).unwrap();
+    let id = asks.post(breakitdown_engine::inbox::RequestKind::Question, "Check the build", "", Vec::new(), false, None).unwrap();
     w.stop.cancel();
     let err = w.answer_self_checks(&mut ws).unwrap_err();
     assert_eq!(err.code, ErrorCode::Cancelled, "the run still stops");
@@ -4288,9 +4288,9 @@ fn a_turn_ended_by_a_stopped_check_still_refreshes_the_investigation() {
             if self.polls > 1 {
                 return Vec::new();
             }
-            let project = craft_anything_engine::project::Project::open(&self.investigation).unwrap();
+            let project = breakitdown_engine::project::Project::open(&self.investigation).unwrap();
             project
-                .store_unknown(&craft_anything_evidence::Unknown::new("What does the save file hold?", "storage", craft_anything_evidence::Severity::default()))
+                .store_unknown(&breakitdown_evidence::Unknown::new("What does the save file hold?", "storage", breakitdown_evidence::Severity::default()))
                 .unwrap();
             vec![AgentEvent::ToolFinished { call_id: "1".into(), tool: "core_unknown_record".into(), ok: true, summary: String::new(), evidence_id: None }]
         }
@@ -4305,10 +4305,10 @@ fn a_turn_ended_by_a_stopped_check_still_refreshes_the_investigation() {
     let mut ws = Workspace::create(d.path(), "Arena", "Recreate this game", TargetRef::None).unwrap();
     let mut w = check_worker(&ws, false);
     w.self_check = Some((Arc::new(SheetKind), 90.0));
-    let project = craft_anything_engine::project::Project::create(&ws.investigation_dir(), "Arena", Default::default()).unwrap();
+    let project = breakitdown_engine::project::Project::create(&ws.investigation_dir(), "Arena", Default::default()).unwrap();
     w.engine.session().open_project(project).unwrap();
     let asks = self_check::asks_dir(&ws.root);
-    let id = Inbox::new(&asks).post(craft_anything_engine::inbox::RequestKind::Question, "Check the build", "", Vec::new(), false, None).unwrap();
+    let id = Inbox::new(&asks).post(breakitdown_engine::inbox::RequestKind::Question, "Check the build", "", Vec::new(), false, None).unwrap();
     // Another tool holds the session, as a decompile does, until the stopped check is answered:
     // the turn's own refresh has failed by then and only the leaving one can succeed (#1746 review).
     let (held, holding) = std::sync::mpsc::channel::<()>();
@@ -4357,9 +4357,7 @@ fn a_stopped_check_does_not_wait_for_a_busy_session() {
         let _ = released.recv_timeout(Duration::from_secs(60));
     });
     holding.recv().unwrap();
-    Inbox::new(self_check::asks_dir(&ws.root))
-        .post(craft_anything_engine::inbox::RequestKind::Question, "Check the build", "", Vec::new(), false, None)
-        .unwrap();
+    Inbox::new(self_check::asks_dir(&ws.root)).post(breakitdown_engine::inbox::RequestKind::Question, "Check the build", "", Vec::new(), false, None).unwrap();
     w.stop.cancel();
     let started = Instant::now();
     let err = w.turn_with_wait(&mut ws, &mut Finished, "Carry on", true, None, |_, _| panic!("no retry")).unwrap_err();
@@ -4378,7 +4376,7 @@ struct Decompiles {
 
 impl Conversation for Decompiles {
     fn send(&mut self, _text: &str) {
-        let tool = format!("mcp__craft-anything__{}", craft_anything_engine::tools::native_function::PSEUDOCODE_TOOL);
+        let tool = format!("mcp__breakitdown__{}", breakitdown_engine::tools::native_function::PSEUDOCODE_TOOL);
         self.events = vec![
             AgentEvent::ToolStarted { call_id: "1".into(), tool, input: json!({"function": "entry"}) },
             AgentEvent::TextDelta { text: "Read it.".into() },
@@ -4405,7 +4403,7 @@ fn decompiling_once_is_remembered_by_the_project() {
     let (tx, _rx) = std::sync::mpsc::channel();
     let mut w = Worker {
         wake: Default::default(),
-        engine: Arc::new(Engine::new(craft_anything_engine::testing::session())),
+        engine: Arc::new(Engine::new(breakitdown_engine::testing::session())),
         tx,
         stop: CancelToken::default(),
         preview: Arc::default(),
@@ -4471,7 +4469,7 @@ fn a_build_says_why_it_refused_a_tool_that_needs_consent() {
     let (tx, _rx) = std::sync::mpsc::channel();
     let mut w = Worker {
         wake: Default::default(),
-        engine: Arc::new(Engine::new(craft_anything_engine::testing::session())),
+        engine: Arc::new(Engine::new(breakitdown_engine::testing::session())),
         tx,
         stop: CancelToken::default(),
         preview: Arc::default(),
@@ -4506,13 +4504,13 @@ fn a_build_refuses_a_plugin_tool_when_the_project_refuses_other_tools() {
     let d = tempfile::tempdir().unwrap();
     let mut ws = Workspace::create(d.path(), "Sim", "Recreate this game", TargetRef::None).unwrap();
     ws.set_person(|m| {
-        m.approvals.insert(craft_anything_engine::workspace::ActionKind::OtherTools, craft_anything_engine::workspace::Approval::Refuse);
+        m.approvals.insert(breakitdown_engine::workspace::ActionKind::OtherTools, breakitdown_engine::workspace::Approval::Refuse);
     })
     .unwrap();
     let (tx, _rx) = std::sync::mpsc::channel();
     let mut w = Worker {
         wake: Default::default(),
-        engine: Arc::new(Engine::new(craft_anything_engine::testing::session())),
+        engine: Arc::new(Engine::new(breakitdown_engine::testing::session())),
         tx,
         stop: CancelToken::default(),
         preview: Arc::default(),
@@ -4543,13 +4541,13 @@ fn a_build_can_use_a_plugin_tool_when_the_project_allows_other_tools() {
     let d = tempfile::tempdir().unwrap();
     let mut ws = Workspace::create(d.path(), "Sim", "Recreate this game", TargetRef::None).unwrap();
     ws.set_person(|m| {
-        m.approvals.insert(craft_anything_engine::workspace::ActionKind::OtherTools, craft_anything_engine::workspace::Approval::Allow);
+        m.approvals.insert(breakitdown_engine::workspace::ActionKind::OtherTools, breakitdown_engine::workspace::Approval::Allow);
     })
     .unwrap();
     let (tx, _rx) = std::sync::mpsc::channel();
     let mut w = Worker {
         wake: Default::default(),
-        engine: Arc::new(Engine::new(craft_anything_engine::testing::session())),
+        engine: Arc::new(Engine::new(breakitdown_engine::testing::session())),
         tx,
         stop: CancelToken::default(),
         preview: Arc::default(),
@@ -4617,7 +4615,7 @@ fn a_build_passes_tool_started_input_to_plugin_tool_approval() {
     let d = tempfile::tempdir().unwrap();
     let mut ws = Workspace::create(d.path(), "Sim", "Recreate this game", TargetRef::None).unwrap();
     ws.set_person(|m| {
-        m.approvals.insert(craft_anything_engine::workspace::ActionKind::OtherTools, craft_anything_engine::workspace::Approval::Ask);
+        m.approvals.insert(breakitdown_engine::workspace::ActionKind::OtherTools, breakitdown_engine::workspace::Approval::Ask);
     })
     .unwrap();
     let inbox_dir = ws.inbox_dir();
@@ -4625,7 +4623,7 @@ fn a_build_passes_tool_started_input_to_plugin_tool_approval() {
     let (tx, rx) = std::sync::mpsc::channel();
     let mut w = Worker {
         wake: Default::default(),
-        engine: Arc::new(Engine::new(craft_anything_engine::testing::session())),
+        engine: Arc::new(Engine::new(breakitdown_engine::testing::session())),
         tx,
         stop: stop.clone(),
         preview: Arc::default(),
@@ -4648,7 +4646,7 @@ fn a_build_passes_tool_started_input_to_plugin_tool_approval() {
         while std::time::Instant::now() < deadline {
             if let Some(req) = Inbox::new(inbox_dir.clone()).pending().into_iter().next() {
                 let detail = req.detail.clone();
-                Inbox::new(inbox_dir).answer(&req.id, &craft_anything_engine::inbox::Answer { allow: Some(true), ..Default::default() }).unwrap();
+                Inbox::new(inbox_dir).answer(&req.id, &breakitdown_engine::inbox::Answer { allow: Some(true), ..Default::default() }).unwrap();
                 return detail;
             }
             std::thread::sleep(std::time::Duration::from_millis(10));
@@ -4745,7 +4743,7 @@ fn the_check_names_errors_failed_requests_and_accessibility_the_build_adds() {
 
 #[test]
 fn the_accessibility_floor_judges_a_barrier_the_original_shares_only_when_turned_on() {
-    use craft_anything_engine::settings::BuildSettings;
+    use breakitdown_engine::settings::BuildSettings;
     use kinds::a11y_floor::floor_claim;
     use kinds::website::{health_notes, page_claims};
     let shared = json!({"a11y": {"lang": "", "unnamed_controls": 2, "images_without_alt": 1, "landmarks": {"main": 1}}});
@@ -4859,8 +4857,8 @@ fn deep_mode_hands_the_builder_every_tool_and_clean_room_none_that_look_inside()
 fn a_console_original_is_rebuilt_as_a_console_program() {
     let d = tempfile::tempdir().unwrap();
     let (tool, app) = (d.path().join("tool.exe"), d.path().join("app.exe"));
-    std::fs::write(&tool, craft_anything_testkit::pe64_subsystem(3)).unwrap();
-    std::fs::write(&app, craft_anything_testkit::pe64_subsystem(2)).unwrap();
+    std::fs::write(&tool, breakitdown_testkit::pe64_subsystem(3)).unwrap();
+    std::fs::write(&app, breakitdown_testkit::pe64_subsystem(2)).unwrap();
     assert_eq!(choose("Rebuild this tool", &TargetRef::Local { path: tool }), ("app", "Rust (console)"));
     assert_eq!(choose("Rebuild this tool", &TargetRef::Local { path: app }).1, "Rust + egui (eframe)", "a windowed program stays a windowed app");
     let steps = stacks::steps("Rust (console)", None);
@@ -4870,7 +4868,7 @@ fn a_console_original_is_rebuilt_as_a_console_program() {
 
 #[test]
 fn a_note_the_builder_took_at_a_step_joins_the_feed_and_isnt_sent_again() {
-    use craft_anything_engine::questions::{self, AskedQuestion};
+    use breakitdown_engine::questions::{self, AskedQuestion};
     let d = tempfile::tempdir().unwrap();
     let mut ws = Workspace::create(d.path(), "Site", "Clone it", TargetRef::None).unwrap();
     let asked = AskedQuestion { deep: false, ..AskedQuestion::new("where is the score kept".into(), "In src.".into(), true, "Stand-in".into(), None, 0) };
@@ -4878,7 +4876,7 @@ fn a_note_the_builder_took_at_a_step_joins_the_feed_and_isnt_sent_again() {
     let (tx, rx) = std::sync::mpsc::channel();
     let mut w = Worker {
         wake: Default::default(),
-        engine: Arc::new(Engine::new(craft_anything_engine::testing::session())),
+        engine: Arc::new(Engine::new(breakitdown_engine::testing::session())),
         tx,
         stop: CancelToken::default(),
         preview: Arc::default(),
@@ -4920,9 +4918,9 @@ fn a_note_the_builder_took_at_a_step_joins_the_feed_and_isnt_sent_again() {
     std::fs::rename(dir.join("2.json"), dir.join("2.wait")).unwrap();
     assert_eq!(notes::claim(&dir), ["make the header blue"]);
     std::fs::rename(dir.join("2.wait"), dir.join("2.json")).unwrap();
-    craft_anything_engine::tools::deep::stop_for(&ws.root).unwrap();
+    breakitdown_engine::tools::deep::stop_for(&ws.root).unwrap();
     w.relay_read_notes(&mut ws).unwrap();
-    assert!(!craft_anything_engine::tools::deep::stopped(&ws.root), "a note the hook took is a new request too");
+    assert!(!breakitdown_engine::tools::deep::stopped(&ws.root), "a note the hook took is a new request too");
     assert!(questions::untold(&ws, false).is_empty(), "the answers in a read note are told");
     let shown: Vec<String> = rx.try_iter().filter_map(|e| if let RunEvent::Note { shown, .. } = e { Some(shown) } else { None }).collect();
     assert_eq!(shown, ["make the header blue"], "it joins the feed as soon as the builder took it");
@@ -4952,9 +4950,9 @@ fn design_notes_pair_renamed_sections_and_leave_nav_links_alone() {
 
 #[test]
 fn a_project_in_a_picked_folder_tells_the_builder_what_its_files_are() {
-    use craft_anything_engine::workspace::ExistingFiles;
+    use breakitdown_engine::workspace::ExistingFiles;
     let d = tempfile::tempdir().unwrap();
-    let settings = craft_anything_engine::Settings::default();
+    let settings = breakitdown_engine::Settings::default();
     let folder = |name: &str| {
         let f = d.path().join(name);
         std::fs::create_dir_all(&f).unwrap();
@@ -4969,7 +4967,7 @@ fn a_project_in_a_picked_folder_tells_the_builder_what_its_files_are() {
     assert!(refused.is_err(), "a folder with files needs to know what they are");
     let ws = project::new_project(&settings, "-", "Add a contact form", project::Place::At(&mine, Some(ExistingFiles::Edit)), None, false, None).unwrap();
     let b = brief(&ws, "website", false, false, None, false, None);
-    assert!(b.contains("already has their files (index.html)") && b.contains("use the workspace folder itself (./)") && b.contains("craft.json"), "{b}");
+    assert!(b.contains("already has their files (index.html)") && b.contains("use the workspace folder itself (./)") && b.contains("breakitdown.json"), "{b}");
 
     let start = folder("start");
     let ws = project::new_project(&settings, "-", "A site like this", project::Place::At(&start, Some(ExistingFiles::StartFrom)), None, false, None).unwrap();
@@ -4980,12 +4978,12 @@ fn a_project_in_a_picked_folder_tells_the_builder_what_its_files_are() {
 
 #[test]
 fn a_project_started_in_a_picked_folder_stays_in_the_list() {
-    let mut session = craft_anything_engine::testing::session();
+    let mut session = breakitdown_engine::testing::session();
     let d = tempfile::tempdir().unwrap();
     let ws = project::new_project(&session.settings, "-", "A notes app", project::Place::At(&d.path().join("mine"), None), None, false, None).unwrap();
     session.remember_project(&ws.root).unwrap();
     assert_eq!(session.settings.project_folders, std::slice::from_ref(&ws.root));
-    let saved = craft_anything_engine::Settings::load_from(&session.config_dir().join("config.toml"));
+    let saved = breakitdown_engine::Settings::load_from(&session.config_dir().join("config.toml"));
     assert_eq!(saved.project_folders, std::slice::from_ref(&ws.root), "saved in the session's own settings");
     let listed = Workspace::list_in(&session.settings.project_locations());
     assert!(listed.iter().any(|w| w.root == ws.root));
@@ -4993,7 +4991,7 @@ fn a_project_started_in_a_picked_folder_stays_in_the_list() {
 
 #[test]
 fn starting_a_project_at_existing_project_folder_attaches_to_it() {
-    let session = craft_anything_engine::testing::session();
+    let session = breakitdown_engine::testing::session();
     let d = tempfile::tempdir().unwrap();
     let folder = d.path().join("mine");
     let ws = project::new_project(&session.settings, "-", "Initial app", project::Place::At(&folder, None), None, false, None).unwrap();
@@ -5009,7 +5007,7 @@ fn starting_a_project_at_existing_project_folder_attaches_to_it() {
 /// request becomes a follow-up instead of being dropped.
 #[test]
 fn reattaching_keeps_the_projects_saved_settings() {
-    let session = craft_anything_engine::testing::session();
+    let session = breakitdown_engine::testing::session();
     let d = tempfile::tempdir().unwrap();
     let folder = d.path().join("mine");
     let mut ws = project::new_project(&session.settings, "-", "Initial app", project::Place::At(&folder, None), None, false, Some("Claude")).unwrap();
@@ -5041,7 +5039,7 @@ fn reattaching_keeps_the_projects_saved_settings() {
 /// generate_assets it was started with; only an attached folder keeps what it had.
 #[test]
 fn a_new_project_gets_the_settings_it_started_with() {
-    let session = craft_anything_engine::testing::session();
+    let session = breakitdown_engine::testing::session();
     let d = tempfile::tempdir().unwrap();
     let folder = d.path().join("new");
     let ws = project::new_project(&session.settings, "-", "A game", project::Place::At(&folder, None), Some("godot"), true, Some("Claude")).unwrap();
@@ -5054,7 +5052,7 @@ fn a_new_project_gets_the_settings_it_started_with() {
 
 #[test]
 fn a_project_edited_in_place_keeps_what_its_files_are_built_with() {
-    use craft_anything_engine::workspace::ExistingFiles::{Edit, StartFrom};
+    use breakitdown_engine::workspace::ExistingFiles::{Edit, StartFrom};
     let first = |file: &str, request: &str, existing| {
         let d = tempfile::tempdir().unwrap();
         std::fs::write(d.path().join(file), "").unwrap();
@@ -5069,7 +5067,7 @@ fn a_project_edited_in_place_keeps_what_its_files_are_built_with() {
 }
 
 /// A folder of the person's own with this file in it, as a project of `existing`.
-fn own_folder(file: &str, existing: craft_anything_engine::workspace::ExistingFiles) -> (tempfile::TempDir, Workspace) {
+fn own_folder(file: &str, existing: breakitdown_engine::workspace::ExistingFiles) -> (tempfile::TempDir, Workspace) {
     let d = tempfile::tempdir().unwrap();
     std::fs::write(d.path().join(file), "<p>hi</p>").unwrap();
     let ws = Workspace::create_at(d.path(), "Mine", "Add a contact form", TargetRef::None, Some(existing)).unwrap();
@@ -5078,7 +5076,7 @@ fn own_folder(file: &str, existing: craft_anything_engine::workspace::ExistingFi
 
 #[test]
 fn a_persons_own_project_is_judged_by_its_own_build_and_tests_whatever_its_kind() {
-    use craft_anything_engine::workspace::ExistingFiles::Edit;
+    use breakitdown_engine::workspace::ExistingFiles::Edit;
     let (_d, ws) = own_folder("index.html", Edit);
     let r = check_worker(&ws, false).run_checks(&ws, &GameKind, 1).unwrap();
     assert_eq!(r.iter().map(|c| c.check.as_str()).collect::<Vec<_>>(), [CheckResult::BUILD, kinds::own::OwnTestsCheck::ID]);
@@ -5097,7 +5095,7 @@ fn a_persons_own_project_is_judged_by_its_own_build_and_tests_whatever_its_kind(
 /// check that couldn't start is a failed result with the reason, never a silent wait.
 #[test]
 fn a_self_check_round_stops_at_pause_and_at_its_time_limit() {
-    use craft_anything_engine::workspace::ExistingFiles::Edit;
+    use breakitdown_engine::workspace::ExistingFiles::Edit;
     let (_d, ws) = own_folder("index.html", Edit);
     let round = self_check::SELF_CHECK_ROUND;
     // Past its limit before the first check: that check is reported as not run, and nothing runs.
@@ -5120,7 +5118,7 @@ fn a_self_check_round_stops_at_pause_and_at_its_time_limit() {
 /// stage); the builder's own checks belong to its Build turn.
 #[test]
 fn every_check_is_said_before_it_runs_as_its_own_step() {
-    use craft_anything_engine::workspace::ExistingFiles::Edit;
+    use breakitdown_engine::workspace::ExistingFiles::Edit;
     let (_d, ws) = own_folder("index.html", Edit);
     let run_round = |round: u32| {
         let mut worker = check_worker(&ws, false);
@@ -5149,7 +5147,7 @@ fn every_check_is_said_before_it_runs_as_its_own_step() {
 
 #[test]
 fn a_persons_own_project_is_asked_for_nothing_it_would_add_for_our_sake() {
-    use craft_anything_engine::workspace::ExistingFiles::{Edit, StartFrom};
+    use breakitdown_engine::workspace::ExistingFiles::{Edit, StartFrom};
     let (_d, mut own) = own_folder("main.py", Edit);
     for k in ["app", "game"] {
         let b = brief(&own, k, false, false, None, false, None);
@@ -5183,7 +5181,7 @@ fn a_website_brief_offers_a_stand_in_backend_only_when_the_capture_has_a_recordi
     // The recording the study writes, written by the same function it calls.
     let requests = [json!({"method": "GET", "url": "https://api.example.test/v1/items/42", "status": 200, "mime_type": "application/json",
         "response_body": {"state": "captured", "bytes": 11, "text": "{\"title\":1}"}})];
-    craft_anything_engine::tools::browser_tools::write_recording(&requests, &capture.join(crate::rebuild::study::RECORDING)).unwrap();
+    breakitdown_engine::tools::browser_tools::write_recording(&requests, &capture.join(crate::rebuild::study::RECORDING)).unwrap();
     let with = brief(&ws, "website", true, false, None, false, None);
     assert!(with.contains("web_standin_build") && with.contains("web_standin_start"), "{with}");
     // Clean room reads nothing inside the original, so its brief never offers it.
@@ -5200,7 +5198,7 @@ fn a_website_brief_offers_a_stand_in_backend_only_when_the_capture_has_a_recordi
 #[test]
 fn the_studys_recording_step_reads_as_the_tools_params() {
     let params = crate::rebuild::study::recording_params("https://example.test/start");
-    let parsed: craft_anything_engine::tools::browser_tools::WalkthroughParams =
+    let parsed: breakitdown_engine::tools::browser_tools::WalkthroughParams =
         serde_json::from_value(params.clone()).unwrap_or_else(|e| panic!("the study's own params are refused: {e}: {params}"));
     assert_eq!(parsed.actions.len(), 1);
     assert!(parsed.keep_bodies.response_body && parsed.keep_bodies.request_body, "a stand-in needs both bodies");
@@ -5219,7 +5217,7 @@ fn a_site_stack_with_nothing_to_recreate_is_a_website() {
 
 #[test]
 fn the_extractors_transcript_is_one_of_craft_anythings_own_files() {
-    assert!(craft_anything_engine::workspace::OWN_NAMES.contains(&brief::EXTRACT_TRANSCRIPT), "a picked folder with this name would be overwritten");
+    assert!(breakitdown_engine::workspace::OWN_NAMES.contains(&brief::EXTRACT_TRANSCRIPT), "a picked folder with this name would be overwritten");
 }
 
 #[test]
@@ -5280,9 +5278,9 @@ fn a_question_names_a_replaced_saved_builder() {
     )
     .unwrap();
     std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
-    let engine = std::sync::Arc::new(Engine::new(craft_anything_engine::testing::session()));
+    let engine = std::sync::Arc::new(Engine::new(breakitdown_engine::testing::session()));
     let hub = crate::AiHub::with_stores(engine, d.path().join("config.toml"), crate::KeyStore::file_only(d.path().join("keys.toml")));
-    let mut settings = craft_anything_engine::testing::session().settings;
+    let mut settings = breakitdown_engine::testing::session().settings;
     settings.ai = toml::from_str(&format!(
         "[[backends]]\nname = \"Off\"\nkind = \"anthropic\"\nmodel = \"claude-test\"\nenabled = false\n\n[[backends]]\nname = \"Claude\"\nkind = \"agent_cli\"\nmodel = \"claude-code\"\ncommand = \"{}\"\nenabled = true\n",
         script.display()
@@ -5354,7 +5352,7 @@ fn a_session_left_on_another_computer_starts_a_new_one_from_the_project() {
     let (tx, rx) = std::sync::mpsc::channel();
     let mut w = Worker {
         wake: Default::default(),
-        engine: Arc::new(Engine::new(craft_anything_engine::testing::session())),
+        engine: Arc::new(Engine::new(breakitdown_engine::testing::session())),
         tx,
         stop: CancelToken::default(),
         preview: Arc::default(),
@@ -5412,7 +5410,7 @@ fn a_missing_session_with_nothing_to_start_from_is_said_plainly() {
     let (tx, _rx) = std::sync::mpsc::channel();
     let mut w = Worker {
         wake: Default::default(),
-        engine: Arc::new(Engine::new(craft_anything_engine::testing::session())),
+        engine: Arc::new(Engine::new(breakitdown_engine::testing::session())),
         tx,
         stop: CancelToken::default(),
         preview: Arc::default(),
@@ -5481,7 +5479,7 @@ fn the_builders_conversation_travels_with_the_project() {
     let (tx, rx) = std::sync::mpsc::channel();
     let w = Worker {
         wake: Default::default(),
-        engine: Arc::new(Engine::new(craft_anything_engine::testing::session())),
+        engine: Arc::new(Engine::new(breakitdown_engine::testing::session())),
         tx,
         stop: CancelToken::default(),
         preview: Arc::default(),
@@ -5553,7 +5551,7 @@ fn waiting_for_another_analysis(d: &Path, limit_secs: u64) -> (Worker, std::sync
     std::fs::write(&program, b"not really a program").unwrap();
     let store = d.join("store");
 
-    let mut s = craft_anything_engine::testing::session();
+    let mut s = breakitdown_engine::testing::session();
     s.settings.deep_mode = true;
     s.settings.engines.store_dir = Some(store.clone());
     s.settings.engines.ghidra.install_dir = Some(launcher);
@@ -5581,9 +5579,9 @@ fn waiting_for_another_analysis(d: &Path, limit_secs: u64) -> (Worker, std::sync
     };
 
     // Another process is already analysing this program: a fresh lock beside its project.
-    let sha = craft_anything_evidence::sha256_hex(&std::fs::read(&program).unwrap());
-    let digest = craft_anything_evidence::sha256_hex(b"craft-anything-ghidra-fast-profile-v2|lang=");
-    let project = craft_anything_engines::ghidra::project_cache_dir(&store, &sha, &digest);
+    let sha = breakitdown_evidence::sha256_hex(&std::fs::read(&program).unwrap());
+    let digest = breakitdown_evidence::sha256_hex(b"craft-anything-ghidra-fast-profile-v2|lang=");
+    let project = breakitdown_engines::ghidra::project_cache_dir(&store, &sha, &digest);
     std::fs::create_dir_all(project.parent().unwrap()).unwrap();
     std::fs::write(project.with_extension("analysing"), "").unwrap();
     (w, rx, ws, program)
@@ -5623,9 +5621,9 @@ fn deleting_the_project_stops_its_analysis() {
 fn a_study_leaves_ghidra_off_once_the_person_stopped_it() {
     let d = tempfile::Builder::new().prefix("ca").tempdir().unwrap();
     let (w, _rx, ws, program) = waiting_for_another_analysis(d.path(), 600);
-    craft_anything_engine::tools::deep::stop_for(&ws.root).unwrap();
+    breakitdown_engine::tools::deep::stop_for(&ws.root).unwrap();
     assert!(w.prepare_ghidra(&program, &ws.root).is_none(), "stopped, so not started");
-    craft_anything_engine::tools::deep::resume(&ws.root).unwrap();
+    breakitdown_engine::tools::deep::resume(&ws.root).unwrap();
     let done = w.prepare_ghidra(&program, &ws.root).expect("a new request lets it run");
     ws.delete().unwrap();
     assert!(done.recv_timeout(Duration::from_secs(20)).is_ok_and(|r| r.is_err()), "ends with the project");
@@ -5652,7 +5650,7 @@ fn a_later_run_opens_the_projects_program_again_for_the_builder() {
 
     for deep in [true, false] {
         let mut ws = Workspace::create(d.path(), &format!("Copy {deep}"), "Copy this app", target.clone()).unwrap();
-        let mut s = craft_anything_engine::testing::session();
+        let mut s = breakitdown_engine::testing::session();
         s.settings.deep_mode = deep;
         let (tx, _rx) = std::sync::mpsc::channel();
         let mut w = Worker {
@@ -5738,22 +5736,22 @@ fn a_new_build_stops_before_any_turn_when_its_stacks_program_is_missing() {
 fn a_busy_stop_lock_never_fails_a_request() {
     let d = tempfile::Builder::new().prefix("ca").tempdir().unwrap();
     let ws = Workspace::create(d.path(), "Game", "a game", TargetRef::None).unwrap();
-    craft_anything_engine::tools::deep::stop_for(&ws.root).unwrap();
-    let lock = std::fs::OpenOptions::new().read(true).write(true).open(ws.root.join(craft_anything_engine::tools::deep::STOP_LOCK)).unwrap();
+    breakitdown_engine::tools::deep::stop_for(&ws.root).unwrap();
+    let lock = std::fs::OpenOptions::new().read(true).write(true).open(ws.root.join(breakitdown_engine::tools::deep::STOP_LOCK)).unwrap();
     lock.lock().unwrap();
     super::let_ghidra_run_again(&ws.root, std::time::SystemTime::now());
-    assert!(craft_anything_engine::tools::deep::stopped(&ws.root), "couldn't take the lock, so it stays off");
+    assert!(breakitdown_engine::tools::deep::stopped(&ws.root), "couldn't take the lock, so it stays off");
     lock.unlock().unwrap();
     super::let_ghidra_run_again(&ws.root, std::time::SystemTime::now());
-    assert!(!craft_anything_engine::tools::deep::stopped(&ws.root));
+    assert!(!breakitdown_engine::tools::deep::stopped(&ws.root));
 }
 
 /// #1903 review: the stop and its lock are the project's own files, so a builder working in the
 /// project folder can't remove the stop.
 #[test]
 fn the_stop_files_are_the_projects_own() {
-    use craft_anything_engine::workspace::OWN_NAMES;
-    assert!(OWN_NAMES.contains(&craft_anything_engine::tools::deep::STOPPED) && OWN_NAMES.contains(&craft_anything_engine::tools::deep::STOP_LOCK));
+    use breakitdown_engine::workspace::OWN_NAMES;
+    assert!(OWN_NAMES.contains(&breakitdown_engine::tools::deep::STOPPED) && OWN_NAMES.contains(&breakitdown_engine::tools::deep::STOP_LOCK));
 }
 
 /// #2341: after a `for_a_run` build leaves its workspace investigation attached in the app's
@@ -5769,7 +5767,7 @@ fn build_detach_and_api_chat_keep_build_investigations_isolated() {
 
     let dir = tempfile::tempdir().unwrap();
     let cfg_dir = dir.path().join("app-cfg");
-    let app = Engine::shared(craft_anything_engine::Session::isolated(&cfg_dir), Vec::new());
+    let app = Engine::shared(breakitdown_engine::Session::isolated(&cfg_dir), Vec::new());
     let ws_a = Workspace::create(dir.path(), "ProjectA", "Build A", TargetRef::None).unwrap();
     let ws_b = Workspace::create(dir.path(), "ProjectB", "Build B", TargetRef::None).unwrap();
 
@@ -5817,7 +5815,7 @@ fn build_detach_and_api_chat_keep_build_investigations_isolated() {
     //    journaling user_message, while the run engine keeps writing into A uninterrupted.
     {
         let mut worker_a = check_worker(&ws_a, false);
-        worker_a.engine = app.for_a_run(craft_anything_engine::testing::session);
+        worker_a.engine = app.for_a_run(breakitdown_engine::testing::session);
         worker_a.attach(&ws_a).unwrap();
         assert_eq!(app.session().project.as_ref().map(|p| p.root.clone()), Some(ws_a.investigation_dir()));
 
@@ -5844,7 +5842,7 @@ fn build_detach_and_api_chat_keep_build_investigations_isolated() {
     //    detaches A instead of writing into A's investigation.
     {
         let mut worker_a = check_worker(&ws_a, false);
-        worker_a.engine = app.for_a_run(craft_anything_engine::testing::session);
+        worker_a.engine = app.for_a_run(breakitdown_engine::testing::session);
         worker_a.attach(&ws_a).unwrap();
     }
     assert_eq!(app.session().project.as_ref().map(|p| p.root.clone()), Some(ws_a.investigation_dir()));
@@ -5859,7 +5857,7 @@ fn build_detach_and_api_chat_keep_build_investigations_isolated() {
     // fresh `investigations/session-*.cany` store for an AgentCli chat.
     {
         let mut worker_a = check_worker(&ws_a, false);
-        worker_a.engine = app.for_a_run(craft_anything_engine::testing::session);
+        worker_a.engine = app.for_a_run(breakitdown_engine::testing::session);
         worker_a.attach(&ws_a).unwrap();
     }
     let hub = crate::AiHub::with_stores(app.clone(), cfg_dir.join("config.toml"), crate::KeyStore::file_only(cfg_dir.join("keys.toml")));
@@ -5886,7 +5884,7 @@ fn build_detach_and_api_chat_keep_build_investigations_isolated() {
     );
 
     // 3. An explicit non-detached API chat (`detach_workspace_investigation: false`, as used by
-    //    `craft-anything-cli --project <B>/investigation.cany chat`) keeps B attached and writes
+    //    `breakitdown-cli --project <B>/investigation.cany chat`) keeps B attached and writes
     //    its journal entry into B.
     let project_b = Project::open(&ws_b.investigation_dir()).or_else(|_| Project::create(&ws_b.investigation_dir(), "ProjectB", Purpose::default())).unwrap();
     app.session().open_project(project_b).unwrap();

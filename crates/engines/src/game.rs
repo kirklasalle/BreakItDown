@@ -6,8 +6,8 @@
 //! opened only after Windows confirms the vendor signed them. Accounts, licences and terms stay in
 //! the vendor's own windows, with the person.
 
-use craft_anything_evidence::{ErrorCode, ToolError};
-use craft_anything_platform::process::{Cancel, Launch, Process};
+use breakitdown_evidence::{ErrorCode, ToolError};
+use breakitdown_platform::process::{Cancel, Launch, Process};
 use serde::{Deserialize, Serialize};
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
@@ -398,7 +398,7 @@ impl Profile {
             s.push_str(&format!(" {} scene file{}.", self.scenes, if self.scenes == 1 { "" } else { "s" }));
         }
         let floor = if self.capped { "at least " } else { "" };
-        s.push_str(&format!(" Size: {floor}{} in {} files.", craft_anything_evidence::human_bytes(self.bytes), self.files));
+        s.push_str(&format!(" Size: {floor}{} in {} files.", breakitdown_evidence::human_bytes(self.bytes), self.files));
         Some(s)
     }
 }
@@ -597,7 +597,7 @@ pub fn inventory(p: &Places) -> Inventory {
     engines.extend(unity_editors(p));
     engines.extend(unreal_installs(p));
     engines.extend(godot_installs(p));
-    if let Some(cargo) = p.use_path.then(|| craft_anything_platform::which("cargo")).flatten() {
+    if let Some(cargo) = p.use_path.then(|| breakitdown_platform::which("cargo")).flatten() {
         engines.push(Installed { builder: Builder::Rust, version: String::new(), program: cargo });
     }
     // Unity's own editor before a Tuanjie one of any version: a Unity project needs no switch (#2788).
@@ -787,7 +787,7 @@ fn godot_installs(p: &Places) -> Vec<Installed> {
         .collect();
     if p.use_path {
         for n in ["godot4", "godot"] {
-            if let Some(program) = craft_anything_platform::which(n) {
+            if let Some(program) = breakitdown_platform::which(n) {
                 v.push(Installed { builder: Builder::Godot, version: String::new(), program });
             }
         }
@@ -821,7 +821,7 @@ fn steam_godot_editor(folder: &Path) -> Option<Installed> {
     for exe in ["godot.windows.opt.tools.64.exe", "godot.windows.opt.tools.32.exe"] {
         let program = folder.join(exe);
         if program.is_file()
-            && let Some(info) = std::fs::File::open(&program).ok().and_then(craft_anything_formats::pe::read_file_version)
+            && let Some(info) = std::fs::File::open(&program).ok().and_then(breakitdown_formats::pe::read_file_version)
             && let Some(version) = info.product_version
             && version.starts_with("4.")
         {
@@ -1463,7 +1463,7 @@ mod tests {
 
     fn steam_editor_pe(major: u16, minor: u16, patch: u16) -> Vec<u8> {
         // Give the testkit PE the fixed product version used by Godot (major.minor.patch.0).
-        let mut pe = craft_anything_testkit::pe64();
+        let mut pe = breakitdown_testkit::pe64();
         let fixed = pe.windows(4).position(|w| w == 0xfeef04bdu32.to_le_bytes()).unwrap();
         let ms = (u32::from(major) << 16) | u32::from(minor);
         pe[fixed + 16..fixed + 20].copy_from_slice(&ms.to_le_bytes());

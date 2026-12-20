@@ -8,14 +8,14 @@
 //! that, so it cannot add an agent or leave a new project folder behind.
 #![cfg(unix)]
 
-use craft_anything_platform::process::{Output, Process};
+use breakitdown_platform::process::{Output, Process};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 /// Run the built CLI with only what the test gives it: no provider keys or installed agents leak in.
 fn cli(args: &[&str], config: &Path, home: &Path, bin: &Path) -> Output {
     let path = format!("{}:/usr/bin:/bin", bin.display());
-    Process::new(env!("CARGO_BIN_EXE_craft-anything-cli"))
+    Process::new(env!("CARGO_BIN_EXE_breakitdown-cli"))
         .args(args)
         .env_clear()
         .env("CRAFT_ANYTHING_CONFIG_DIR", config)
@@ -234,7 +234,7 @@ fn an_invalid_command_does_not_add_an_agent() {
 /// its saved builder, budget, asset setting and stack stay.
 #[test]
 fn a_new_project_option_is_refused_at_an_attached_project() {
-    use craft_anything_engine::workspace::{TargetRef, Workspace};
+    use breakitdown_engine::workspace::{TargetRef, Workspace};
     let config = tempfile::tempdir().unwrap();
     let home = tempfile::tempdir().unwrap();
     let bin = tempfile::tempdir().unwrap();
@@ -280,7 +280,7 @@ fn a_new_project_option_is_refused_at_an_attached_project() {
 /// run's follow-up (the API has no listener, so the run fails after it starts; the feed is kept).
 #[test]
 fn an_attached_project_sends_the_request_as_a_follow_up() {
-    use craft_anything_engine::workspace::{TargetRef, Workspace};
+    use breakitdown_engine::workspace::{TargetRef, Workspace};
     let config = tempfile::tempdir().unwrap();
     let home = tempfile::tempdir().unwrap();
     let bin = tempfile::tempdir().unwrap();
@@ -301,9 +301,9 @@ fn an_attached_project_sends_the_request_as_a_follow_up() {
         home.path(),
         bin.path(),
     );
-    let feed = craft_anything_engine::feed::load(&ws);
+    let feed = breakitdown_engine::feed::load(&ws);
     assert!(
-        feed.iter().any(|i| matches!(i, craft_anything_engine::feed::FeedItem::User(u) if u.text() == "add a jump")),
+        feed.iter().any(|i| matches!(i, breakitdown_engine::feed::FeedItem::User(u) if u.text() == "add a jump")),
         "the request is the run's follow-up:\n{}",
         out.stderr_text()
     );
@@ -338,7 +338,7 @@ fn a_computer_with_no_ai_still_finds_an_agent() {
 /// and the one building instead.
 #[test]
 fn a_replaced_saved_builder_is_named_once_the_run_starts() {
-    use craft_anything_engine::workspace::{TargetRef, Workspace};
+    use breakitdown_engine::workspace::{TargetRef, Workspace};
     let config = tempfile::tempdir().unwrap();
     let home = tempfile::tempdir().unwrap();
     let bin = tempfile::tempdir().unwrap();

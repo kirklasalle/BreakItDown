@@ -4,7 +4,7 @@
 //! JSON it returns. Each call runs in a fresh instance with a fuel budget (bounded work) and a
 //! memory cap, so a plugin can't hang or exhaust the app, and nothing carries over between calls.
 
-use craft_anything_evidence::{ErrorCode, ToolError};
+use breakitdown_evidence::{ErrorCode, ToolError};
 use serde::Deserialize;
 use serde_json::Value;
 use std::path::Path;
@@ -235,7 +235,7 @@ mod tests {
 
     #[test]
     fn a_plugin_describes_its_tools_and_answers_calls() {
-        let p = WasmPlugin::from_bytes(craft_anything_testkit::wasm_plugin::echo_plugin_wat(false).as_bytes()).unwrap();
+        let p = WasmPlugin::from_bytes(breakitdown_testkit::wasm_plugin::echo_plugin_wat(false).as_bytes()).unwrap();
         let tools = p.describe().unwrap();
         assert_eq!(tools.len(), 1);
         assert_eq!((tools[0].name.as_str(), tools[0].title.as_deref()), ("echo", Some("Echo")));
@@ -246,7 +246,7 @@ mod tests {
 
     #[test]
     fn a_plugin_that_loops_is_stopped() {
-        let p = WasmPlugin::from_bytes(craft_anything_testkit::wasm_plugin::echo_plugin_wat(true).as_bytes()).unwrap();
+        let p = WasmPlugin::from_bytes(breakitdown_testkit::wasm_plugin::echo_plugin_wat(true).as_bytes()).unwrap();
         let e = p.call("spin", &json!({})).unwrap_err();
         assert_eq!(e.code, ErrorCode::OverLimit, "{e:?}");
     }
@@ -285,7 +285,7 @@ mod tests {
 
     #[test]
     fn a_plugin_can_offer_checks_instead_of_tools() {
-        let p = WasmPlugin::from_bytes(craft_anything_testkit::wasm_plugin::check_plugin_wat(false).as_bytes()).unwrap();
+        let p = WasmPlugin::from_bytes(breakitdown_testkit::wasm_plugin::check_plugin_wat(false).as_bytes()).unwrap();
         assert_eq!(p.exports().unwrap(), (false, true));
         let checks = p.describe_checks().unwrap();
         assert_eq!(
@@ -296,7 +296,7 @@ mod tests {
         let v = p.run_check("looks_fine", &build).unwrap();
         assert_eq!((v["passed"].clone(), v["similarity"].clone(), v["seen"].clone()), (json!(false), json!(70), build));
         assert!(p.describe().is_err(), "no tools interface");
-        let tools = WasmPlugin::from_bytes(craft_anything_testkit::wasm_plugin::echo_plugin_wat(false).as_bytes()).unwrap();
+        let tools = WasmPlugin::from_bytes(breakitdown_testkit::wasm_plugin::echo_plugin_wat(false).as_bytes()).unwrap();
         assert_eq!(tools.exports().unwrap(), (true, false));
     }
 
@@ -316,7 +316,7 @@ mod tests {
         assert!(!compatible("0.2.0", "0.1.0") && !compatible("1.0.0", "0.1.0"), "0.x: the minor version is the breaking one");
         assert!(compatible("1.4.0", "1.0.0") && !compatible("2.0.0", "1.0.0"));
         assert!(!compatible("0.1", "0.1.0") && !compatible("x.y.z", "0.1.0"));
-        let wat = craft_anything_testkit::wasm_plugin::echo_plugin_wat(false);
+        let wat = breakitdown_testkit::wasm_plugin::echo_plugin_wat(false);
         let newer_patch = WasmPlugin::from_bytes(wat.replace("tools@0.1.0", "tools@0.1.7").as_bytes()).unwrap();
         assert_eq!(newer_patch.interfaces(), ["craft-anything:plugin/tools@0.1.7"]);
         assert_eq!(newer_patch.call("echo", &json!(1)).unwrap(), json!(1));

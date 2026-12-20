@@ -3,8 +3,8 @@
 
 #![cfg(unix)]
 
-use craft_anything_engine::tools::deep;
-use craft_anything_engine::{CallOptions, Caller, Engine};
+use breakitdown_engine::tools::deep;
+use breakitdown_engine::{CallOptions, Caller, Engine};
 use serde_json::json;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
@@ -27,7 +27,7 @@ fn heap_given(memory_gb: Option<u64>) -> Vec<String> {
     // A plain prefix: Ghidra's store must not sit under a dot folder, which tempdir()'s names are.
     let d = tempfile::Builder::new().prefix("ca").tempdir().unwrap();
     let (launcher, record) = recording_launcher(d.path());
-    let engine = Engine::new(craft_anything_engine::testing::session());
+    let engine = Engine::new(breakitdown_engine::testing::session());
     let set = |key: &str, value: serde_json::Value| {
         engine.call("settings_set", json!({"key": key, "value": value}), CallOptions::new(Caller::Cli)).unwrap();
     };
@@ -41,9 +41,9 @@ fn heap_given(memory_gb: Option<u64>) -> Vec<String> {
     assert_eq!(settings.engines.ghidra.memory_gb, memory_gb);
     let project = d.path().join("project");
     std::fs::create_dir_all(&project).unwrap();
-    std::fs::write(project.join(craft_anything_engine::workspace::MANIFEST), "{}").unwrap();
+    std::fs::write(project.join(breakitdown_engine::workspace::MANIFEST), "{}").unwrap();
     let bytes = b"not really a program";
-    let err = deep::prepare(&settings, bytes, &craft_anything_evidence::sha256_hex(bytes), &project, &|_| {}).unwrap_err();
+    let err = deep::prepare(&settings, bytes, &breakitdown_evidence::sha256_hex(bytes), &project, &|_| {}).unwrap_err();
     assert!(!err.contains("isn't installed"), "the stand-in is found as Ghidra: {err}");
     std::fs::read_to_string(&record).unwrap_or_default().lines().map(str::to_string).collect()
 }
@@ -60,5 +60,5 @@ fn with_nothing_set_ghidra_gets_the_automatic_amount() {
     let starts = heap_given(None);
     assert_eq!(starts.len(), 1, "{starts:?}");
     let gb: u64 = starts[0].strip_suffix('G').and_then(|n| n.parse().ok()).unwrap_or_else(|| panic!("a heap in GB: {starts:?}"));
-    assert!(craft_anything_engines::ghidra::HEAP_GB.contains(&gb), "{gb} GB");
+    assert!(breakitdown_engines::ghidra::HEAP_GB.contains(&gb), "{gb} GB");
 }

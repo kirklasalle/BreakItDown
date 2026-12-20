@@ -159,7 +159,7 @@ pub fn analyze(path: &str, src: &str, limits: &Limits) -> Analysis {
     if f.source_map_url.is_none() {
         // One reader for every path: the formats one accepts the standard spacing after the
         // marker and rejects a URL containing whitespace.
-        f.source_map_url = craft_anything_formats::sourcemap::find_source_mapping_url(src);
+        f.source_map_url = breakitdown_formats::sourcemap::find_source_mapping_url(src);
     }
     for v in vendor::marker_vendors(&f.strings) {
         if !f.vendors.iter().any(|x| x.name == v.name) {

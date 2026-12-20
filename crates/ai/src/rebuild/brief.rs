@@ -2,14 +2,14 @@
 //! refinements.
 
 use super::*;
-use craft_anything_engines::assets::{Catalogue, Shape, about_usd};
+use breakitdown_engines::assets::{Catalogue, Shape, about_usd};
 
 pub(super) const RULES: &str = "\
 Rules:
 - Their request comes first. When it says how to build (a language, framework, engine, library or platform), build with exactly that, even where these instructions name something else: the stack given here is only the default for what the request leaves open. Don't switch away from what they asked for to get past a failing build or check; fix the build instead.
-- Change files only inside app/. Everything else in the workspace is read-only evidence, and Craft Anything's own records there (craft.json, feed.json, everything in inbox/) stop the build if anything else writes them: keep track of your progress in your checklist, never in a file of your own there.
+- Change files only inside app/. Everything else in the workspace is read-only evidence, and Craft Anything's own records there (breakitdown.json, feed.json, everything in inbox/) stop the build if anything else writes them: keep track of your progress in your checklist, never in a file of your own there.
 - Rebuild the layout, styling and behaviour yourself from the evidence. Don't copy logos, photos, brand names or long passages of text unless the person confirms they own the original or have permission (ask once with core_person_ask if it matters); otherwise use neutral placeholders: simple shapes or gradients for images, short sample copy for text.
-- Use the core_person_ask tool (craft-anything MCP server) only for choices that really change the result. Give 2-4 short choices. Never ask about technical details you can decide yourself.
+- Use the core_person_ask tool (breakitdown MCP server) only for choices that really change the result. Give 2-4 short choices. Never ask about technical details you can decide yourself.
 - Build what the person asked for. If part of it won't fit this version (for example online co-op, a whole game mode or another platform), ask with core_person_ask before leaving it out, with the smaller version as one of the choices; never drop it silently.
 - Never start dev servers, watchers or anything that doesn't exit (npm run dev, npm start, vite, cargo watch). Craft Anything serves and checks the build itself.
 - Finish with 3-5 plain sentences for the person: what you built, what differs from the original or is still unknown, and one idea for what to ask next. No code and no file paths in that summary.";
@@ -42,7 +42,7 @@ pub(super) fn stack_steps(stack: &str, editor: Option<&Path>) -> String {
 /// The stack's steps, then those of each library the request asks for that works with it
 /// ("use nextjs and shadcn" adds shadcn/ui's). A stack's steps make a new project (Unity's say to
 /// write a build script into it), so a person's own project keeps to what it has.
-fn stack_and_library_steps(m: &craft_anything_engine::workspace::Manifest, editor: Option<&Path>) -> String {
+fn stack_and_library_steps(m: &breakitdown_engine::workspace::Manifest, editor: Option<&Path>) -> String {
     let mut s = if m.own_project() {
         let editor = editor.map(|e| format!(" The editor is {}.", e.display())).unwrap_or_default();
         format!("keep to what the project already uses.{editor}")
@@ -182,12 +182,12 @@ pub(super) fn brief(kind: &dyn TargetKind, cx: &BriefCx, extra: Option<&str>) ->
 
 /// The person's own files, when the project started in a folder that had them: the app to edit
 /// in place, or material to start from.
-pub(super) fn start_files_note(m: &craft_anything_engine::workspace::Manifest) -> Option<String> {
+pub(super) fn start_files_note(m: &breakitdown_engine::workspace::Manifest) -> Option<String> {
     if m.start_files.is_empty() && !m.app_in_root {
         return None;
     }
     let names = m.start_files.join(", ");
-    let own = craft_anything_engine::workspace::OWN_NAMES.join(", ");
+    let own = breakitdown_engine::workspace::OWN_NAMES.join(", ");
     Some(if m.app_in_root {
         let checked = if m.own_project() { " It's checked by running its own build and tests: add nothing to it for Craft Anything's sake." } else { "" };
         format!(
@@ -215,7 +215,7 @@ pub(super) fn assets_note(ws: &Workspace, image_model: Option<&str>) -> String {
     let table = Catalogue::built_in();
     // An unknown picture model is reported by the tool itself; the note quotes the default's price.
     let picture = table.image_model(image_model).or_else(|_| table.image_model(None));
-    let local = picture.as_ref().is_ok_and(|m| m.provider == craft_anything_engines::assets::comfyui::ID);
+    let local = picture.as_ref().is_ok_and(|m| m.provider == breakitdown_engines::assets::comfyui::ID);
     let picture = picture.map(|m| m.cost(Shape::Square));
     let (model_cost, picture_cost) = match (table.model_3d(None).map(|m| m.cost(true)), picture) {
         (Ok(model), Ok(picture)) => (format!(" ({} each)", about_usd(model + picture)), format!(" ({})", about_usd(picture))),
@@ -443,7 +443,7 @@ fn clipped(text: &str, max: usize) -> String {
 /// What goes before the person's message so the builder knows what they talked about in "Just ask";
 /// nothing when they asked nothing. An answer may suggest things or quote what it read, so it's
 /// offered as background: only the person's message asks for a change.
-pub(super) fn just_asked(asked: &[craft_anything_engine::questions::AskedQuestion]) -> String {
+pub(super) fn just_asked(asked: &[breakitdown_engine::questions::AskedQuestion]) -> String {
     if asked.is_empty() {
         return String::new();
     }

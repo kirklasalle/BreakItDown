@@ -6,8 +6,8 @@ use crate::i18n::{tr, trf};
 use crate::state::Modal;
 use crate::theme::{self, Tokens};
 use crate::{CraftApp, Pick, widgets};
-use craft_anything_ai::rebuild::stacks;
-use craft_anything_engine::workspace::{self, ExistingFiles, FolderState, Workspace};
+use breakitdown_ai::rebuild::stacks;
+use breakitdown_engine::workspace::{self, ExistingFiles, FolderState, Workspace};
 use egui::{RichText, Ui};
 use std::path::PathBuf;
 
@@ -250,7 +250,7 @@ impl CraftApp {
 mod tests {
     use crate::demo;
     use crate::state::Screen;
-    use craft_anything_engine::workspace::{TargetRef, Workspace};
+    use breakitdown_engine::workspace::{TargetRef, Workspace};
 
     struct MemStorage(std::collections::HashMap<String, String>);
     impl eframe::Storage for MemStorage {
@@ -273,7 +273,7 @@ mod tests {
     }
 
     fn make_app(default_projects: &std::path::Path, folders: Vec<std::path::PathBuf>) -> crate::CraftApp {
-        let engine = demo::engine(craft_anything_engine::Mode::Beginner, true);
+        let engine = demo::engine(breakitdown_engine::Mode::Beginner, true);
         {
             let mut s = engine.session();
             s.settings.projects_dir = Some(default_projects.to_path_buf());

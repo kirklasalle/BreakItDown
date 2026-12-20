@@ -56,6 +56,6 @@ jobs:
           components: clippy
       - uses: Swatinem/rust-cache@v2
       - name: Clippy
-        run: cargo clippy -p craft-anything -p craft-anything-cli -p craft-anything-engine -p craft-anything-engines --all-targets -- -D warnings
+        run: cargo clippy -p breakitdown -p breakitdown-cli -p breakitdown-engine -p breakitdown-engines --all-targets -- -D warnings
       - name: Core tests
-        run: cargo test -p xtask -p craft-anything-engines -p craft-anything-mcp -p craft-anything-setup
+        run: cargo test -p xtask -p breakitdown-engines -p breakitdown-mcp -p breakitdown-setup

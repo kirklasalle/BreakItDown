@@ -17,7 +17,7 @@ fn run_in(app: &Path, prog: &Path, args: &[String], minutes: u64, stop: &CheckSt
     stop.check()?;
     let s = stop.clone();
     env.iter()
-        .fold(craft_anything_platform::Process::new(prog), |p, (k, v)| p.env(k, v))
+        .fold(breakitdown_platform::Process::new(prog), |p, (k, v)| p.env(k, v))
         .args(args)
         .cwd(app)
         .timeout(timeout)
@@ -110,7 +110,7 @@ pub(super) fn own_build_check(
 /// How a Unity project we didn't make is opened: in batch mode, which compiles its scripts. There's
 /// no `CraftBuild.Build` to call, as there is in one we made ([`build_check`]).
 fn own_unity_args(app: &Path) -> Vec<String> {
-    let app = craft_anything_engine::workspace::absolute(app);
+    let app = breakitdown_engine::workspace::absolute(app);
     ["-batchmode", "-quit", "-nographics", "-projectPath", &app.display().to_string(), "-logFile", "-"].map(String::from).to_vec()
 }
 
@@ -150,7 +150,7 @@ pub(super) fn own_tests_check(
     if let Some(name) = &tool.test_script {
         // shortcut: `workspaces=true` in .npmrc can give a root with no script tests; they aren't
         // run, and the note says so. Read .npmrc if that turns up.
-        let script = craft_anything_engine::outputs::npm_script(app, name).unwrap_or_default();
+        let script = breakitdown_engine::outputs::npm_script(app, name).unwrap_or_default();
         if script.is_empty() || tool.no_tests.iter().any(|n| n == script.trim()) {
             return Ok((OwnTestsOutcome::Skipped, format!("No tests ran: package.json has no `{name}` script to run.")));
         }
@@ -186,7 +186,7 @@ pub(super) fn build_check(
     env: &[(&str, &OsStr)],
 ) -> Result<(bool, String), ToolError> {
     let run = |prog: &Path, args: &[String], minutes: u64| run_in(app, prog, args, minutes, stop, env);
-    let app_abs = craft_anything_engine::workspace::absolute(app);
+    let app_abs = breakitdown_engine::workspace::absolute(app);
     let app_s = app_abs.display().to_string();
     let built = || packaged_program(&app_abs.join("Build")).is_some();
     let builds_with = |name: &str| stacks::toolchain_for(stack, toolchain, app).is_none_or(|t| t.name == name);
@@ -319,7 +319,7 @@ fn nested_project(app: &Path) -> Option<(String, &'static str)> {
 /// The Unreal project file in `app`, if there is one.
 fn uproject(app: &Path) -> Option<PathBuf> {
     let project = std::fs::read_dir(app).into_iter().flatten().flatten().map(|e| e.path()).find(|p| p.extension().is_some_and(|x| x == "uproject"))?;
-    Some(craft_anything_engine::workspace::absolute(&project))
+    Some(breakitdown_engine::workspace::absolute(&project))
 }
 
 /// Whether `app` holds a project of the engine `b` builds with (Rust's is an ordinary cargo one).

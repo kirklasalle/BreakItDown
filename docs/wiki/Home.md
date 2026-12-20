@@ -1,12 +1,12 @@
 # BreakItDown Wiki
 
-Welcome to the **BreakItDown** documentation wiki (`v0.8.0`).
+Welcome to the **BreakItDown** documentation wiki (`v0.9.0`).
 
 BreakItDown is a standalone, pure-Rust software reverse-engineering, behavioral specification, and
 clean-room synthesis platform (`MIT OR Apache-2.0`). It ships a desktop app (`egui`), CLI, MCP
 server, and Web/WASM browser viewer powered by one layered engine (`L0`–`L6`).
 
-## At a Glance (`v0.8.0`)
+## At a Glance (`v0.9.0`)
 
 | Metric | Value |
 |---|---|

@@ -11,7 +11,7 @@
 //! - [`Disposition::SuppressedDuplicate`]: suppressed by default so overlapping operations route
 //!   to one canonical built-in tool (set `plugins.rea_expose_overlaps = true` to inspect them).
 
-use craft_anything_engines::mcp_client::RemoteTool;
+use breakitdown_engines::mcp_client::RemoteTool;
 use serde::Serialize;
 
 /// Pinned upstream REA package version whose catalog this registry audits.

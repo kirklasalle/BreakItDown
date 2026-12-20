@@ -6,7 +6,7 @@
 //! [`check`] asks a server what it is and which checkpoints it has, for Settings.
 
 use super::{AssetProvider, AssetRequest, Generated, Shape, fal};
-use craft_anything_evidence::{ErrorCode, ToolError};
+use breakitdown_evidence::{ErrorCode, ToolError};
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::borrow::Cow;
@@ -496,7 +496,7 @@ fn encode(s: &str) -> String {
 mod tests {
     use super::*;
     use crate::assets::Catalogue;
-    use craft_anything_platform::sync::Mutex;
+    use breakitdown_platform::sync::Mutex;
     use std::io::{BufRead, BufReader, Write};
     use std::net::TcpListener;
     use std::sync::Arc;

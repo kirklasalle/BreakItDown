@@ -1,5 +1,5 @@
-use craft_anything_formats::sqlite::{CellValue, SqliteDb, parse_create_columns};
-use craft_anything_testkit::sqlite::{Val, table_db};
+use breakitdown_formats::sqlite::{CellValue, SqliteDb, parse_create_columns};
+use breakitdown_testkit::sqlite::{Val, table_db};
 
 /// SQLite returns the unquoted type and keeps spaces and doubled delimiters inside it.
 #[test]

@@ -29,7 +29,7 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY are used as in RFC 211
    forks into `Cargo.toml` without explicit approval. Prefer crates.io dependencies with permissive
    licenses or vendored crates with full provenance (`vendor/craft-libs/PROVENANCE.md`).
 8. **External processes & locks:** Run external programs only through
-   `craft_anything_platform::process`. Use `craft_anything_platform::sync::Mutex` (enforced by
+   `breakitdown_platform::process`. Use `breakitdown_platform::sync::Mutex` (enforced by
    `cargo xtask locks`).
 9. **Headless parity:** Every user-visible capability is a registered `ToolSpec` reachable via UI,
    CLI, MCP, and AI orchestration, with its row tracked in `crates/ui-egui/tests/headless_parity.rs`.
@@ -67,8 +67,7 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY are used as in RFC 211
 
 ## Roadmap & Current Layout
 
-- Roadmap: [docs/standalone-roadmap.md](docs/standalone-roadmap.md) (Stages `S1`–`S7`).
+- Roadmap: [docs/standalone-roadmap.md](docs/standalone-roadmap.md) (Stages `S1`–`S7`; `S1` & `S2` completed in `v0.8.0` / `v0.9.0`).
 - Architecture & REA capability registry: [docs/breakitdown-architecture.md](docs/breakitdown-architecture.md).
 - Wiki source: [docs/wiki/](docs/wiki/).
-- Current crate prefix `craft-anything-*` and `.cany`/`craft.json` remain until Stage `S2` renames
-  them to `breakitdown-*` / `*.bid` / `breakitdown.json` (retaining legacy read compatibility).
+- Workspace crates use `breakitdown-*`, apps are `breakitdown` / `breakitdown-cli` / `breakitdown-web` (`dev.breakitdown.app`), and new projects use `*.bid` / `breakitdown.json` (with transparent read/open compatibility for legacy `*.cany` / `craft.json`).

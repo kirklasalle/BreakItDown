@@ -3,8 +3,8 @@
 //! REA runs as a local stdio MCP server (`rea --mcp`) outside this Rust binary; BreakItDown does
 //! not copy or reimplement REA's analysis tools.
 
-use craft_anything_evidence::{ErrorCode, ToolError};
-use craft_anything_platform::process::{Cancel, Process};
+use breakitdown_evidence::{ErrorCode, ToolError};
+use breakitdown_platform::process::{Cancel, Process};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -81,7 +81,7 @@ pub fn install(store: &Path, cancel: Option<Cancel>, report: &dyn Fn(&str)) -> R
     }
     let npm_out = npm.run()?;
     if !npm_out.success {
-        let excerpt = craft_anything_platform::process::output_excerpt(&npm_out.end_text());
+        let excerpt = breakitdown_platform::process::output_excerpt(&npm_out.end_text());
         return Err(ToolError::new(ErrorCode::ProgramFailed, format!("Installing {PACKAGE}@{PINNED_VERSION} failed (exit code {:?}).", npm_out.code))
             .with_remediation(if excerpt.is_empty() {
                 "Check your network connection and npm configuration, then try again.".to_string()

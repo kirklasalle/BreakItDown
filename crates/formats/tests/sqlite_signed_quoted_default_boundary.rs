@@ -1,5 +1,5 @@
-use craft_anything_formats::sqlite::{CellValue, SqliteDb};
-use craft_anything_testkit::sqlite::{Val, table_db};
+use breakitdown_formats::sqlite::{CellValue, SqliteDb};
+use breakitdown_testkit::sqlite::{Val, table_db};
 
 /// Rows written before `ALTER TABLE ... ADD COLUMN b NUMERIC DEFAULT -'9223372036854775808'` take
 /// that default. SQLite reads the quoted magnitude 2**63 as a REAL, since it is past i64, and

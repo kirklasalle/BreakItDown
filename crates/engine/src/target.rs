@@ -1,6 +1,6 @@
 //! Targets: what we're looking at, loaded once, identified by content hash.
 
-use craft_anything_evidence::{ErrorCode, Subject, ToolError, sha256_hex};
+use breakitdown_evidence::{ErrorCode, Subject, ToolError, sha256_hex};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest as _, Sha256};
 use std::path::{Path, PathBuf};
@@ -169,7 +169,7 @@ pub fn sniff(bytes: &[u8], name: &str) -> TargetKind {
         Some(Kind::Sqlite) => TargetKind::Sqlite,
         Some(Kind::Elf) => TargetKind::Elf,
         Some(Kind::Pe | Kind::DosExecutable) => {
-            if craft_anything_formats::pe_is_managed(bytes) {
+            if breakitdown_formats::pe_is_managed(bytes) {
                 TargetKind::Managed
             } else {
                 TargetKind::Pe
@@ -180,7 +180,7 @@ pub fn sniff(bytes: &[u8], name: &str) -> TargetKind {
         // major version where a fat binary has a small big-endian architecture count, so prefer
         // the .class extension, then the version check.
         Some(Kind::MachOFat | Kind::JavaClass) => {
-            if lower.ends_with(".class") || craft_anything_formats::java_class::is_class(bytes) {
+            if lower.ends_with(".class") || breakitdown_formats::java_class::is_class(bytes) {
                 TargetKind::JavaClass
             } else {
                 TargetKind::MachOFat
@@ -201,7 +201,7 @@ fn sniff_zip(bytes: &[u8], lower: &str) -> TargetKind {
         TargetKind::Apk
     } else if lower.ends_with(".jar") || lower.ends_with(".war") {
         TargetKind::Jar
-    } else if craft_anything_formats::zip_has_entry(bytes, "AndroidManifest.xml") {
+    } else if breakitdown_formats::zip_has_entry(bytes, "AndroidManifest.xml") {
         TargetKind::Apk
     } else {
         TargetKind::Zip
@@ -210,7 +210,7 @@ fn sniff_zip(bytes: &[u8], lower: &str) -> TargetKind {
 
 /// The kinds the shared table has no signature for, told apart by name and content.
 fn sniff_unsigned(bytes: &[u8], lower: &str) -> TargetKind {
-    if lower.ends_with(".asar") || craft_anything_formats::looks_like_asar(bytes) {
+    if lower.ends_with(".asar") || breakitdown_formats::looks_like_asar(bytes) {
         TargetKind::Asar
     } else if lower.ends_with(".plist") && bytes.windows(6).take(512).any(|w| w == b"<plist") {
         TargetKind::Plist
@@ -267,7 +267,7 @@ impl Target {
                 raw: None,
             });
         }
-        let bytes = craft_anything_platform::fs::read_file_capped(path, MAX_TARGET_BYTES)?;
+        let bytes = breakitdown_platform::fs::read_file_capped(path, MAX_TARGET_BYTES)?;
         Ok(Target::from_bytes(path.to_path_buf(), name, bytes))
     }
 
@@ -344,7 +344,7 @@ fn hash_reader_capped<R: std::io::Read>(reader: &mut R, path: &Path, cap: u64) -
 /// Hash a regular file in fixed-size chunks, refusing files larger than `cap` bytes either by
 /// metadata size or by bytes streamed.
 fn hash_file_capped(path: &Path, cap: u64) -> Result<String, ToolError> {
-    let (mut file, metadata) = craft_anything_platform::fs::open_regular_file(path)?;
+    let (mut file, metadata) = breakitdown_platform::fs::open_regular_file(path)?;
     if metadata.len() > cap {
         return Err(ToolError::new(ErrorCode::OverLimit, format!("{} is {} bytes; the limit is {cap}", path.display(), metadata.len()))
             .with_remediation("Raise the size limit parameter if you really want to read it."));

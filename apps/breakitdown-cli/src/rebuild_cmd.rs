@@ -3,12 +3,12 @@
 //! refused, so nothing outside the project happens without a person).
 
 use crate::{Cli, INTERRUPTED, make_engine};
+use breakitdown_ai::rebuild::{self, RebuildRun, RunEvent, RunOptions};
+use breakitdown_ai::{AgentEvent, AiHub, BackendKind};
+use breakitdown_engine::inbox::{Answer, Request, RequestKind};
+use breakitdown_engine::workspace::Workspace;
+use breakitdown_evidence::ToolError;
 use clap::Args;
-use craft_anything_ai::rebuild::{self, RebuildRun, RunEvent, RunOptions};
-use craft_anything_ai::{AgentEvent, AiHub, BackendKind};
-use craft_anything_engine::inbox::{Answer, Request, RequestKind};
-use craft_anything_engine::workspace::Workspace;
-use craft_anything_evidence::ToolError;
 use std::io::{BufRead as _, Write as _};
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
@@ -126,8 +126,8 @@ fn run(cli: &Cli, a: &RebuildArgs) -> Result<bool, ToolError> {
     let (ws, message) = match &a.continue_in {
         Some(dir) => (Workspace::open(&std::path::absolute(dir).map_err(|e| ToolError::io(dir.display(), e))?)?, (!a.resume).then(|| a.request.clone())),
         None => {
-            use craft_anything_ai::rebuild::project::Place;
-            use craft_anything_engine::workspace::ExistingFiles;
+            use breakitdown_ai::rebuild::project::Place;
+            use breakitdown_engine::workspace::ExistingFiles;
             let settings = engine.session().settings.clone();
             let existing = a.existing.as_deref().map(|e| if e == "edit" { ExistingFiles::Edit } else { ExistingFiles::StartFrom });
             let folder = a.project_folder.as_deref().map(std::path::absolute).transpose().map_err(|e| ToolError::io("--project-folder", e))?;
@@ -153,10 +153,10 @@ fn run(cli: &Cli, a: &RebuildArgs) -> Result<bool, ToolError> {
             };
             // Generated assets are paid from the person's keys: only the person turns them on, not
             // a coding agent the app started (it runs this CLI with `AGENT_ENV` set).
-            let agent = std::env::var_os(craft_anything_engine::AGENT_ENV).is_some();
+            let agent = std::env::var_os(breakitdown_engine::AGENT_ENV).is_some();
             if agent && a.generate_assets {
                 eprintln!(
-                    "craft-anything-cli: --generate-assets is ignored: a coding agent started by Craft Anything is running this command, and only the person can turn on generated assets. The project starts with them off."
+                    "breakitdown-cli: --generate-assets is ignored: a coding agent started by BreakItDown is running this command, and only the person can turn on generated assets. The project starts with them off."
                 );
             }
             let generate_assets = a.generate_assets && !agent;

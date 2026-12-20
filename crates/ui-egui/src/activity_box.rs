@@ -6,8 +6,8 @@
 use crate::i18n::{tr, trf};
 use crate::theme::{self, Tokens};
 use crate::{CraftApp, icons, widgets};
-use craft_anything_ai::rebuild::RebuildRun;
-use craft_anything_ai::rebuild::activity::{ActivityLine, LineKind};
+use breakitdown_ai::rebuild::RebuildRun;
+use breakitdown_ai::rebuild::activity::{ActivityLine, LineKind};
 use egui::{Color32, Id, RichText, Sense, Stroke, Ui, Vec2};
 use std::path::PathBuf;
 

@@ -6,7 +6,7 @@
 //! a label depth, and what it reaches depends on the blocks around it. Each body is read once,
 //! front to back, with a stack of open blocks, and branch targets are resolved to the byte offset
 //! they reach. Addresses are byte offsets in the module file, so they match `wasm-objdump`-style
-//! listings and the offsets [`craft_anything_formats::wasm`] reports.
+//! listings and the offsets [`breakitdown_formats::wasm`] reports.
 //!
 //! How control leaves each operator, in the [`Flow`] terms the other decoders use:
 //! - `br` jumps, and `br_if`, `if` and the `br_on_*` family branch on a condition. A branch to a
@@ -16,7 +16,7 @@
 //! - `br_table` is an indirect jump; its resolved targets are the [`Op::Addr`] operands, the
 //!   default last.
 //! - `call` of a function defined in the module is a call to that function's body offset (its
-//!   [`craft_anything_formats::wasm::WasmFunction::body_offset`]); `return_call` jumps there.
+//!   [`breakitdown_formats::wasm::WasmFunction::body_offset`]); `return_call` jumps there.
 //!   A call to an imported function, or to one the module listing didn't keep, has no body in
 //!   the module, so it is an indirect call (or jump) with the function index as an
 //!   [`Op::Imm`]. `call_indirect` and `call_ref` are indirect.
@@ -123,7 +123,7 @@ impl WasmCode {
 
 /// Decode every function body of a core WebAssembly module.
 pub fn decode_module(data: &[u8], limits: &WasmLimits, ctl: &dyn Control) -> Result<WasmCode, DisasmError> {
-    let report = craft_anything_formats::wasm::inspect(data).map_err(DisasmError::Format)?;
+    let report = breakitdown_formats::wasm::inspect(data).map_err(DisasmError::Format)?;
     if report.encoding != "module" {
         return Err(DisasmError::Unsupported(format!("WebAssembly {}: only core modules have a code section to decode", report.encoding)));
     }
@@ -964,7 +964,7 @@ pub(crate) mod tests {
 
     #[test]
     fn module_listing_is_valid() {
-        let report = craft_anything_formats::wasm::inspect(&module(&[BRANCHES, TABLE])).unwrap();
+        let report = breakitdown_formats::wasm::inspect(&module(&[BRANCHES, TABLE])).unwrap();
         assert!(report.validation.valid, "{:?}", report.validation);
         assert_eq!(report.functions.len(), 2);
     }
@@ -1018,7 +1018,7 @@ pub(crate) mod tests {
     #[test]
     fn a_body_cut_short_keeps_what_it_read_and_no_made_up_targets() {
         let m = module(&[BRANCHES]);
-        let report = craft_anything_formats::wasm::inspect(&m).unwrap();
+        let report = breakitdown_formats::wasm::inspect(&m).unwrap();
         let f = &report.functions[0];
         // Stop the body right after `br_if 1`, before the block it leaves is closed.
         let bodies = HashMap::new();

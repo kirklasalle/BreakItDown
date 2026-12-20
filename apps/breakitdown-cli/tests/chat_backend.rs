@@ -5,13 +5,13 @@
 //! decide the result.
 #![cfg(unix)]
 
-use craft_anything_platform::process::{Output, Process};
+use breakitdown_platform::process::{Output, Process};
 use std::path::Path;
 use std::time::Duration;
 
 fn cli(args: &[&str], config: &Path, home: &Path, bin: &Path) -> Output {
     let path = format!("{}:/usr/bin:/bin", bin.display());
-    Process::new(env!("CARGO_BIN_EXE_craft-anything-cli"))
+    Process::new(env!("CARGO_BIN_EXE_breakitdown-cli"))
         .args(args)
         .env_clear()
         .env("CRAFT_ANYTHING_CONFIG_DIR", config)

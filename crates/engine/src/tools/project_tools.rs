@@ -6,8 +6,8 @@ use crate::inbox::{Answer, Inbox, RequestKind};
 use crate::tool::{Ctx, Effects, Requires, ToolOutput, ToolSpec, Toolset, parse_params, schema_of};
 use crate::workspace::{ACTION_KINDS, ActionKind, Approval, ProjectUsage, USAGE_FILE, Workspace};
 use crate::{ai_requests, feed, journal};
-use craft_anything_evidence::{ErrorCode, ToolError};
-use craft_anything_platform::sync::Mutex;
+use breakitdown_evidence::{ErrorCode, ToolError};
+use breakitdown_platform::sync::Mutex;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -459,7 +459,7 @@ pub struct FolderParams {
 
 /// Websites being previewed in this session, by project folder (kept serving until it ends).
 #[derive(Default)]
-struct Previews(Mutex<HashMap<PathBuf, craft_anything_platform::serve::StaticServer>>);
+struct Previews(Mutex<HashMap<PathBuf, breakitdown_platform::serve::StaticServer>>);
 
 /// What a project's questions should get.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
@@ -779,7 +779,7 @@ fn project_preview(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, ToolE
         if let Some(server) = map.get(&ws.root) {
             server.url()
         } else {
-            let server = craft_anything_platform::serve::serve_dir(&site).map_err(|e| ToolError::io(site.display(), e))?;
+            let server = breakitdown_platform::serve::serve_dir(&site).map_err(|e| ToolError::io(site.display(), e))?;
             let url = server.url();
             map.insert(ws.root.clone(), server);
             url
@@ -799,7 +799,7 @@ fn project_open_folder(_ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, 
     let p: FolderParams = parse_params(params)?;
     let ws = open(&p.project)?;
     let dir = folder_to_open(&ws, p.app, p.pin)?;
-    craft_anything_platform::open_path(&dir)?;
+    breakitdown_platform::open_path(&dir)?;
     Ok(ToolOutput::Value(json!({"opened": dir.display().to_string()})))
 }
 

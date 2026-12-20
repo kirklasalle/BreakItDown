@@ -2,7 +2,7 @@
 //! (and comparing a rebuild with it). Uses the operating system's own capture through `xcap` on
 //! Windows and macOS, and the X display on Linux; elsewhere it says it isn't available yet.
 
-use craft_anything_evidence::{ErrorCode, ToolError};
+use breakitdown_evidence::{ErrorCode, ToolError};
 
 #[cfg(target_os = "linux")]
 mod x11;

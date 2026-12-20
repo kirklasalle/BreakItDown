@@ -3,10 +3,10 @@
 //! with `CRAFT_E2E=1`:
 //!
 //! ```sh
-//! CRAFT_E2E=1 cargo test -p craft-anything-cli --test live_rebuild -- --nocapture
+//! CRAFT_E2E=1 cargo test -p breakitdown-cli --test live_rebuild -- --nocapture
 //! ```
 
-use craft_anything_platform::process::Process;
+use breakitdown_platform::process::Process;
 use serde_json::Value;
 use std::time::Duration;
 
@@ -24,7 +24,7 @@ fn website_clone_reaches_ready_and_looks_alike() {
         return;
     }
     let projects = tempfile::tempdir().unwrap();
-    let out = Process::new(env!("CARGO_BIN_EXE_craft-anything-cli"))
+    let out = Process::new(env!("CARGO_BIN_EXE_breakitdown-cli"))
         .args(["rebuild", "https://example.com", "Clone this website", "--rounds", "1", "--unattended", "--format", "text"])
         .arg("--projects-dir")
         .arg(projects.path())

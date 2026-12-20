@@ -101,7 +101,14 @@ Currently `Cargo.lock` contains **29** git-sourced crates from
 `cargo xtask layers`, `cargo xtask locks`, `cargo xtask wasm`, `cargo clippy --all-targets -- -D warnings`,
 and full workspace tests pass with `--offline` (once crates.io dependencies are cached).
 
-## 4. Stage S2 — Standalone Identity, Charter & Storage Migration
+## 4. Stage S2 — Standalone Identity, Charter & Storage Migration *(Completed in `v0.9.0`)*
+
+Status: **Completed** — ArtCraft trademark assets (`docs/brand/` and raven icons) were deleted and
+replaced with BreakItDown's original `MIT OR Apache-2.0` isometric prism icon suite; all 16 workspace
+crates and 3 apps were renamed to `breakitdown-*` (`dev.breakitdown.app`); `BREAKITDOWN_*` env vars
+and `breakitdown` MCP/setup identities were adopted with legacy `CRAFT_ANYTHING_*` /
+`craft-anything-cli` fallbacks; and `breakitdown.json` / `*.bid` (`investigation.bid/`) became the
+primary storage format with full backward read/save/guard compatibility for `craft.json` / `*.cany`.
 
 ### S2.1 Engineering Charter & Self-Contained CI
 

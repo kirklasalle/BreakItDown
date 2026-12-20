@@ -184,14 +184,14 @@ fn try_again_does_not_restart_a_build_that_never_works() {
 struct BuildOnlyKind {
     editor: PathBuf,
     check_runs: Arc<std::sync::atomic::AtomicUsize>,
-    pause: Option<craft_anything_engine::CancelToken>,
+    pause: Option<breakitdown_engine::CancelToken>,
 }
 
 struct StandinBuildCheck {
     editor: PathBuf,
     check_runs: Arc<std::sync::atomic::AtomicUsize>,
     /// Cancelled once the build has been checked, as Pause pressed then does.
-    pause: Option<craft_anything_engine::CancelToken>,
+    pause: Option<breakitdown_engine::CancelToken>,
 }
 
 impl Check for StandinBuildCheck {
@@ -424,7 +424,7 @@ fn own_project_build_check_separates_missing_tool_from_real_failure() {
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(dir.path().join("project.godot"), "[application]\nconfig/name=\"Own\"\n").unwrap();
     let mut ws =
-        Workspace::create_at(dir.path(), "Own game", "Fix a level", TargetRef::None, Some(craft_anything_engine::workspace::ExistingFiles::Edit)).unwrap();
+        Workspace::create_at(dir.path(), "Own game", "Fix a level", TargetRef::None, Some(breakitdown_engine::workspace::ExistingFiles::Edit)).unwrap();
     ws.manifest.stack = "Godot".into();
     ws.save().unwrap();
 

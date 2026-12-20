@@ -10,7 +10,7 @@ fn read(rel: &str) -> String {
 
 #[test]
 fn required_windows_resource_failure_uses_cargo_error_directive() {
-    for rel in ["build.rs", "../craft-anything/build.rs"] {
+    for rel in ["build.rs", "../breakitdown/build.rs"] {
         let src = read(rel);
         assert!(!src.is_empty(), "{rel} should be readable");
         assert!(!src.contains("cargo:error="), "{rel} emits the ignored single-colon error directive");

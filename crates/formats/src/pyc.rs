@@ -823,7 +823,7 @@ pub fn flatten(root: &CodeObject) -> Vec<FlatCode<'_>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use craft_anything_testkit::packed::{code_38, code_311, marshal as m, pyc};
+    use breakitdown_testkit::packed::{code_38, code_311, marshal as m, pyc};
 
     fn python315_fixtures() -> serde_json::Value {
         serde_json::from_str(include_str!("../tests/fixtures/python315/fixtures.json")).unwrap()

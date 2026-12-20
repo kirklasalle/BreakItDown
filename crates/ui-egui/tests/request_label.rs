@@ -1,10 +1,10 @@
 //! The request figures in the app without a screen, with an AI call against a stand-in server.
 //! The request table is the whole process's, so this binary holds one test.
 
-use craft_anything_ai::{BackendConfig, BackendEntry, BackendKind, BackendOptions, Conversation};
-use craft_anything_engine::Mode;
-use craft_anything_testkit::http::read_request;
-use craft_anything_ui_egui::{CraftApp, demo};
+use breakitdown_ai::{BackendConfig, BackendEntry, BackendKind, BackendOptions, Conversation};
+use breakitdown_engine::Mode;
+use breakitdown_testkit::http::read_request;
+use breakitdown_ui_egui::{CraftApp, demo};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use std::io::Write as _;

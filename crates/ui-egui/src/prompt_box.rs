@@ -191,7 +191,7 @@ pub fn show(ui: &mut Ui, text: &mut String, attachments: &[PathBuf], b: PromptBo
                             }
                             // Not decoded yet, not readable, or a video: its name.
                             None => {
-                                let icon = if craft_anything_engine::workspace::is_video(p) { "play" } else { "paperclip" };
+                                let icon = if breakitdown_engine::workspace::is_video(p) { "play" } else { "paperclip" };
                                 egui::Frame::new()
                                     .fill(t.raised)
                                     .stroke(egui::Stroke::new(1.0, t.card_border))
@@ -211,7 +211,7 @@ pub fn show(ui: &mut Ui, text: &mut String, attachments: &[PathBuf], b: PromptBo
                     }
                 });
                 // Nothing here turns a video into pictures: say so where it's attached.
-                if attachments.iter().any(|p| craft_anything_engine::workspace::is_video(p)) {
+                if attachments.iter().any(|p| breakitdown_engine::workspace::is_video(p)) {
                     ui.label(RichText::new(tr("The builder gets videos as files, not as pictures of their frames.")).size(theme::CAPTION).color(t.text_dim));
                 }
                 ui.add_space(theme::space::SM);
@@ -408,7 +408,7 @@ fn send_button(ui: &mut Ui, ready: bool) -> egui::Response {
 /// "(2 pictures attached)", "(1 video attached)" or "(1 picture and 1 video attached)" for the
 /// feed, or nothing.
 pub fn attached_line(files: &[PathBuf]) -> String {
-    let videos = files.iter().filter(|f| craft_anything_engine::workspace::is_video(f)).count();
+    let videos = files.iter().filter(|f| breakitdown_engine::workspace::is_video(f)).count();
     counted_line(files.len().saturating_sub(videos), videos)
 }
 

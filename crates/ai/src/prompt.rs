@@ -49,7 +49,7 @@ pub fn system_prompt(beginner: bool, clean_room: bool, investigation: &str, memo
 /// loop, and point it at our MCP tools.
 pub fn cli_preamble(beginner: bool) -> String {
     format!(
-        "{METHOD}\n\n{MEMORY}\n\n{}\n\nUse the craft-anything MCP tools for all analysis (start with core_session_show, core_targets_list and core_investigation_show). The MCP server shares this investigation with the app; use its open targets and recorded findings rather than inventing ids or maintaining a separate findings file.\n\n## Request\n",
+        "{METHOD}\n\n{MEMORY}\n\n{}\n\nUse the breakitdown MCP tools for all analysis (start with core_session_show, core_targets_list and core_investigation_show). The MCP server shares this investigation with the app; use its open targets and recorded findings rather than inventing ids or maintaining a separate findings file.\n\n## Request\n",
         if beginner { BEGINNER } else { EXPERIENCED }
     )
 }

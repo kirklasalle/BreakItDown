@@ -10,23 +10,20 @@
 
 ```sh
 # Desktop application
-cargo run --release -p craft-anything
+cargo run --release -p breakitdown
 
 # CLI tool
-cargo build --release -p craft-anything-cli
+cargo build --release -p breakitdown-cli
 
 # Inspect combined capability registry (397 deduplicated tools)
-./target/release/craft-anything-cli plugins-capability-registry-show
-./target/release/craft-anything-cli plugins-capability-registry-show --family uefi
+./target/release/breakitdown-cli plugins-capability-registry-show
+./target/release/breakitdown-cli plugins-capability-registry-show --family uefi
 ```
-
-> **Note:** Internal crate/binary names remain `craft-anything-*` until Stage `S2` renames them to
-> `breakitdown-*` (release packages already include a `breakitdown-cli` convenience binary).
 
 ## Optional: Install the Pinned REA Provider
 
 ```sh
-./target/release/craft-anything-cli engines-install --engine rea
+./target/release/breakitdown-cli engines-install --engine rea
 ```
 
 Or configure an existing `rea` executable under **Settings → Engines → REA**.
@@ -36,7 +33,7 @@ Or configure an existing `rea` executable under **Settings → Engines → REA**
 BreakItDown's MCP server refuses to start without explicit read and write roots:
 
 ```sh
-./target/release/craft-anything-cli mcp \
+./target/release/breakitdown-cli mcp \
   --automation-read-root /path/to/targets \
   --automation-write-root /path/to/projects
 ```

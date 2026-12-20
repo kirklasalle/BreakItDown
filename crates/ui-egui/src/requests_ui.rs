@@ -5,8 +5,8 @@ use crate::i18n::{tr, trf};
 use crate::state::Modal;
 use crate::theme::{self, Tokens};
 use crate::widgets;
-use craft_anything_ai::requests::{self, Live, Progress};
-use craft_anything_engine::ai_requests::{AiRequest, RequestResult, RequestType};
+use breakitdown_ai::requests::{self, Live, Progress};
+use breakitdown_engine::ai_requests::{AiRequest, RequestResult, RequestType};
 use egui::{Id, RichText, Sense, Ui, Vec2};
 use std::time::{Duration, Instant};
 

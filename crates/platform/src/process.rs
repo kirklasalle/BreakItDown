@@ -1,11 +1,11 @@
 //! Owned processes: the only way Craft Anything runs another program.
 //!
 //! ```no_run
-//! use craft_anything_platform::process::Process;
+//! use breakitdown_platform::process::Process;
 //! use std::time::Duration;
 //! let out = Process::new("git").args(["--version"]).timeout(Duration::from_secs(5)).run_checked()?;
 //! println!("{}", out.stdout_text());
-//! # Ok::<(), craft_anything_evidence::ToolError>(())
+//! # Ok::<(), breakitdown_evidence::ToolError>(())
 //! ```
 //!
 //! Guarantees:
@@ -21,7 +21,7 @@
 //! Use [`Process::spawn`] and poll [`RunningProcess::try_result`] instead.
 
 use crate::sync::Mutex;
-use craft_anything_evidence::{ErrorCode, ToolError};
+use breakitdown_evidence::{ErrorCode, ToolError};
 use process_wrap::std::{ChildWrapper, CommandWrap};
 use std::ffi::{OsStr, OsString};
 use std::io::{Read, Write};
@@ -1047,9 +1047,9 @@ fn take(buf: &Arc<Mutex<Capped>>) -> (Vec<u8>, Vec<u8>, bool) {
 /// click.
 ///
 /// ```no_run
-/// use craft_anything_platform::process::Launch;
+/// use breakitdown_platform::process::Launch;
 /// Launch::new("/path/to/game").cwd("/path/to").hide_console().start()?;
-/// # Ok::<(), craft_anything_evidence::ToolError>(())
+/// # Ok::<(), breakitdown_evidence::ToolError>(())
 /// ```
 #[derive(Debug, Clone)]
 pub struct Launch {

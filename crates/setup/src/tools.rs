@@ -1,10 +1,10 @@
-//! Connecting Craft Anything to coding-agent apps, as tools (registered next to the engine's own
+//! Connecting BreakItDown to coding-agent apps, as tools (registered next to the engine's own
 //! through `Engine::shared`), so it can be done without the app: what would change, applying it,
 //! the health checks, and removing our entries again. Ids follow docs/tool-ids.md.
 
 use crate::{DoctorRequest, Host, PlanRequest};
-use craft_anything_engine::tool::{Ctx, Effects, Requires, ToolOutput, ToolSpec, Toolset, parse_params, schema_of};
-use craft_anything_evidence::ToolError;
+use breakitdown_engine::tool::{Ctx, Effects, Requires, ToolOutput, ToolSpec, Toolset, parse_params, schema_of};
+use breakitdown_evidence::ToolError;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -27,7 +27,7 @@ pub fn specs() -> Vec<ToolSpec> {
         spec(
             "setup_plan",
             "Plan connecting agent apps",
-            "What connecting Craft Anything to coding-agent apps (Claude Code, Codex, Cursor…) would change: each config file, the lines that change, and the skill files. Writes nothing.",
+            "What connecting BreakItDown to coding-agent apps (Claude Code, Codex, Cursor…) would change: each config file, the lines that change, and the skill files. Writes nothing.",
             "Shows what connecting your agent apps would change.",
             Effects::READ_ONLY,
             schema_of::<SetupParams>,
@@ -36,8 +36,8 @@ pub fn specs() -> Vec<ToolSpec> {
         spec(
             "setup_apply",
             "Connect agent apps",
-            "Connect Craft Anything to coding-agent apps: register its MCP server in their config files (backing each up first) and install the skill. Changes other apps' files, so it asks first.",
-            "Connects your agent apps to Craft Anything.",
+            "Connect BreakItDown to coding-agent apps: register its MCP server in their config files (backing each up first) and install the skill. Changes other apps' files, so it asks first.",
+            "Connects your agent apps to BreakItDown.",
             changes_apps,
             schema_of::<SetupParams>,
             setup_apply,
@@ -54,7 +54,7 @@ pub fn specs() -> Vec<ToolSpec> {
         spec(
             "setup_uninstall",
             "Disconnect agent apps",
-            "Remove Craft Anything's entries and skill from every agent app's config. Changes other apps' files, so it asks first.",
+            "Remove BreakItDown's entries and skill from every agent app's config. Changes other apps' files, so it asks first.",
             "Disconnects your agent apps.",
             changes_apps.union(Effects::MAY_DISCARD_DATA),
             schema_of::<NoParams>,
@@ -126,19 +126,19 @@ fn setup_uninstall(_ctx: &mut Ctx<'_>, _params: Value) -> Result<ToolOutput, Too
 #[cfg(test)]
 mod tests {
     use super::*;
-    use craft_anything_engine::{CallOptions, Caller, Engine};
+    use breakitdown_engine::{CallOptions, Caller, Engine};
 
     // These tools read and change real agent apps' configs, so tests never call them for real
     // (docs/pitfalls.md): only registration, consent and input checks.
     #[test]
     fn setup_tools_are_registered_and_changes_ask_first() {
-        let e = Engine::shared(craft_anything_engine::testing::session(), specs());
+        let e = Engine::shared(breakitdown_engine::testing::session(), specs());
         for id in ["setup_plan", "setup_apply", "setup_doctor", "setup_uninstall"] {
             assert!(e.registry().get(id).is_some(), "{id}");
         }
         for id in ["setup_apply", "setup_uninstall"] {
             let err = e.call(id, json!({}), CallOptions::new(Caller::Mcp)).unwrap_err();
-            assert_eq!(err.code, craft_anything_evidence::ErrorCode::ConsentRequired, "{id}");
+            assert_eq!(err.code, breakitdown_evidence::ErrorCode::ConsentRequired, "{id}");
         }
         assert!(e.call("setup_plan", json!({"nope": 1}), CallOptions::new(Caller::Mcp)).is_err(), "unknown fields refused");
     }

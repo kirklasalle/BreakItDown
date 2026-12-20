@@ -1,7 +1,7 @@
 //! File safety: bounded regular-file reads and atomic writes (temp file, fsync, rename),
 //! optionally private (0600 on Unix), and whether copies in a folder can clone.
 
-use craft_anything_evidence::{ErrorCode, ToolError};
+use breakitdown_evidence::{ErrorCode, ToolError};
 use std::io::Write as _;
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};

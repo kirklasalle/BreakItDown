@@ -1,5 +1,5 @@
 [package]
-name = "craft-anything-mcp"
+name = "breakitdown-mcp"
 description = "The Craft Anything MCP server"
 version.workspace = true
 edition.workspace = true
@@ -10,9 +10,9 @@ publish = false
 workspace = true
 
 [dependencies]
-craft-anything-evidence = { workspace = true }
-craft-anything-engine = { workspace = true }
-craft-anything-platform = { workspace = true }
+breakitdown-evidence = { workspace = true }
+breakitdown-engine = { workspace = true }
+breakitdown-platform = { workspace = true }
 craft-jsonrpc = { workspace = true }
 craft-mcp-server = { workspace = true }
 serde = { workspace = true }

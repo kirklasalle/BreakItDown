@@ -1,5 +1,5 @@
-use craft_anything_formats::arsc::{Limits, parse};
-use craft_anything_testkit::android::resources_arsc;
+use breakitdown_formats::arsc::{Limits, parse};
+use breakitdown_testkit::android::resources_arsc;
 
 fn u32_at(bytes: &[u8], at: usize) -> usize {
     u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap()) as usize

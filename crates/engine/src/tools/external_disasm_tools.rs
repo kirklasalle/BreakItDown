@@ -7,8 +7,8 @@
 use super::native_common::{params_json, spec};
 use super::static_input::{self, builder};
 use crate::tool::{Ctx, Effects, Requires, ToolOutput, ToolSpec, Toolset, parse_params, schema_of};
-use craft_anything_evidence::{Authority, Confidence, Coverage, ErrorCode, Limitation, Subject, ToolError};
-use craft_anything_platform::{Output, Process};
+use breakitdown_evidence::{Authority, Confidence, Coverage, ErrorCode, Limitation, Subject, ToolError};
+use breakitdown_platform::{Output, Process};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -171,7 +171,7 @@ pub(super) fn locate_as(ctx: &Ctx<'_>, id: &str, code: ErrorCode) -> Result<Path
 /// For an optional engine that wasn't found: what's wrong with the path set for it in Settings →
 /// Engines, or `None` when no path is set (then "not installed" is the whole story).
 pub(super) fn set_path_problem(ctx: &Ctx<'_>, id: &str) -> Option<String> {
-    use craft_anything_engines::ToolPathLookup;
+    use breakitdown_engines::ToolPathLookup;
     let s = &ctx.session.settings;
     s.engines.tools.override_for(id).map(|_| s.engine_not_found(id).0)
 }
@@ -305,7 +305,7 @@ fn native_objdump_run(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, To
     let out = run(ctx, &exe, &args, "objdump")?;
     ctx.cancel.check()?;
     if !out.success && out.stdout.is_empty() {
-        return Err(craft_anything_platform::process::nonzero_error("objdump", &out));
+        return Err(breakitdown_platform::process::nonzero_error("objdump", &out));
     }
     let headline = format!("objdump {}", serde_json::to_value(p.operation).ok().and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default());
     text_evidence(ctx, "native_objdump_run", subject, params_json(&p), &exe, &args, &out, p.offset, p.limit, headline)
@@ -364,7 +364,7 @@ fn native_rizin_command_run(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutp
     let out = run(ctx, &exe, &args, "rizin")?;
     ctx.cancel.check()?;
     if !out.success && out.stdout.is_empty() {
-        return Err(craft_anything_platform::process::nonzero_error("rizin", &out));
+        return Err(breakitdown_platform::process::nonzero_error("rizin", &out));
     }
     text_evidence(ctx, "native_rizin_command_run", subject, params_json(&p), &exe, &args, &out, p.offset, p.limit, format!("rizin `{cmd}`"))
 }
@@ -397,7 +397,7 @@ fn ilspy_args(op: IlspyOperation, type_name: Option<&str>, file: &Path) -> Resul
 fn managed_ilspy_decompile(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, ToolError> {
     let p: IlspyParams = parse_params(params)?;
     let input = static_input::load(ctx, p.path.as_deref(), static_input::DEFAULT_MAX_BYTES)?;
-    if !craft_anything_formats::pe_is_managed(&input.bytes) {
+    if !breakitdown_formats::pe_is_managed(&input.bytes) {
         return Err(ToolError::unsupported(format!("{} is not a .NET assembly", input.name))
             .with_remediation("ILSpy reads .NET programs and libraries (.exe or .dll with .NET metadata)."));
     }
@@ -407,7 +407,7 @@ fn managed_ilspy_decompile(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutpu
     let out = run(ctx, &exe, &args, "ilspycmd")?;
     ctx.cancel.check()?;
     if !out.success && out.stdout.is_empty() {
-        let err = craft_anything_platform::process::nonzero_error("ilspycmd", &out);
+        let err = breakitdown_platform::process::nonzero_error("ilspycmd", &out);
         // ilspycmd prints `Exception: message` first, then the stack trace.
         return Err(match out.stderr_text().lines().next().and_then(|l| l.split_once(": ")) {
             Some((_, why)) => ToolError { message: format!("ILSpy couldn't do it: {}", why.trim()), ..err },
@@ -442,7 +442,7 @@ mod tests {
 
     #[test]
     fn ilspy_refuses_native_files_before_running() {
-        let p = craft_anything_testkit::temp_file("prog.bin", &craft_anything_testkit::elf64(craft_anything_testkit::ElfArch::X86_64, true).0);
+        let p = breakitdown_testkit::temp_file("prog.bin", &breakitdown_testkit::elf64(breakitdown_testkit::ElfArch::X86_64, true).0);
         // A stand-in for ilspycmd, so the test doesn't depend on what this machine has installed;
         // the file is refused before any program would run.
         let mut s = crate::testing::session();
@@ -503,7 +503,7 @@ mod tests {
     fn missing_engine_is_a_clear_error_or_a_run() {
         // Whether rizin is installed varies by machine; either way the call must not panic.
         let e = crate::Engine::new(crate::testing::session());
-        let p = craft_anything_testkit::temp_file("prog.bin", &craft_anything_testkit::elf64(craft_anything_testkit::ElfArch::X86_64, true).0);
+        let p = breakitdown_testkit::temp_file("prog.bin", &breakitdown_testkit::elf64(breakitdown_testkit::ElfArch::X86_64, true).0);
         match e.call("native_rizin_command_run", serde_json::json!({"path": p, "command": "iI"}), crate::CallOptions::new(crate::Caller::Mcp)) {
             Ok(_) => {}
             Err(err) => assert!(err.remediation.is_some(), "{err:?}"),

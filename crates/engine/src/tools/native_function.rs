@@ -4,10 +4,10 @@
 
 use super::native_common::{ev, hex, name_of, native, params_json, resolve_function, select_document, spec, user_names};
 use crate::tool::{Ctx, Effects, Requires, ToolOutput, ToolSpec, Toolset, parse_params, schema_of};
-use craft_anything_analysis::native as an;
-use craft_anything_disasm::pseudo::lift;
-use craft_anything_disasm::{Flow, XrefKind};
-use craft_anything_evidence::{Confidence, Coverage, Limitation, Location, ToolError};
+use breakitdown_analysis::native as an;
+use breakitdown_disasm::pseudo::lift;
+use breakitdown_disasm::{Flow, XrefKind};
+use breakitdown_evidence::{Confidence, Coverage, Limitation, Location, ToolError};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -492,7 +492,7 @@ fn native_function_address_show(ctx: &mut Ctx<'_>, params: Value) -> Result<Tool
     })
 }
 
-fn insn_json(st: &super::native_common::NativeState, t: &crate::session::OpenTarget, i: &craft_anything_disasm::Insn) -> Value {
+fn insn_json(st: &super::native_common::NativeState, t: &crate::session::OpenTarget, i: &breakitdown_disasm::Insn) -> Value {
     json!({
         "address": hex(i.addr),
         "bytes": usize::try_from(i.len).ok().and_then(|n| st.img.read(i.addr, n)).map(hex::encode).unwrap_or_default(),
@@ -583,8 +583,8 @@ fn native_instruction_show(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutpu
     let (result, summary, conf) = if st.img.is_exec(a) {
         // Decode with the AArch64 constant tracker primed from the block start.
         let insn = match f.and_then(|f| f.block_at(a)) {
-            Some(b) if st.prog.mode == craft_anything_disasm::Mode::A64 => {
-                let mut consts = craft_anything_disasm::ArmConsts::default();
+            Some(b) if st.prog.mode == breakitdown_disasm::Mode::A64 => {
+                let mut consts = breakitdown_disasm::ArmConsts::default();
                 let mut cur = b.start;
                 let mut found = None;
                 while cur <= a {
@@ -775,7 +775,7 @@ fn native_data_show(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, Tool
 #[cfg(test)]
 mod tests {
     use super::super::native_common::test_support::*;
-    use craft_anything_testkit as tk;
+    use breakitdown_testkit as tk;
     use serde_json::json;
 
     #[test]
@@ -846,7 +846,7 @@ mod tests {
         let err = call_err(&e, "native_function_pseudocode", json!({"function": "FUN_7fff0000"}));
         // Ghidra's absence is the cause, so it leads the message (#2209).
         assert!(err.message.starts_with("Deep mode is on, but Ghidra isn't installed"), "{}", err.message);
-        assert_eq!(err.code, craft_anything_evidence::ErrorCode::EngineMissing);
+        assert_eq!(err.code, breakitdown_evidence::ErrorCode::EngineMissing);
         assert_eq!(err.details.as_ref().unwrap()["deep_engine_unavailable"]["reason"], "not_installed");
         let hint = err.remediation.unwrap_or_default();
         assert!(hint.contains("native_function_find"), "{hint}");

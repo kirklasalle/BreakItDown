@@ -1,8 +1,8 @@
-use craft_anything_formats::fsread::{self, Limits};
+use breakitdown_formats::fsread::{self, Limits};
 
 #[test]
 fn a_short_final_block_is_not_a_recovered_file() {
-    let mut data = craft_anything_testkit::firmware::cramfs_image();
+    let mut data = breakitdown_testkit::firmware::cramfs_image();
     data[80..84].copy_from_slice(&20u32.to_le_bytes());
     let image = fsread::cramfs::read(&data, &Limits::default());
     let hello = image.entries.iter().find(|e| e.path == "hello.txt").unwrap();
@@ -15,7 +15,7 @@ fn a_short_final_block_is_not_a_recovered_file() {
 
 #[test]
 fn an_overlong_final_block_is_not_silently_clipped() {
-    let mut data = craft_anything_testkit::firmware::cramfs_image();
+    let mut data = breakitdown_testkit::firmware::cramfs_image();
     data[80..84].copy_from_slice(&18u32.to_le_bytes());
     let image = fsread::cramfs::read(&data, &Limits::default());
     assert!(image.entries.iter().find(|e| e.path == "hello.txt").unwrap().data.is_none());
@@ -24,14 +24,14 @@ fn an_overlong_final_block_is_not_silently_clipped() {
 
 #[test]
 fn an_exact_partial_block_still_recovers() {
-    let image = fsread::cramfs::read(&craft_anything_testkit::firmware::cramfs_image(), &Limits::default());
+    let image = fsread::cramfs::read(&breakitdown_testkit::firmware::cramfs_image(), &Limits::default());
     assert!(image.complete, "{:?}", image.warnings);
     assert_eq!(image.entries.iter().find(|e| e.path == "hello.txt").unwrap().data.as_deref(), Some(b"Hello from cramfs!\n".as_slice()));
 }
 
 #[test]
 fn an_exact_full_final_block_still_recovers() {
-    let mut data = craft_anything_testkit::firmware::cramfs_image();
+    let mut data = breakitdown_testkit::firmware::cramfs_image();
     data.resize(data.len().div_ceil(4) * 4, 0);
     let pointers = data.len();
     data.extend_from_slice(&[0; 4]);
@@ -51,7 +51,7 @@ fn an_exact_full_final_block_still_recovers() {
 #[test]
 fn a_short_middle_block_does_not_shift_later_file_bytes() {
     for first_size in [4095, 4096] {
-        let mut data = craft_anything_testkit::firmware::cramfs_image();
+        let mut data = breakitdown_testkit::firmware::cramfs_image();
         data.resize(data.len().div_ceil(4) * 4, 0);
         let pointers = data.len();
         data.extend_from_slice(&[0; 8]);
@@ -81,7 +81,7 @@ fn a_short_middle_block_does_not_shift_later_file_bytes() {
 
 #[test]
 fn directory_size_covers_the_whole_padded_name_even_when_only_a_prefix_is_requested() {
-    let mut data = craft_anything_testkit::firmware::cramfs_image();
+    let mut data = breakitdown_testkit::firmware::cramfs_image();
     for size in [11u32, 12, 23] {
         data[68..72].copy_from_slice(&size.to_le_bytes());
         let image = fsread::cramfs::read(&data, &Limits { max_name: 1, ..Limits::default() });

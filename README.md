@@ -402,5 +402,3 @@ with its author, source and license in [ATTRIBUTION.md](ATTRIBUTION.md).
 
 The screenshots show sample projects made for them: example.com, a snake game and a small
 calculator program.
-
-

@@ -46,7 +46,7 @@ pub struct Stack {
     pub toolchains: Vec<String>,
 }
 
-pub use craft_anything_engine::toolchains::{Toolchain, found_in as toolchain_in};
+pub use breakitdown_engine::toolchains::{Toolchain, found_in as toolchain_in};
 
 /// The stack that leaves the choice to the builder (a website's default); [`used_in`] then
 /// records the one it used.
@@ -146,7 +146,7 @@ pub fn asked_for(words: &str) -> Option<&'static Stack> {
 /// The stack a build in `app` uses, from its package.json dependencies (the first stack in table
 /// order whose `uses` it lists); None when it has none or names no stack in the table.
 pub fn used_in(app: &std::path::Path) -> Option<&'static Stack> {
-    let deps = craft_anything_engine::outputs::npm_dependencies(app);
+    let deps = breakitdown_engine::outputs::npm_dependencies(app);
     catalogue().iter().find(|s| s.uses.iter().any(|d| deps.contains(d)))
 }
 
@@ -158,10 +158,10 @@ pub fn used_in(app: &std::path::Path) -> Option<&'static Stack> {
 /// Rust dependencies are read only for the Rust game default: a named stack's Cargo.toml may be
 /// left from before a move to another language, so it never replaces that stack.
 pub fn recorded_after_build(recorded: &str, app: &std::path::Path) -> Option<&'static Stack> {
-    use craft_anything_engines::game::Builder;
+    use breakitdown_engines::game::Builder;
     let game = Builder::from_stack(recorded);
     if game == Some(Builder::Rust) {
-        let deps = craft_anything_engine::outputs::cargo_dependencies(app);
+        let deps = breakitdown_engine::outputs::cargo_dependencies(app);
         let rust = |s: &&Stack| s.toolchains.iter().any(|t| t.as_str() == "Rust");
         return catalogue().iter().find(|s| rust(s) && s.uses.iter().any(|d| deps.contains(d)) && s.needs.iter().all(|d| deps.contains(d)));
     }
@@ -174,7 +174,7 @@ pub fn recorded_after_build(recorded: &str, app: &std::path::Path) -> Option<&'s
 /// The toolchains `stack` can be written with whose files are in `app` (a manifest, or a launch
 /// file such as `main.py` for a script with none), in the table's order.
 fn own_toolchains(stack: &str, app: &std::path::Path) -> Vec<&'static Toolchain> {
-    let tools = craft_anything_engine::toolchains::catalogue();
+    let tools = breakitdown_engine::toolchains::catalogue();
     let here = |t: &&Toolchain| t.is_in(app) || t.has_entrypoint(app);
     let names = get(stack).map(|s| s.toolchains.as_slice()).unwrap_or_default();
     names.iter().filter_map(|name| tools.iter().find(|t| t.name == *name).filter(here)).collect()
@@ -223,7 +223,7 @@ pub fn language_files(app: &std::path::Path) -> LanguageFiles {
         let (len, time) = (meta.as_ref().map_or(0, std::fs::Metadata::len), meta.and_then(|m| m.modified().ok()));
         (p, len, time)
     };
-    craft_anything_engine::toolchains::catalogue().iter().map(|t| (t.name.as_str(), t.marker_files(app).map(|f| f.into_iter().map(stat).collect()))).collect()
+    breakitdown_engine::toolchains::catalogue().iter().map(|t| (t.name.as_str(), t.marker_files(app).map(|f| f.into_iter().map(stat).collect()))).collect()
 }
 
 /// `asked`, the stack a follow-up request names, when the build moved to it: the turn wrote one of
@@ -246,8 +246,8 @@ pub fn moved_to(stack: &str, asked: &'static str, app: &std::path::Path, before:
     if !s.uses.is_empty() {
         // Only the new language's own file counts: a Cargo key named `phaser` isn't npm's Phaser.
         let deps = match new.name.as_str() {
-            "Node.js" => craft_anything_engine::outputs::npm_dependencies(app),
-            "Rust" => craft_anything_engine::outputs::cargo_dependencies(app),
+            "Node.js" => breakitdown_engine::outputs::npm_dependencies(app),
+            "Rust" => breakitdown_engine::outputs::cargo_dependencies(app),
             _ => Default::default(),
         };
         if !s.uses.iter().any(|d| deps.contains(d)) || !s.needs.iter().all(|d| deps.contains(d)) {
@@ -261,8 +261,8 @@ pub fn moved_to(stack: &str, asked: &'static str, app: &std::path::Path, before:
 /// most, then the dependencies, then the other files that name a stack. None when nothing does.
 pub fn found_in(dir: &std::path::Path) -> Option<&'static Stack> {
     let by_file = |engine: bool| catalogue().iter().filter(|s| s.engine.is_some() == engine).find(|s| s.found_by.iter().any(|f| has_file(dir, f)));
-    let mut deps = craft_anything_engine::outputs::npm_dependencies(dir);
-    deps.extend(craft_anything_engine::outputs::cargo_dependencies(dir));
+    let mut deps = breakitdown_engine::outputs::npm_dependencies(dir);
+    deps.extend(breakitdown_engine::outputs::cargo_dependencies(dir));
     let by_deps = || catalogue().iter().find(|s| s.uses.iter().any(|d| deps.contains(d)) && s.needs.iter().all(|d| deps.contains(d)));
     by_file(true).or_else(by_deps).or_else(|| by_file(false))
 }
@@ -297,7 +297,7 @@ pub fn steps(stack: &str, editor: Option<&std::path::Path>) -> String {
         ("StandaloneLinux64", "x86_64")
     };
     let editor = editor.map(|e| e.display().to_string()).unwrap_or_default();
-    craft_anything_platform::text::fill(text, &[("editor", &editor), ("player", player), ("ext", ext)])
+    breakitdown_platform::text::fill(text, &[("editor", &editor), ("player", player), ("ext", ext)])
 }
 
 #[cfg(test)]
@@ -390,7 +390,7 @@ mod tests {
         assert_eq!(tool("build.gradle.kts"), Some("Gradle"));
         assert_eq!(tool("Makefile"), Some("Make"));
         assert_eq!(tool("notes.md"), None);
-        for t in craft_anything_engine::toolchains::catalogue() {
+        for t in breakitdown_engine::toolchains::catalogue() {
             assert!(!t.found_by.is_empty() && !t.build.is_empty() && !t.test.is_empty(), "{}", t.name);
         }
     }
@@ -399,11 +399,11 @@ mod tests {
     fn the_table_parses_and_covers_every_engine() {
         let names: Vec<&str> = catalogue().iter().map(|s| s.name.as_str()).collect();
         assert!(names.len() >= 7, "{names:?}");
-        for b in craft_anything_engines::game::Builder::ALL {
+        for b in breakitdown_engines::game::Builder::ALL {
             assert!(get(b.stack()).is_some(), "no stack in stacks.toml for {}", b.stack());
         }
         assert_eq!(get("Unity").and_then(|s| s.engine.as_deref()), Some("unity"));
-        let tools = craft_anything_engine::toolchains::catalogue();
+        let tools = breakitdown_engine::toolchains::catalogue();
         for s in catalogue() {
             assert!(s.toolchains.iter().all(|t| tools.iter().any(|c| c.name == *t)), "{} names a toolchain not in toolchains.toml", s.name);
             assert_eq!(s.program.is_some(), s.toolchains == ["Rust"], "{}: every Rust stack, and only those, needs cargo", s.name);

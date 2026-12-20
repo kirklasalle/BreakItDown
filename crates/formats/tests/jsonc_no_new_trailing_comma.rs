@@ -1,4 +1,4 @@
-use craft_anything_formats::jsonc::parse;
+use breakitdown_formats::jsonc::parse;
 use serde_json::json;
 
 /// A JSONC config that is plain JSON (as Claude Desktop's is) stays plain JSON when its last member

@@ -1,4 +1,4 @@
-use craft_anything_formats::sourcemap::{Limits, parse};
+use breakitdown_formats::sourcemap::{Limits, parse};
 use serde_json::json;
 
 #[test]

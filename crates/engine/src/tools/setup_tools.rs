@@ -4,8 +4,8 @@
 
 use crate::settings::Settings;
 use crate::tool::{Ctx, Effects, Requires, ToolOutput, ToolSpec, Toolset, parse_params, schema_of};
-use craft_anything_engines::game::{self, Builder};
-use craft_anything_evidence::{ErrorCode, ToolError};
+use breakitdown_engines::game::{self, Builder};
+use breakitdown_evidence::{ErrorCode, ToolError};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -182,9 +182,9 @@ fn engines_app_open(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, Tool
             .with_remediation("Install it first (engines_install unity or unreal)."));
     };
     let launch = if path.extension().is_some_and(|e| e == "app") {
-        craft_anything_platform::Launch::new("open").arg(&path)
+        breakitdown_platform::Launch::new("open").arg(&path)
     } else {
-        craft_anything_platform::Launch::new(&path)
+        breakitdown_platform::Launch::new(&path)
     };
     launch.label(p.app.clone()).start()?;
     Ok(ToolOutput::Value(json!({"opened": path.display().to_string()})))
@@ -513,8 +513,8 @@ pub struct SetParams {
 }
 
 /// The state of the Ghidra engine, as `engines_list` shows it.
-fn ghidra_state_name(s: &craft_anything_engines::ghidra::get::GhidraState) -> &'static str {
-    use craft_anything_engines::ghidra::get::GhidraState as S;
+fn ghidra_state_name(s: &breakitdown_engines::ghidra::get::GhidraState) -> &'static str {
+    use breakitdown_engines::ghidra::get::GhidraState as S;
     match s {
         S::Ready => "ready",
         S::Legacy => "legacy",
@@ -527,8 +527,8 @@ fn ghidra_state_name(s: &craft_anything_engines::ghidra::get::GhidraState) -> &'
 
 /// The Java Ghidra will run on, as `engines_list` shows it (`kind` names the branch; `found`/`needed`
 /// carry the versions when the Java is known to be too old).
-fn ghidra_java_json(j: &craft_anything_engines::ghidra::get::GhidraJava) -> Value {
-    use craft_anything_engines::ghidra::get::GhidraJava as J;
+fn ghidra_java_json(j: &breakitdown_engines::ghidra::get::GhidraJava) -> Value {
+    use breakitdown_engines::ghidra::get::GhidraJava as J;
     match j {
         J::Override(d) => json!({"kind": "override", "dir": d.display().to_string()}),
         J::Home { dir, configured } => json!({"kind": if *configured { "set" } else { "inherited" }, "dir": dir.display().to_string()}),
@@ -541,14 +541,14 @@ fn ghidra_java_json(j: &craft_anything_engines::ghidra::get::GhidraJava) -> Valu
 }
 
 fn engines_list(ctx: &mut Ctx<'_>, _params: Value) -> Result<ToolOutput, ToolError> {
-    use craft_anything_engines::ghidra::get::{self as ghidra_get, GhidraState};
+    use breakitdown_engines::ghidra::get::{self as ghidra_get, GhidraState};
     let s = &ctx.session.settings;
     let store = s.engine_store_dir();
     let ghidra_st = s.ghidra_status();
     // Ghidra's path comes from the verdict, not a second lookup: a release that appears in the
     // store between the two would otherwise be named beside the other one's version and state.
     let ghidra_launcher = ghidra_st.install.as_ref().map(|i| i.launcher.display().to_string());
-    let engines: Vec<Value> = craft_anything_engines::ENGINES
+    let engines: Vec<Value> = breakitdown_engines::ENGINES
         .iter()
         .map(|e| {
             let found = if e.id == ghidra_get::ID { ghidra_launcher.clone() } else { s.engine_path(e.id).map(|p| p.display().to_string()) };
@@ -607,7 +607,7 @@ fn engines_install(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, ToolE
     // it is, and the setting that selects it stays (#2524).
     let install_dir = ctx.session.settings.engines.ghidra.install_dir.clone();
     let c = ctx.cancel.clone();
-    let cancel: craft_anything_platform::process::Cancel = Arc::new(move || c.is_cancelled());
+    let cancel: breakitdown_platform::process::Cancel = Arc::new(move || c.is_cancelled());
     let mb = |n: u64| n / (1024 * 1024);
     let path = match id.as_str() {
         "ghidra" => {
@@ -615,7 +615,7 @@ fn engines_install(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, ToolE
                 let fraction = total.filter(|t| *t > 0).map(|t| got as f32 / t as f32);
                 ctx.report(fraction, format!("{what}: {} of {} MB", mb(got), total.map_or("?".into(), |t| mb(t).to_string())));
             };
-            craft_anything_engines::ghidra::get::install(&store, install_dir.as_deref(), explicit_java.as_deref(), Some(cancel), &progress)?
+            breakitdown_engines::ghidra::get::install(&store, install_dir.as_deref(), explicit_java.as_deref(), Some(cancel), &progress)?
         }
         "godot" => {
             let progress = |got: u64, total: Option<u64>| {
@@ -626,7 +626,7 @@ fn engines_install(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, ToolE
         }
         "rea" => {
             let report = |m: &str| ctx.report(None, m.to_string());
-            craft_anything_engines::rea::install(&store, Some(cancel), &report)?
+            breakitdown_engines::rea::install(&store, Some(cancel), &report)?
         }
         "unity" | "unreal" if game::installer(if id == "unity" { Builder::Unity } else { Builder::Unreal }).is_some() => {
             let b = if id == "unity" { Builder::Unity } else { Builder::Unreal };
@@ -648,7 +648,7 @@ fn engines_install(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, ToolE
         }
         other => {
             let report = |m: &str| ctx.report(None, m.to_string());
-            craft_anything_engines::install::install(other, &store, None, Some(cancel), &report)?.install_dir
+            breakitdown_engines::install::install(other, &store, None, Some(cancel), &report)?.install_dir
         }
     };
     // The release just set up is the one to use now: a folder saved in Settings that selects
@@ -758,7 +758,7 @@ mod tests {
             [("settings_set", json!({"key": "auto_mode", "value": false})), ("plugins_add", json!({"id": "docs", "url": "https://mcp.example.com/mcp"}))]
         {
             let err = call(tool, params).unwrap_err();
-            assert_eq!(err.code, craft_anything_evidence::ErrorCode::BadSettings, "{tool}: {err:?}");
+            assert_eq!(err.code, breakitdown_evidence::ErrorCode::BadSettings, "{tool}: {err:?}");
         }
         assert!(config.is_dir(), "what was in config.toml's place is still there");
         let session = e.session();

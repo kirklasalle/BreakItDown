@@ -10,11 +10,11 @@ use crate::i18n::{tr, trf};
 use crate::state::{MakeDraft, Modal, Screen};
 use crate::theme::{self, Tokens};
 use crate::{CraftApp, Done, icons, widgets};
-use craft_anything_ai::rebuild::KindRegistry;
-use craft_anything_engine::{CallOptions, Caller, ToolOutput};
-use craft_anything_engines::assets::{AssetProvider, AssetProviders, fal};
-use craft_anything_engines::game::{self, Builder, Inventory};
-use craft_anything_engines::ghidra::{self, get};
+use breakitdown_ai::rebuild::KindRegistry;
+use breakitdown_engine::{CallOptions, Caller, ToolOutput};
+use breakitdown_engines::assets::{AssetProvider, AssetProviders, fal};
+use breakitdown_engines::game::{self, Builder, Inventory};
+use breakitdown_engines::ghidra::{self, get};
 use egui::{RichText, Ui, Vec2};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -56,7 +56,7 @@ impl CraftApp {
     pub fn detect_game_engine(&mut self, path: PathBuf) {
         self.state.make.found = None;
         self.jobs.spawn("Look at the game", false, move |_| {
-            let folder = craft_anything_ai::rebuild::game_folder(&path);
+            let folder = breakitdown_ai::rebuild::game_folder(&path);
             Ok(Done::GameFound { found: folder.as_deref().and_then(game::detect), path })
         });
     }
@@ -67,7 +67,7 @@ impl CraftApp {
             return;
         }
         // Installs go through the engines_install tool, as they do from the CLI or an agent.
-        let install = |engine: &Arc<craft_anything_engine::Engine>, id: &'static str, j: &crate::jobs::JobCtx| {
+        let install = |engine: &Arc<breakitdown_engine::Engine>, id: &'static str, j: &crate::jobs::JobCtx| {
             let progress = j.reporter();
             let opts = CallOptions::new(Caller::Ui).with_cancel(j.cancel.clone()).with_progress(&progress);
             engine.call("engines_install", serde_json::json!({"engine": id}), opts).map(|_| ()).map_err(|e| e.for_people())
@@ -121,7 +121,7 @@ pub struct GhidraFlow {
     /// The one status verdict on Ghidra (`None` until looked for again, after a settings change
     /// or install). Looking searches folders and reads a JDK's release file, so it isn't done
     /// while drawing.
-    pub status: Option<craft_anything_engines::ghidra::get::GhidraStatus>,
+    pub status: Option<breakitdown_engines::ghidra::get::GhidraStatus>,
     /// The person asked to bring this release in beside a working older Ghidra (Settings →
     /// Engines, "Get Ghidra 12.2"): the dialog offers the download instead of "Ghidra is ready".
     pub upgrade: bool,
@@ -135,7 +135,7 @@ pub struct GhidraFlow {
 impl CraftApp {
     /// The one status verdict on Ghidra, looked up once and remembered (looking searches folders,
     /// so it isn't done while drawing).
-    pub fn ghidra_status_cached(&mut self) -> Option<&craft_anything_engines::ghidra::get::GhidraStatus> {
+    pub fn ghidra_status_cached(&mut self) -> Option<&breakitdown_engines::ghidra::get::GhidraStatus> {
         let settings = &self.settings;
         Some(self.ghidra.status.get_or_insert_with(|| settings.ghidra_status()))
     }
@@ -408,14 +408,14 @@ pub fn ghidra_memory_setting(app: &mut CraftApp, ui: &mut Ui) {
 /// one verdict shared with `engines_list`, the doctor and Deep mode, looked up once and
 /// remembered (looking searches folders, so it isn't done while drawing).
 pub fn ghidra_status(app: &mut CraftApp, ui: &mut Ui) {
-    use craft_anything_engines::ghidra::get::{GhidraSource, GhidraState};
+    use breakitdown_engines::ghidra::get::{GhidraSource, GhidraState};
     let t = Tokens::get(ui.ctx());
     if let Some((fraction, message)) = app.ghidra_download() {
         progress_bar(ui, fraction, &message);
         return;
     }
     let st = app.ghidra_status_cached();
-    let detail = |st: Option<&craft_anything_engines::ghidra::get::GhidraStatus>| {
+    let detail = |st: Option<&breakitdown_engines::ghidra::get::GhidraStatus>| {
         st.and_then(|s| s.install.as_ref()).map(|i| {
             // Said in the person's language; a proper name (PATH, Homebrew) stays itself.
             let source = match &i.source {
@@ -466,7 +466,7 @@ pub fn ghidra_status(app: &mut CraftApp, ui: &mut Ui) {
 }
 
 /// Which asset providers have a key stored, by id.
-fn stored_keys(hub: &craft_anything_ai::AiHub) -> BTreeMap<String, bool> {
+fn stored_keys(hub: &breakitdown_ai::AiHub) -> BTreeMap<String, bool> {
     let all = AssetProviders::built_in();
     all.ids().into_iter().map(|id| (id.to_string(), hub.has_asset_key(&all, id))).collect()
 }
@@ -649,7 +649,7 @@ struct AssetPrices {
 impl AssetPrices {
     fn of(app: &CraftApp) -> AssetPrices {
         use crate::usage::asset_cost_words;
-        use craft_anything_engines::assets::{Catalogue, Shape, usd};
+        use breakitdown_engines::assets::{Catalogue, Shape, usd};
         let table = Catalogue::built_in();
         let picture =
             table.image_model(app.settings.assets.image_model.as_deref()).or_else(|_| table.image_model(None)).map(|m| m.cost(Shape::Square)).unwrap_or(0.0);

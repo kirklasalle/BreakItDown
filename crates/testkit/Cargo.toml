@@ -1,5 +1,5 @@
 [package]
-name = "craft-anything-testkit"
+name = "breakitdown-testkit"
 description = "Test helpers and synthetic sample builders for Craft Anything"
 version.workspace = true
 edition.workspace = true

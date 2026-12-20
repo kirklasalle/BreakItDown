@@ -1,7 +1,7 @@
 //! Notes the person adds while the builder works, handed over at the builder's next step instead
 //! of after its whole turn. The run writes each one to `inbox/notes/<id>.json`; a coding agent
 //! that runs a command after every tool call (Claude Code's PostToolUse hook, running
-//! `craft-anything-cli builder-notes <dir>`) claims what's there by renaming it to
+//! `breakitdown-cli builder-notes <dir>`) claims what's there by renaming it to
 //! `<id>.read.json` and gives the text to the model; the run sees the rename and shows the note as
 //! read. The rename is the one moment a note changes hands, so "take back" works until then.
 //! Notes nobody claimed still go in after the turn, as before. A note's file also keeps the
@@ -34,7 +34,7 @@ pub struct Left {
     #[serde(default)]
     pub pictures: Vec<PathBuf>,
     /// When the person added it, so a later run doesn't take it for a request made after a stop
-    /// ([`craft_anything_engine::tools::deep::resume_for`]). An older version's note has none.
+    /// ([`breakitdown_engine::tools::deep::resume_for`]). An older version's note has none.
     #[serde(default)]
     pub added: Option<std::time::SystemTime>,
 }
@@ -55,11 +55,11 @@ impl From<&super::Note> for Carried {
 }
 
 /// Leave a note for the builder's next step: `text` is what the agent's hook hands over.
-pub fn hand_over(dir: &Path, id: u64, text: &str, left: Option<&Left>) -> Result<(), craft_anything_evidence::ToolError> {
-    std::fs::create_dir_all(dir).map_err(|e| craft_anything_evidence::ToolError::io(dir.display(), e))?;
-    let bytes = serde_json::to_vec(&serde_json::json!({"id": id, "text": text, "left": left}))
-        .map_err(|e| craft_anything_evidence::ToolError::internal(e.to_string()))?;
-    craft_anything_engine::project::write_atomic(&pending(dir, id), &bytes)
+pub fn hand_over(dir: &Path, id: u64, text: &str, left: Option<&Left>) -> Result<(), breakitdown_evidence::ToolError> {
+    std::fs::create_dir_all(dir).map_err(|e| breakitdown_evidence::ToolError::io(dir.display(), e))?;
+    let bytes =
+        serde_json::to_vec(&serde_json::json!({"id": id, "text": text, "left": left})).map_err(|e| breakitdown_evidence::ToolError::internal(e.to_string()))?;
+    breakitdown_engine::project::write_atomic(&pending(dir, id), &bytes)
 }
 
 /// The notes an earlier run left waiting (the app closed before the builder took them, #1620),

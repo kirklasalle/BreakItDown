@@ -543,7 +543,7 @@ fn a_second_analysis_waits_for_the_running_one_and_a_dead_ones_lock_is_taken_ove
         memory_gb: None,
     };
     // The bytes and their real sha, so this reaches the launch instead of failing on a mismatch.
-    let (sha, digest) = (craft_anything_evidence::sha256_hex(b"x"), "cd".repeat(32));
+    let (sha, digest) = (breakitdown_evidence::sha256_hex(b"x"), "cd".repeat(32));
     // A temp folder can be under a dot folder (`/tmp/.tmpXXXX`): the project is then reached
     // through the store's link, which is the path analyse() gives back.
     let (_link, root) = LinkGuard::root(d.path());
@@ -798,7 +798,7 @@ fn live_ghidra_makes_and_decompiles_code_reached_only_through_a_pointer_table() 
         memory_gb: Some(4),
     };
     let (elf, triple, negate, table) = pointer_table_elf();
-    let session = Session::start(&cfg, &elf, &craft_anything_evidence::sha256_hex(&elf), &"cd".repeat(32), &|| false, &|_, _| {}).expect("Ghidra starts");
+    let session = Session::start(&cfg, &elf, &breakitdown_evidence::sha256_hex(&elf), &"cd".repeat(32), &|| false, &|_, _| {}).expect("Ghidra starts");
 
     let known: Vec<u64> = session.list_functions().unwrap().iter().map(|f| f.entry).collect();
     assert!(!known.contains(&triple) && !known.contains(&negate), "the analysis already made these, so this tests nothing: {known:x?}");
@@ -849,7 +849,7 @@ fn live_ghidra_reports_where_it_loaded_a_position_independent_elf() {
         memory_gb: Some(4),
     };
     let (elf, triple, _, _) = pointer_table_elf_at(0, 3);
-    let session = Session::start(&cfg, &elf, &craft_anything_evidence::sha256_hex(&elf), &"ef".repeat(32), &|| false, &|_, _| {}).expect("Ghidra starts");
+    let session = Session::start(&cfg, &elf, &breakitdown_evidence::sha256_hex(&elf), &"ef".repeat(32), &|| false, &|_, _| {}).expect("Ghidra starts");
     let base = session.image_base().expect("the handshake says where the program is");
     assert_ne!(base, 0, "Ghidra moves a program whose lowest segment is at 0");
     let rebase = Rebase::new(0, Some(base));
@@ -876,7 +876,7 @@ fn live_ghidra_bounds_a_jump_table_with_no_bounds_check() {
         memory_gb: Some(4),
     };
     let (elf, first, third) = unguarded_jump_tables_elf();
-    let session = Session::start(&cfg, &elf, &craft_anything_evidence::sha256_hex(&elf), &"ab".repeat(32), &|| false, &|_, _| {}).expect("Ghidra starts");
+    let session = Session::start(&cfg, &elf, &breakitdown_evidence::sha256_hex(&elf), &"ab".repeat(32), &|| false, &|_, _| {}).expect("Ghidra starts");
     let c = session.decompile(first, &no_cancel(), &|_| {}).unwrap().expect("an answer").pseudocode.unwrap_or_default();
     assert!(c.contains("manually overridden") && c.contains("0x21") && !c.contains("0x2c") && !c.contains("case 3"), "{c}");
     let guarded = session.decompile(third, &no_cancel(), &|_| {}).unwrap().expect("an answer").pseudocode.unwrap_or_default();
@@ -986,7 +986,7 @@ fn every_ghidra_start_is_given_the_memory_that_was_set() {
         };
         let _link = LinkGuard(cfg.store_dir.clone());
         let (bytes, digest) = (b"not really a program", "cd".repeat(32));
-        let sha = craft_anything_evidence::sha256_hex(bytes);
+        let sha = breakitdown_evidence::sha256_hex(bytes);
 
         // The analysis: nothing is saved yet, so the target is imported and analysed.
         let err = analyse(&cfg, bytes, &sha, &digest, &|| false, &|_, _| {}).unwrap_err();

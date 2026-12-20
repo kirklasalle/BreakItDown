@@ -12,7 +12,7 @@
 //! still locked is a start under way (the icon double-clicked), not one that failed: on Windows
 //! that would move the app to another renderer for good.
 
-use craft_anything_platform::sync::Mutex;
+use breakitdown_platform::sync::Mutex;
 use std::fs::{File, OpenOptions, TryLockError};
 use std::path::{Path, PathBuf};
 use std::sync::PoisonError;

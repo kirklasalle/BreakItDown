@@ -1,9 +1,9 @@
 //! UI smoke tests: every screen draws, the main controls work, and nothing blocks or panics.
 
-use craft_anything_ai::{BackendConfig, BackendKind};
-use craft_anything_engine::{Mode, TargetKind};
-use craft_anything_ui_egui::state::{ChatItem, FirstRunStep, RailKind, Screen};
-use craft_anything_ui_egui::{CraftApp, demo};
+use breakitdown_ai::{BackendConfig, BackendKind};
+use breakitdown_engine::{Mode, TargetKind};
+use breakitdown_ui_egui::state::{ChatItem, FirstRunStep, RailKind, Screen};
+use breakitdown_ui_egui::{CraftApp, demo};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use std::time::{Duration, Instant};
@@ -73,7 +73,7 @@ fn wait(h: &mut Harness<'static, CraftApp>, done: impl Fn(&CraftApp) -> bool) ->
 
 /// Wait for the conversation read that opening or starting a project dispatches.
 fn wait_for_user(h: &mut Harness<'static, CraftApp>, text: &str) -> bool {
-    wait(h, |app| app.state.feed.iter().any(|item| matches!(item, craft_anything_ui_egui::state::FeedItem::User(user) if user.text() == text)))
+    wait(h, |app| app.state.feed.iter().any(|item| matches!(item, breakitdown_ui_egui::state::FeedItem::User(user) if user.text() == text)))
 }
 
 /// First run goes from the welcome to the AI step, with the window controls there throughout.
@@ -82,7 +82,7 @@ fn first_run_walks_through_four_screens() {
     let mut h = harness(|| demo::app(demo::engine(Mode::Beginner, false)));
     h.run_steps(3);
     // The window controls are there from the first screen (the native frame is off; macOS draws its own).
-    if !craft_anything_ui_egui::titlebar::NATIVE_FRAME {
+    if !breakitdown_ui_egui::titlebar::NATIVE_FRAME {
         h.get_by_label("Close");
     }
     h.get_by_label("I'm new to this").click();
@@ -131,8 +131,8 @@ fn first_run_ai_step_can_add_a_server_by_its_address() {
     assert!(h.query_by_label("We didn't find an AI on this computer yet").is_none());
 }
 
-fn found(name: &str, kind: BackendKind, needs_key: bool) -> craft_anything_ai::Detected {
-    craft_anything_ai::Detected {
+fn found(name: &str, kind: BackendKind, needs_key: bool) -> breakitdown_ai::Detected {
+    breakitdown_ai::Detected {
         suggestion: BackendConfig { name: name.into(), kind, model: "fixture".into(), base_url: None, ssh_host: None, enabled: true },
         reason: "Controlled discovery result".into(),
         needs_key,
@@ -195,7 +195,7 @@ fn settings_ai_opens_on_found_coding_agents_with_the_no_key_line() {
         a.detecting = false;
         a.detected = Some(vec![found("Fixture key provider", BackendKind::Openai, true), found("Fixture agent", BackendKind::AgentCli, false)]);
         a.state.settings_open = true;
-        a.state.settings_tab = craft_anything_ui_egui::state::SettingsTab::Ai;
+        a.state.settings_tab = breakitdown_ui_egui::state::SettingsTab::Ai;
         a
     });
     h.run_steps(4);
@@ -252,8 +252,8 @@ fn simple_title_bar_keeps_only_the_essentials() {
 /// its key isn't offered), and picking one sets the same role as Settings → AI.
 #[test]
 fn make_offers_the_ai_that_takes_a_games_files_out_in_deep_mode() {
-    use craft_anything_ai::{BackendConfig, BackendKind, Role};
-    use craft_anything_engine::workspace::TargetRef;
+    use breakitdown_ai::{BackendConfig, BackendKind, Role};
+    use breakitdown_engine::workspace::TargetRef;
     let d = tempfile::tempdir().unwrap();
     let game = d.path().join("game");
     std::fs::create_dir_all(&game).unwrap();
@@ -327,9 +327,9 @@ fn make_offers_the_ai_that_takes_a_games_files_out_in_deep_mode() {
 
 #[test]
 fn a_game_is_built_with_its_engine_and_a_missing_engine_is_got_first() {
-    use craft_anything_engine::workspace::TargetRef;
-    use craft_anything_engines::game::{Builder, Found, Installed, Inventory, Made};
-    use craft_anything_ui_egui::state::Modal;
+    use breakitdown_engine::workspace::TargetRef;
+    use breakitdown_engines::game::{Builder, Found, Installed, Inventory, Made};
+    use breakitdown_ui_egui::state::Modal;
     let d = tempfile::tempdir().unwrap();
     let game = d.path().join("game");
     std::fs::create_dir_all(&game).unwrap();
@@ -363,14 +363,14 @@ fn a_game_is_built_with_its_engine_and_a_missing_engine_is_got_first() {
 
 /// Whether the fal.ai key is set up, as the app keeps it.
 fn fal_key(stored: bool) -> std::collections::BTreeMap<String, bool> {
-    [(craft_anything_engines::assets::fal::ID.to_string(), stored)].into()
+    [(breakitdown_engines::assets::fal::ID.to_string(), stored)].into()
 }
 
 #[test]
 fn turning_on_generated_assets_without_a_fal_key_asks_for_one() {
-    use craft_anything_engine::workspace::TargetRef;
-    use craft_anything_engines::game::{Builder, Installed, Inventory};
-    use craft_anything_ui_egui::state::Modal;
+    use breakitdown_engine::workspace::TargetRef;
+    use breakitdown_engines::game::{Builder, Installed, Inventory};
+    use breakitdown_ui_egui::state::Modal;
     let d = tempfile::tempdir().unwrap();
     let game = d.path().join("game");
     std::fs::create_dir_all(&game).unwrap();
@@ -417,14 +417,14 @@ fn turning_on_generated_assets_without_a_fal_key_asks_for_one() {
     h.run_steps(2);
     {
         let a = &mut h.state_mut().settings.assets;
-        a.image_model = Some(craft_anything_engines::assets::comfyui::ID.into());
+        a.image_model = Some(breakitdown_engines::assets::comfyui::ID.into());
         a.comfyui.address = "http://127.0.0.1:9".into();
     }
     h.state_mut().asset_keys = Some(fal_key(false));
     h.get_by_label("Generate custom pictures and models").click();
     h.run_steps(3);
     assert!(h.state().state.modal.is_none(), "a fal.ai key wouldn't fill in ComfyUI");
-    assert!(h.state().state.settings_open && h.state().state.settings_tab == craft_anything_ui_egui::state::SettingsTab::Builds);
+    assert!(h.state().state.settings_open && h.state().state.settings_tab == breakitdown_ui_egui::state::SettingsTab::Builds);
     h.get_by_label("Needs a ComfyUI address and checkpoint in Settings → Builds. Until then the game is built without them.");
     h.state_mut().state.settings_open = false;
     // No key, but a ComfyUI server makes the pictures: nothing is asked, and the note says so.
@@ -449,8 +449,8 @@ fn ghidra_is_looked_up_once_and_again_only_when_asked() {
         // An empty engine store, and nowhere else looked in: a lookup finds no Ghidra here.
         a.settings.engines.store_dir = Some(store);
         a.settings.engines.only_configured = true;
-        use craft_anything_engines::ghidra::get::{GhidraInstall, GhidraJava, GhidraSource, GhidraState};
-        a.ghidra.status = Some(craft_anything_engines::ghidra::get::GhidraStatus {
+        use breakitdown_engines::ghidra::get::{GhidraInstall, GhidraJava, GhidraSource, GhidraState};
+        a.ghidra.status = Some(breakitdown_engines::ghidra::get::GhidraStatus {
             state: GhidraState::Ready,
             install: Some(GhidraInstall { launcher: found, source: GhidraSource::UserFolder, version_hint: None }),
             java: GhidraJava::Missing,
@@ -516,7 +516,7 @@ fn confirming_an_upgrade_stops_selecting_the_kept_older_install() {
 /// never met the intent, so it can't stand in for the button.)
 #[test]
 fn closing_the_dialog_during_an_upgrade_still_switches_to_the_new_release() {
-    use craft_anything_ui_egui::state::Modal;
+    use breakitdown_ui_egui::state::Modal;
     let d = tempfile::tempdir().unwrap();
     let store = d.path().join("engines");
     let kept = d.path().join("ghidra").join("ghidra_12.1.4_PUBLIC");
@@ -536,7 +536,7 @@ fn closing_the_dialog_during_an_upgrade_still_switches_to_the_new_release() {
     let (tx, rx) = std::sync::mpsc::channel::<()>();
     let job = h.state_mut().jobs.spawn("Getting Ghidra", true, move |j| {
         while matches!(rx.recv_timeout(Duration::from_millis(20)), Err(std::sync::mpsc::RecvTimeoutError::Timeout)) && !j.cancel.is_cancelled() {}
-        Ok(craft_anything_ui_egui::Done::Nothing)
+        Ok(breakitdown_ui_egui::Done::Nothing)
     });
     h.state_mut().ghidra.job = Some(job);
     h.run_steps(2);
@@ -560,7 +560,7 @@ fn closing_the_dialog_during_an_upgrade_still_switches_to_the_new_release() {
 /// of saying Ghidra is ready.
 #[test]
 fn leaving_the_upgrade_dialog_before_downloading_drops_the_intent() {
-    use craft_anything_ui_egui::state::Modal;
+    use breakitdown_ui_egui::state::Modal;
     let d = tempfile::tempdir().unwrap();
     let store = d.path().join("engines");
     let kept = d.path().join("ghidra").join("ghidra_12.1.4_PUBLIC");
@@ -594,7 +594,7 @@ fn leaving_the_upgrade_dialog_before_downloading_drops_the_intent() {
 /// stopped working. With that dialog still open the intent stays, so a retry reads right.
 #[test]
 fn a_failed_setup_drops_the_upgrade_intent_of_a_closed_dialog() {
-    use craft_anything_ui_egui::state::Modal;
+    use breakitdown_ui_egui::state::Modal;
     for closed in [true, false] {
         let d = tempfile::tempdir().unwrap();
         let store = d.path().join("engines");
@@ -629,7 +629,7 @@ fn a_failed_setup_drops_the_upgrade_intent_of_a_closed_dialog() {
         assert!(wait(&mut h, |a| a.ghidra.job.is_none()), "the failed setup is handled (dialog closed: {closed})");
         if !closed {
             assert!(h.state().ghidra.upgrade, "the open dialog keeps its upgrade intent after a failed setup");
-            if craft_anything_engines::ghidra::get::can_install() {
+            if breakitdown_engines::ghidra::get::can_install() {
                 h.get_by_label_contains("An older Ghidra is installed");
             } else {
                 h.get_by_label_contains("from its release page, then choose its folder");
@@ -685,9 +685,9 @@ fn a_java_recovery_stops_selecting_the_outside_install_it_cant_run() {
 
 #[test]
 fn deep_mode_without_ghidra_asks_to_get_it_before_using_it() {
-    use craft_anything_engine::workspace::TargetRef;
-    use craft_anything_engines::game::{Builder, Installed, Inventory};
-    use craft_anything_ui_egui::state::Modal;
+    use breakitdown_engine::workspace::TargetRef;
+    use breakitdown_engines::game::{Builder, Installed, Inventory};
+    use breakitdown_ui_egui::state::Modal;
     let d = tempfile::tempdir().unwrap();
     let (store, game) = (d.path().join("engines"), d.path().join("game"));
     std::fs::create_dir_all(&game).unwrap();
@@ -718,7 +718,7 @@ fn deep_mode_without_ghidra_asks_to_get_it_before_using_it() {
     h.run_steps(3);
     assert_eq!(h.state().state.modal, Some(Modal::Ghidra));
     h.get_by_label("Get Ghidra for Deep mode");
-    if craft_anything_engines::ghidra::get::can_install() {
+    if breakitdown_engines::ghidra::get::can_install() {
         h.get_by_label("Download and use Ghidra");
     }
     h.get_by_label("I have Ghidra");
@@ -749,7 +749,7 @@ fn a_long_game_folder_stays_inside_the_window() {
     });
     h.run_steps(4);
     let width = h.ctx.content_rect().width();
-    let shown = craft_anything_ui_egui::short_path(std::path::Path::new(&folder));
+    let shown = breakitdown_ui_egui::short_path(std::path::Path::new(&folder));
     let r = h.get_by_label(&shown).rect();
     assert!(r.right() <= width, "the folder ({r:?}) stays inside the {width}px window");
     assert!(r.height() < 30.0, "it's cut to one line, not wrapped ({r:?})");
@@ -757,7 +757,7 @@ fn a_long_game_folder_stays_inside_the_window() {
 
 #[test]
 fn a_long_prompt_wraps_inside_the_window_in_the_project_and_the_chat() {
-    use craft_anything_ui_egui::state::{ChatItem, FeedItem, UserItem};
+    use breakitdown_ui_egui::state::{ChatItem, FeedItem, UserItem};
     // Long sentences and one very long unbroken address.
     let long = format!("{}https://example.com/{}", "Make it exactly like the original, with the same menus, weapons and maps. ".repeat(8), "a".repeat(300));
     for in_chat in [false, true] {
@@ -787,7 +787,7 @@ fn a_long_prompt_wraps_inside_the_window_in_the_project_and_the_chat() {
 
 #[test]
 fn a_game_project_shows_its_asset_spending_and_can_raise_the_budget() {
-    use craft_anything_engine::workspace::{AssetRecord, TargetRef, Workspace};
+    use breakitdown_engine::workspace::{AssetRecord, TargetRef, Workspace};
     let d = tempfile::tempdir().unwrap();
     let mut ws = Workspace::create(d.path(), "Snake", "A snake game", TargetRef::None).unwrap();
     ws.manifest.stack = "Unity".into();
@@ -818,26 +818,26 @@ fn a_game_project_shows_its_asset_spending_and_can_raise_the_budget() {
 
 #[test]
 fn an_engine_download_shows_in_the_title_bar_on_every_screen() {
-    use craft_anything_engines::game::Builder;
+    use breakitdown_engines::game::Builder;
     let mut h = harness(|| demo::app(demo::engine(Mode::Beginner, true)));
     h.run_steps(2);
     let id = h.state_mut().jobs.spawn("Getting Godot", true, |j| {
-        j.report(craft_anything_engine::Progress { fraction: Some(0.42), message: "63 of 150 MB".into() });
+        j.report(breakitdown_engine::Progress { fraction: Some(0.42), message: "63 of 150 MB".into() });
         std::thread::sleep(Duration::from_secs(5));
-        Ok(craft_anything_ui_egui::Done::Nothing)
+        Ok(breakitdown_ui_egui::Done::Nothing)
     });
     h.state_mut().engine_flow.job = Some((Builder::Godot, id));
     assert!(wait(&mut h, |a| a.jobs.running().any(|j| j.progress().is_some())));
     h.run_steps(2);
     h.get_by_label("Getting Godot · 42%").click();
     h.run_steps(3);
-    assert_eq!(h.state().state.modal, Some(craft_anything_ui_egui::state::Modal::Engine(Builder::Godot)), "the bar opens the steps");
+    assert_eq!(h.state().state.modal, Some(breakitdown_ui_egui::state::Modal::Engine(Builder::Godot)), "the bar opens the steps");
 }
 
 #[test]
 fn a_projects_conversation_and_place_come_back_after_a_restart() {
-    use craft_anything_engine::workspace::{TargetRef, Workspace};
-    use craft_anything_ui_egui::state::{FeedItem, UserItem};
+    use breakitdown_engine::workspace::{TargetRef, Workspace};
+    use breakitdown_ui_egui::state::{FeedItem, UserItem};
     struct Mem(std::collections::HashMap<String, String>);
     impl eframe::Storage for Mem {
         fn get_string(&self, key: &str) -> Option<String> {
@@ -866,10 +866,10 @@ fn a_projects_conversation_and_place_come_back_after_a_restart() {
     first.state_mut().state.feed.push(FeedItem::Agent { text: "Done: the snake moves faster now.".into(), streaming: true });
     // A run keeps the feed in the project folder (here, as one would have).
     let root = first.state().workspace.as_ref().unwrap().root.clone();
-    let mut saved = craft_anything_ai::rebuild::feed::load_for_write(&ws);
+    let mut saved = breakitdown_ai::rebuild::feed::load_for_write(&ws);
     saved.clear();
     saved.extend(first.state().state.feed.clone());
-    craft_anything_ai::rebuild::feed::save(&root, &mut saved).unwrap();
+    breakitdown_ai::rebuild::feed::save(&root, &mut saved).unwrap();
     let mut storage = Mem(Default::default());
     eframe::App::save(first.state_mut(), &mut storage);
 
@@ -892,7 +892,7 @@ fn a_projects_conversation_and_place_come_back_after_a_restart() {
 
 #[test]
 fn the_builders_checklist_is_pinned_above_the_prompt_box() {
-    use craft_anything_ui_egui::state::{FeedItem, PlanStatus, PlanStep};
+    use breakitdown_ui_egui::state::{FeedItem, PlanStatus, PlanStep};
     let step = |text: &str, status| PlanStep { text: text.into(), doing: text.into(), status };
     let mut h = harness(move || {
         let mut a = demo::app(demo::engine(Mode::Beginner, true));
@@ -914,7 +914,7 @@ fn the_builders_checklist_is_pinned_above_the_prompt_box() {
 /// tall it is, with the keyboard too; a double-click goes back to the usual height.
 #[test]
 fn a_long_plan_scrolls_and_its_divider_sets_its_height() {
-    use craft_anything_ui_egui::state::{FeedItem, PlanStatus, PlanStep};
+    use breakitdown_ui_egui::state::{FeedItem, PlanStatus, PlanStep};
     const DIVIDER: &str = "Drag to give the plan more or less room; double-click to reset";
     let mut h = harness(move || {
         let mut a = demo::app(demo::engine(Mode::Beginner, true));
@@ -970,8 +970,8 @@ fn the_sidebar_lists_projects_and_moves_between_them() {
 
 #[test]
 fn the_prompt_box_sends_on_enter_with_its_pictures() {
-    use craft_anything_engine::workspace::{TargetRef, Workspace};
-    use craft_anything_ui_egui::state::FeedItem;
+    use breakitdown_engine::workspace::{TargetRef, Workspace};
+    use breakitdown_ui_egui::state::FeedItem;
     let d = tempfile::tempdir().unwrap();
     let pic = d.path().join("shot.png");
     std::fs::write(&pic, "x").unwrap();
@@ -1016,7 +1016,7 @@ fn the_prompt_box_sends_on_enter_with_its_pictures() {
 
 #[test]
 fn an_oversized_picture_is_refused_when_attached() {
-    use craft_anything_engine::workspace::{TargetRef, Workspace};
+    use breakitdown_engine::workspace::{TargetRef, Workspace};
     let d = tempfile::tempdir().unwrap();
     let small = d.path().join("ok.png");
     std::fs::write(&small, b"png").unwrap();
@@ -1051,8 +1051,8 @@ fn an_oversized_picture_is_refused_in_the_make_draft() {
 
 #[test]
 fn tab_completes_a_slash_command_and_keeps_focus() {
-    use craft_anything_ai::rebuild::StandIns;
-    use craft_anything_engine::workspace::{TargetRef, Workspace};
+    use breakitdown_ai::rebuild::StandIns;
+    use breakitdown_engine::workspace::{TargetRef, Workspace};
     let d = tempfile::tempdir().unwrap();
     let a = Workspace::create(d.path(), "Alpha", "A notes app", TargetRef::None).unwrap();
     let (dir, runs) = (d.path().to_path_buf(), StandIns::new());
@@ -1074,7 +1074,7 @@ fn tab_completes_a_slash_command_and_keeps_focus() {
 /// lets go of a field's focus on Esc before the app asks whether one is focused.
 #[test]
 fn esc_in_the_prompt_box_stays_on_the_project_with_the_draft() {
-    use craft_anything_engine::workspace::{TargetRef, Workspace};
+    use breakitdown_engine::workspace::{TargetRef, Workspace};
     let d = tempfile::tempdir().unwrap();
     let ws = Workspace::create(&d.path().join("projects"), "Game", "Recreate this game", TargetRef::None).unwrap();
     let mut h = harness(move || {
@@ -1103,8 +1103,8 @@ fn esc_in_the_prompt_box_stays_on_the_project_with_the_draft() {
 /// Esc in a dialog's text field closes the dialog, and only the dialog.
 #[test]
 fn esc_in_a_dialogs_field_closes_the_dialog_and_stays_on_the_screen() {
-    use craft_anything_engine::workspace::{TargetRef, Workspace};
-    use craft_anything_ui_egui::state::Modal;
+    use breakitdown_engine::workspace::{TargetRef, Workspace};
+    use breakitdown_ui_egui::state::Modal;
     let d = tempfile::tempdir().unwrap();
     let ws = Workspace::create(&d.path().join("projects"), "Game", "Recreate this game", TargetRef::None).unwrap();
     let mut h = harness(move || {
@@ -1126,7 +1126,7 @@ fn esc_in_a_dialogs_field_closes_the_dialog_and_stays_on_the_screen() {
 
 #[test]
 fn pictures_of_the_original_go_with_the_draft_then_into_the_project() {
-    use craft_anything_engine::workspace::{TargetRef, Workspace};
+    use breakitdown_engine::workspace::{TargetRef, Workspace};
     let d = tempfile::tempdir().unwrap();
     let pic = d.path().join("original.webp");
     std::fs::write(&pic, "x").unwrap();
@@ -1162,7 +1162,7 @@ fn pictures_of_the_original_go_with_the_draft_then_into_the_project() {
 
 #[test]
 fn a_finished_game_offers_to_play_it() {
-    use craft_anything_engine::workspace::{Status, TargetRef, Workspace};
+    use breakitdown_engine::workspace::{Status, TargetRef, Workspace};
     let d = tempfile::tempdir().unwrap();
     let mut ws = Workspace::create(d.path(), "Snake", "A snake game", TargetRef::None).unwrap();
     // What `cargo build` leaves behind (never started here: the test doesn't click).
@@ -1193,7 +1193,7 @@ fn a_finished_game_offers_to_play_it() {
 
 #[test]
 fn a_finished_build_can_be_pinned_and_opened_from_the_sidebar() {
-    use craft_anything_engine::workspace::{Status, TargetRef, Workspace};
+    use breakitdown_engine::workspace::{Status, TargetRef, Workspace};
     let d = tempfile::tempdir().unwrap();
     let mut ws = Workspace::create(d.path(), "Snake", "A snake game", TargetRef::None).unwrap();
     // What `cargo build` leaves behind (never started here: the pin is never clicked).
@@ -1261,7 +1261,7 @@ fn a_finished_build_can_be_pinned_and_opened_from_the_sidebar() {
 
 #[test]
 fn the_builders_questions_can_come_to_the_person_for_one_project() {
-    use craft_anything_engine::workspace::{Questions, TargetRef, Workspace};
+    use breakitdown_engine::workspace::{Questions, TargetRef, Workspace};
     let d = tempfile::tempdir().unwrap();
     let ws = Workspace::create(d.path(), "Snake", "A snake game", TargetRef::None).unwrap();
     let root = ws.root.clone();
@@ -1274,7 +1274,7 @@ fn the_builders_questions_can_come_to_the_person_for_one_project() {
     h.run_steps(2);
     // Auto mode is on by default, so the builder decides, and the switch under the box says so.
     assert!(h.state().settings.auto_mode);
-    let shown = |a: &craft_anything_ui_egui::CraftApp| a.settings.questions_in(a.workspace.as_ref().map(|w| &w.manifest));
+    let shown = |a: &breakitdown_ui_egui::CraftApp| a.settings.questions_in(a.workspace.as_ref().map(|w| &w.manifest));
     assert_eq!(shown(h.state()), Questions::Decide);
     h.get_by_label("Decide yourself");
     h.get_by_label("Ask me").click();
@@ -1289,7 +1289,7 @@ fn the_builders_questions_can_come_to_the_person_for_one_project() {
 /// a high zoom; the row holds still frame after frame, and the link still opens its menu.
 #[test]
 fn the_approvals_link_is_clear_of_send() {
-    use craft_anything_engine::workspace::{TargetRef, Workspace};
+    use breakitdown_engine::workspace::{TargetRef, Workspace};
     // The smallest window the app allows, a normal one, and that at the highest zoom (640 points
     // wide, so the switches take two rows). The smallest at 200% has its own test below.
     for (size, zoom) in [((760.0, 520.0), 1.0), ((1280.0, 820.0), 1.0), ((1280.0, 820.0), 2.0)] {
@@ -1337,7 +1337,7 @@ fn the_approvals_link_is_clear_of_send() {
 /// box used to be drawn below it, out of reach, and a longer prompt pushed it further down.
 #[test]
 fn the_project_row_under_the_prompt_box_stays_reachable_at_200_percent() {
-    use craft_anything_engine::workspace::{TargetRef, Workspace};
+    use breakitdown_engine::workspace::{TargetRef, Workspace};
     for lines in [1, 8] {
         let d = tempfile::tempdir().unwrap();
         let ws = Workspace::create(d.path(), "Notes", "A notes app", TargetRef::None).unwrap();
@@ -1373,7 +1373,7 @@ fn the_project_row_under_the_prompt_box_stays_reachable_at_200_percent() {
 
 #[test]
 fn approvals_are_chosen_from_the_prompt_box_and_its_menu() {
-    use craft_anything_engine::workspace::{ActionKind, Approval, TargetRef, Workspace};
+    use breakitdown_engine::workspace::{ActionKind, Approval, TargetRef, Workspace};
     let d = tempfile::tempdir().unwrap();
     let ws = Workspace::create(d.path(), "Notes", "A notes app", TargetRef::None).unwrap();
     let root = ws.root.clone();
@@ -1411,7 +1411,7 @@ fn approvals_are_chosen_from_the_prompt_box_and_its_menu() {
     h.get_by_label("Reading the web");
     h.get_by_label("Pushing and publishing");
     let refuse = h.get_all_by_label("Refuse").count();
-    assert_eq!(refuse, craft_anything_engine::workspace::ACTION_KINDS.len(), "a switch for every kind");
+    assert_eq!(refuse, breakitdown_engine::workspace::ACTION_KINDS.len(), "a switch for every kind");
     h.get_all_by_label("Refuse").next().unwrap().click();
     assert!(wait(&mut h, |_| saved(ActionKind::Web) == Some(Approval::Refuse)), "the first row is the web");
     assert_eq!(saved(ActionKind::Publish), Some(Approval::Ask), "the other kinds keep theirs");
@@ -1419,10 +1419,10 @@ fn approvals_are_chosen_from_the_prompt_box_and_its_menu() {
 
 #[test]
 fn an_approval_that_cant_be_saved_isnt_shown_as_chosen() {
-    use craft_anything_engine::workspace::{TargetRef, Workspace};
+    use breakitdown_engine::workspace::{TargetRef, Workspace};
     let d = tempfile::tempdir().unwrap();
     let ws = Workspace::create(d.path(), "Notes", "A notes app", TargetRef::None).unwrap();
-    let file = ws.root.join("craft.json");
+    let file = ws.root.join(breakitdown_engine::workspace::MANIFEST);
     let mut h = harness(move || {
         let mut a = demo::app(demo::engine(Mode::Beginner, true));
         a.workspace = Some(ws);
@@ -1431,7 +1431,7 @@ fn an_approval_that_cant_be_saved_isnt_shown_as_chosen() {
     });
     h.run_steps(2);
     // A newer Craft Anything saved it meanwhile: this one only reads it, so the choice is refused.
-    let current = craft_anything_engine::workspace::MANIFEST_VERSION;
+    let current = breakitdown_engine::workspace::MANIFEST_VERSION;
     let newer = std::fs::read_to_string(&file).unwrap().replacen(&format!("\"version\": {current}"), &format!("\"version\": {}", current + 1), 1);
     assert!(newer.contains(&format!("\"version\": {}", current + 1)));
     std::fs::write(&file, newer).unwrap();
@@ -1444,7 +1444,7 @@ fn an_approval_that_cant_be_saved_isnt_shown_as_chosen() {
 
 #[test]
 fn a_question_about_the_build_is_answered_without_building() {
-    use craft_anything_engine::workspace::{TargetRef, Workspace};
+    use breakitdown_engine::workspace::{TargetRef, Workspace};
     let d = tempfile::tempdir().unwrap();
     let ws = Workspace::create(d.path(), "Snake", "A snake game", TargetRef::None).unwrap();
     let root = ws.root.clone();
@@ -1498,7 +1498,7 @@ fn a_question_about_the_build_is_answered_without_building() {
 /// is sent, and the question stays in the box.
 #[test]
 fn a_question_the_builder_cannot_answer_is_refused_before_it_is_sent() {
-    use craft_anything_engine::workspace::{TargetRef, Workspace};
+    use breakitdown_engine::workspace::{TargetRef, Workspace};
     let d = tempfile::tempdir().unwrap();
     let mut ws = Workspace::create(d.path(), "Snake", "A snake game", TargetRef::None).unwrap();
     ws.manifest.builder = Some("Codex".into());
@@ -1523,8 +1523,8 @@ fn a_question_the_builder_cannot_answer_is_refused_before_it_is_sent() {
 
 #[test]
 fn a_long_answer_scrolls_with_the_conversation_and_comes_back_after_a_restart() {
-    use craft_anything_engine::questions::{self, AskedQuestion};
-    use craft_anything_engine::workspace::{TargetRef, Workspace};
+    use breakitdown_engine::questions::{self, AskedQuestion};
+    use breakitdown_engine::workspace::{TargetRef, Workspace};
     let d = tempfile::tempdir().unwrap();
     let ws = Workspace::create(d.path(), "Snake", "A snake game", TargetRef::None).unwrap();
     let long = (0..120).map(|n| format!("Line {n} of a long answer.")).collect::<Vec<_>>().join("\n\n");
@@ -1652,8 +1652,8 @@ fn a_website_is_signed_in_to_from_make() {
 /// (`web_site_sign_out`); an address found only in the request offers the same.
 #[test]
 fn make_says_a_sign_in_is_saved_and_forgets_it() {
-    use craft_anything_engine::Session;
-    use craft_anything_engine::tools::site_sign_in;
+    use breakitdown_engine::Session;
+    use breakitdown_engine::tools::site_sign_in;
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path().to_path_buf();
     let mut h = harness(move || {
@@ -1767,7 +1767,7 @@ fn simple_and_advanced_use_the_same_text_sizes() {
     };
     let simple = sizes(&h);
     let body = simple.0.get(&egui::TextStyle::Body).map(|f| f.size);
-    assert_eq!(body, Some(craft_anything_ui_egui::theme::BODY), "body text is the scale's BODY");
+    assert_eq!(body, Some(breakitdown_ui_egui::theme::BODY), "body text is the scale's BODY");
     assert_eq!(simple.0.len(), 5, "the five text styles are all set: {:?}", simple.0.keys());
     h.state_mut().set_mode(Mode::Experienced);
     h.run_steps(3);
@@ -2018,7 +2018,7 @@ fn opening_a_file_lands_on_ask_with_a_first_look() {
     let path = dir.path().join("tiny-program");
     std::fs::write(&path, demo::sample_program()).unwrap();
     let mut h = harness(|| {
-        let engine = std::sync::Arc::new(craft_anything_engine::Engine::new(craft_anything_engine::Session::new(craft_anything_engine::Settings {
+        let engine = std::sync::Arc::new(breakitdown_engine::Engine::new(breakitdown_engine::Session::new(breakitdown_engine::Settings {
             first_run_done: true,
             deep_mode: true,
             language: "en".into(),
@@ -2055,7 +2055,7 @@ fn a_picked_game_shows_what_its_made_of_and_can_be_asked_about() {
         a
     });
     h.run_steps(2);
-    craft_anything_ui_egui::game_files::folder_picked(h.state_mut(), game.clone());
+    breakitdown_ui_egui::game_files::folder_picked(h.state_mut(), game.clone());
     assert!(wait(&mut h, |a| a.state.game.profile.is_some()), "the game is looked at");
     h.run_steps(2);
     h.get_by_label("Unity 2022.3.62f2");
@@ -2080,7 +2080,7 @@ fn opening_a_missing_file_is_a_calm_error() {
 
 #[test]
 fn clean_room_asks_for_deep_mode_instead_of_opening_a_file() {
-    use craft_anything_ui_egui::state::Modal;
+    use breakitdown_ui_egui::state::Modal;
     let mut h = harness(|| demo::app(demo::engine(Mode::Beginner, true)));
     h.run_steps(2);
     h.state_mut().open_path(std::path::PathBuf::from("/samples/tool.exe"));
@@ -2128,8 +2128,8 @@ fn workbench_lists_fall_back_gracefully() {
         h.run_steps(2);
     }
     // Every centre tab draws (built-in hex view included) and names a real tool.
-    for tab in craft_anything_ui_egui::state::CenterTab::ALL {
-        assert!(tab == craft_anything_ui_egui::state::CenterTab::Result || h.state().first_tool(tab.tools()).is_some(), "{tab:?}");
+    for tab in breakitdown_ui_egui::state::CenterTab::ALL {
+        assert!(tab == breakitdown_ui_egui::state::CenterTab::Result || h.state().first_tool(tab.tools()).is_some(), "{tab:?}");
         h.state_mut().state.center = tab;
         h.run_steps(2);
     }
@@ -2151,7 +2151,7 @@ fn the_raw_tab_shows_only_when_turned_on_and_hides_secrets() {
         a.raw.record_sent("Claude", "What does main do?");
         a.raw.record(
             "Claude",
-            &[craft_anything_ai::AgentEvent::ToolStarted {
+            &[breakitdown_ai::AgentEvent::ToolStarted {
                 call_id: "c1".into(),
                 tool: "native_function_pseudocode".into(),
                 input: serde_json::json!({"function": "main", "api_key": "plain-value-123"}),
@@ -2172,7 +2172,7 @@ fn the_raw_tab_shows_only_when_turned_on_and_hides_secrets() {
     h.state_mut().state.show_raw = false;
     h.run_steps(2);
     assert!(h.query_by_label("Raw").is_none());
-    assert_eq!(h.state().state.bottom, craft_anything_ui_egui::state::BottomTab::Agent);
+    assert_eq!(h.state().state.bottom, breakitdown_ui_egui::state::BottomTab::Agent);
 }
 
 #[test]
@@ -2385,12 +2385,12 @@ fn custom_form_listing(name: &str, url: &str) -> Harness<'static, CraftApp> {
     let mut h = harness(|| {
         let mut a = demo::app(demo::engine(Mode::Experienced, true));
         a.state.settings_open = true;
-        a.state.settings_tab = craft_anything_ui_egui::state::SettingsTab::Ai;
+        a.state.settings_tab = breakitdown_ui_egui::state::SettingsTab::Ai;
         a
     });
     h.run_steps(2);
-    h.state_mut().state.detect_tab = Some(craft_anything_ui_egui::detect_tabs::DetectTab::Custom);
-    h.state_mut().server_form = craft_anything_ui_egui::ServerForm { name: name.into(), address: url.into(), ..Default::default() };
+    h.state_mut().state.detect_tab = Some(breakitdown_ui_egui::detect_tabs::DetectTab::Custom);
+    h.state_mut().server_form = breakitdown_ui_egui::ServerForm { name: name.into(), address: url.into(), ..Default::default() };
     assert!(wait(&mut h, |a| !a.server_form.choice.models.is_empty()), "the server's models are listed");
     h.get_by_label("Add").scroll_to_me();
     h.run_steps(3);
@@ -2405,7 +2405,7 @@ fn an_ais_model_is_changed_in_settings() {
         let mut a = demo::app(demo::engine(Mode::Experienced, true));
         a.hub.add_server("Box", &url, Some("nomic-embed-text"), None).unwrap();
         a.state.settings_open = true;
-        a.state.settings_tab = craft_anything_ui_egui::state::SettingsTab::Ai;
+        a.state.settings_tab = breakitdown_ui_egui::state::SettingsTab::Ai;
         a
     });
     h.state_mut().refresh_backends();
@@ -2443,7 +2443,7 @@ fn an_api_backends_request_rate_is_set_in_settings() {
             )
             .unwrap();
         app.state.settings_open = true;
-        app.state.settings_tab = craft_anything_ui_egui::state::SettingsTab::Ai;
+        app.state.settings_tab = breakitdown_ui_egui::state::SettingsTab::Ai;
         app
     });
     h.state_mut().refresh_backends();
@@ -2475,7 +2475,7 @@ fn an_api_backends_tool_list_is_chosen_in_settings() {
             )
             .unwrap();
         app.state.settings_open = true;
-        app.state.settings_tab = craft_anything_ui_egui::state::SettingsTab::Ai;
+        app.state.settings_tab = breakitdown_ui_egui::state::SettingsTab::Ai;
         app
     });
     h.state_mut().refresh_backends();
@@ -2484,14 +2484,14 @@ fn an_api_backends_tool_list_is_chosen_in_settings() {
     h.get_by_label("Builder's tools").click();
     h.run_steps(2);
     h.get_by_label("full").click();
-    assert!(wait(&mut h, |app| app.backend_options.get("Local model").and_then(|options| options.tools) == Some(craft_anything_ai::ToolList::Full)));
+    assert!(wait(&mut h, |app| app.backend_options.get("Local model").and_then(|options| options.tools) == Some(breakitdown_ai::ToolList::Full)));
     // The row waits for each save (#1946 review), and takes the next choice once it's done.
     assert!(wait(&mut h, |app| app.jobs.running().next().is_none()));
     h.run_steps(2);
     h.get_by_label("Builder's tools").click();
     h.run_steps(2);
     h.get_by_label("lean").click();
-    assert!(wait(&mut h, |app| app.backend_options.get("Local model").and_then(|options| options.tools) == Some(craft_anything_ai::ToolList::Lean)));
+    assert!(wait(&mut h, |app| app.backend_options.get("Local model").and_then(|options| options.tools) == Some(breakitdown_ai::ToolList::Lean)));
 }
 
 /// #54, #98: an AI server on another computer is added by its address in Settings → AI, with a
@@ -2502,14 +2502,14 @@ fn an_ai_server_is_added_by_its_address() {
     let mut h = harness(|| {
         let mut a = demo::app(demo::engine(Mode::Experienced, true));
         a.state.settings_open = true;
-        a.state.settings_tab = craft_anything_ui_egui::state::SettingsTab::Ai;
+        a.state.settings_tab = breakitdown_ui_egui::state::SettingsTab::Ai;
         a
     });
     h.run_steps(2);
-    h.state_mut().state.detect_tab = Some(craft_anything_ui_egui::detect_tabs::DetectTab::Custom);
+    h.state_mut().state.detect_tab = Some(breakitdown_ui_egui::detect_tabs::DetectTab::Custom);
     h.run_steps(2);
     h.get_by_label("Custom LLM endpoint");
-    h.state_mut().server_form = craft_anything_ui_egui::ServerForm { name: "Studio box".into(), address: url.clone(), ..Default::default() };
+    h.state_mut().server_form = breakitdown_ui_egui::ServerForm { name: "Studio box".into(), address: url.clone(), ..Default::default() };
     h.run_steps(1);
     h.get_by_label("Add").scroll_to_me();
     h.run_steps(3);
@@ -2561,7 +2561,7 @@ fn an_own_server_is_added_with_its_loaded_model_unless_one_is_picked() {
         "the loaded model, not the list's first"
     );
     // Picked by the person: that model, loaded or not.
-    h.state_mut().server_form = craft_anything_ui_egui::ServerForm { name: "Picked box".into(), address: url.clone(), ..Default::default() };
+    h.state_mut().server_form = breakitdown_ui_egui::ServerForm { name: "Picked box".into(), address: url.clone(), ..Default::default() };
     assert!(wait(&mut h, |a| !a.server_form.choice.models.is_empty()));
     h.get_by_label("Model").scroll_to_me();
     h.run_steps(3);
@@ -2609,7 +2609,7 @@ fn a_model_picked_from_a_servers_list_is_chosen_there_and_goes_with_its_address(
 /// and goes back to being found by its usual name.
 #[test]
 fn an_agent_apps_program_is_set_in_settings() {
-    use craft_anything_ai::{BackendConfig, BackendKind};
+    use breakitdown_ai::{BackendConfig, BackendKind};
     let mut h = harness(|| {
         let a = demo::app(demo::engine(Mode::Experienced, true));
         let cfg =
@@ -2620,7 +2620,7 @@ fn an_agent_apps_program_is_set_in_settings() {
     h.state_mut().refresh_backends();
     assert!(wait(&mut h, |a| a.backends.iter().any(|b| b.name == "OpenCode")));
     h.state_mut().state.settings_open = true;
-    h.state_mut().state.settings_tab = craft_anything_ui_egui::state::SettingsTab::Ai;
+    h.state_mut().state.settings_tab = breakitdown_ui_egui::state::SettingsTab::Ai;
     h.run_steps(2);
     h.get_by_label("Program: found automatically");
     h.state_mut().set_agent_program("OpenCode", Some("/opt/oc/opencode".into()));
@@ -2636,7 +2636,7 @@ fn an_agent_apps_program_is_set_in_settings() {
 /// in its place. A program found by its usual name has no file to save, so nothing is offered.
 #[test]
 fn a_saved_program_that_is_gone_is_said_in_settings() {
-    use craft_anything_ai::{BackendEntry, BackendOptions};
+    use breakitdown_ai::{BackendEntry, BackendOptions};
     let dir = tempfile::tempdir().unwrap();
     let gone = dir.path().join("old-build").join("agent").display().to_string();
     let mut h = harness(move || {
@@ -2649,7 +2649,7 @@ fn a_saved_program_that_is_gone_is_said_in_settings() {
     h.state_mut().refresh_backends();
     assert!(wait(&mut h, |a| a.program_replaced.get("Moved").is_some_and(|p| p == "cargo")));
     h.state_mut().state.settings_open = true;
-    h.state_mut().state.settings_tab = craft_anything_ui_egui::state::SettingsTab::Ai;
+    h.state_mut().state.settings_tab = breakitdown_ui_egui::state::SettingsTab::Ai;
     h.run_steps(3);
     h.get_by_label("It isn't there any more, so cargo runs in its place.");
     assert!(h.query_by_label("Use it").is_none(), "a name on PATH isn't a file to save");
@@ -2658,7 +2658,7 @@ fn a_saved_program_that_is_gone_is_said_in_settings() {
 /// Claude Code's effort is chosen in Settings → AI, from every level Claude offers.
 #[test]
 fn a_claude_ais_effort_is_set_in_settings() {
-    use craft_anything_ai::{BackendConfig, BackendKind, Effort};
+    use breakitdown_ai::{BackendConfig, BackendKind, Effort};
     let mut h = harness(|| {
         let a = demo::app(demo::engine(Mode::Experienced, true));
         let cfg = BackendConfig {
@@ -2675,7 +2675,7 @@ fn a_claude_ais_effort_is_set_in_settings() {
     h.state_mut().refresh_backends();
     assert!(wait(&mut h, |a| a.backends.iter().any(|b| b.name == "Claude Code")));
     h.state_mut().state.settings_open = true;
-    h.state_mut().state.settings_tab = craft_anything_ui_egui::state::SettingsTab::Ai;
+    h.state_mut().state.settings_tab = breakitdown_ui_egui::state::SettingsTab::Ai;
     h.run_steps(2);
     h.get_by_label("Effort:");
     assert!(h.state().backend_options.get("Claude Code").and_then(|o| o.effort).is_none(), "the usual level until one is chosen");
@@ -2692,7 +2692,7 @@ fn a_claude_ais_effort_is_set_in_settings() {
 /// until a level is chosen, and back again.
 #[test]
 fn an_openai_compatible_ais_effort_is_set_in_settings() {
-    use craft_anything_ai::{BackendConfig, BackendKind, Effort};
+    use breakitdown_ai::{BackendConfig, BackendKind, Effort};
     let mut h = harness(|| {
         let a = demo::app(demo::engine(Mode::Experienced, true));
         let cfg = BackendConfig {
@@ -2709,7 +2709,7 @@ fn an_openai_compatible_ais_effort_is_set_in_settings() {
     h.state_mut().refresh_backends();
     assert!(wait(&mut h, |a| a.backends.iter().any(|b| b.name == "Box")));
     h.state_mut().state.settings_open = true;
-    h.state_mut().state.settings_tab = craft_anything_ui_egui::state::SettingsTab::Ai;
+    h.state_mut().state.settings_tab = breakitdown_ui_egui::state::SettingsTab::Ai;
     h.run_steps(2);
     h.get_by_label("Effort:");
     h.get_by_value("default").click();
@@ -2728,14 +2728,14 @@ fn an_openai_compatible_ais_effort_is_set_in_settings() {
 /// person's own Claude Code config isn't overridden by a built-in default.
 #[test]
 fn claude_codes_model_can_be_left_to_its_own_settings() {
-    use craft_anything_ai::BackendConfig;
+    use breakitdown_ai::BackendConfig;
     let mut h = harness(|| {
         let a = demo::app(demo::engine(Mode::Experienced, true));
         a.hub
             .add_backend(
                 BackendConfig {
                     name: "Claude Code".into(),
-                    kind: craft_anything_ai::BackendKind::AgentCli,
+                    kind: breakitdown_ai::BackendKind::AgentCli,
                     model: "claude-code".into(),
                     base_url: None,
                     ssh_host: None,
@@ -2749,7 +2749,7 @@ fn claude_codes_model_can_be_left_to_its_own_settings() {
     h.state_mut().refresh_backends();
     assert!(wait(&mut h, |a| a.backends.iter().any(|b| b.name == "Claude Code")));
     h.state_mut().state.settings_open = true;
-    h.state_mut().state.settings_tab = craft_anything_ui_egui::state::SettingsTab::Ai;
+    h.state_mut().state.settings_tab = breakitdown_ui_egui::state::SettingsTab::Ai;
     h.run_steps(2);
     // With no choice saved, the picker says the default, and no model is passed on a run.
     h.get_by_label("Model: Claude Code default");
@@ -2757,7 +2757,7 @@ fn claude_codes_model_can_be_left_to_its_own_settings() {
     assert!(wait(&mut h, |a| {
         a.model_picker
             .as_ref()
-            .is_some_and(|(_, m)| m.as_deref().is_some_and(|models| models.first().is_some_and(|m| m == craft_anything_ai::anthropic::CLAUDE_CODE_DEFAULT)))
+            .is_some_and(|(_, m)| m.as_deref().is_some_and(|models| models.first().is_some_and(|m| m == breakitdown_ai::anthropic::CLAUDE_CODE_DEFAULT)))
     }));
     h.run_steps(2);
     // The dropdown shows the saved choice and lists "Default (its own settings)" first.
@@ -2782,8 +2782,8 @@ fn claude_codes_model_can_be_left_to_its_own_settings() {
 /// The picker exposes only the chosen model's depths and clears an old depth when changing models.
 #[test]
 fn opencode_picker_offers_only_the_selected_models_thinking_depths() {
-    use craft_anything_ai::{AgentModel, BackendConfig, BackendKind, Effort};
-    use craft_anything_ui_egui::builders::AgentModelPicker;
+    use breakitdown_ai::{AgentModel, BackendConfig, BackendKind, Effort};
+    use breakitdown_ui_egui::builders::AgentModelPicker;
     let mut h = harness(|| {
         let mut a = demo::app(demo::engine(Mode::Experienced, true));
         a.hub
@@ -2795,7 +2795,7 @@ fn opencode_picker_offers_only_the_selected_models_thinking_depths() {
         a.backends = a.hub.backends();
         a.backend_options = a.hub.options();
         a.state.settings_open = true;
-        a.state.settings_tab = craft_anything_ui_egui::state::SettingsTab::Ai;
+        a.state.settings_tab = breakitdown_ui_egui::state::SettingsTab::Ai;
         a.agent_model_picker = Some(AgentModelPicker {
             request: 1,
             context: a.hub.model_context("OpenCode").unwrap(),
@@ -2833,7 +2833,7 @@ fn opencode_picker_offers_only_the_selected_models_thinking_depths() {
 /// Claude Code can be added for a second account.
 #[test]
 fn claude_codes_account_folder_is_set_in_settings() {
-    use craft_anything_ai::{BackendConfig, BackendKind};
+    use breakitdown_ai::{BackendConfig, BackendKind};
     let mut h = harness(|| {
         let mut a = demo::app(demo::engine(Mode::Experienced, true));
         let cfg = BackendConfig {
@@ -2851,7 +2851,7 @@ fn claude_codes_account_folder_is_set_in_settings() {
     h.state_mut().refresh_backends();
     assert!(wait(&mut h, |a| a.backends.iter().any(|b| b.name == "Claude Code")));
     h.state_mut().state.settings_open = true;
-    h.state_mut().state.settings_tab = craft_anything_ui_egui::state::SettingsTab::Ai;
+    h.state_mut().state.settings_tab = breakitdown_ui_egui::state::SettingsTab::Ai;
     h.run_steps(2);
     // Typed, `~/` and all, and saved on Enter.
     let field = "Claude Code folder (CLAUDE_CONFIG_DIR)";
@@ -2875,7 +2875,7 @@ fn claude_codes_account_folder_is_set_in_settings() {
     h.state_mut().set_agent_folder("Claude Code", Some(String::new()));
     assert!(wait(&mut h, |a| chosen(a).is_none() && a.jobs.running().next().is_none()));
     // Added already, so it's offered again under the next free name, on the coding agents' tab.
-    h.state_mut().state.detect_tab = Some(craft_anything_ui_egui::detect_tabs::DetectTab::Harnesses);
+    h.state_mut().state.detect_tab = Some(breakitdown_ui_egui::detect_tabs::DetectTab::Harnesses);
     h.run_steps(2);
     h.get_by_label("Add another").scroll_to_me();
     h.run_steps(3);
@@ -2910,7 +2910,7 @@ fn zoom_stays_between_half_and_double() {
     h.ctx.set_zoom_factor(0.2);
     h.run_steps(3);
     assert_eq!(h.ctx.zoom_factor(), 0.5);
-    assert_eq!(craft_anything_ui_egui::bounded_zoom(f32::NAN), 1.0);
+    assert_eq!(breakitdown_ui_egui::bounded_zoom(f32::NAN), 1.0);
 }
 
 #[test]
@@ -2955,7 +2955,7 @@ fn ui_scale_settings_have_a_keyboard_reachable_reset() {
         let mut app = demo::app(demo::engine(Mode::Beginner, true));
         app.settings.ui_scale = Some(1.5);
         app.state.settings_open = true;
-        app.state.settings_tab = craft_anything_ui_egui::state::SettingsTab::General;
+        app.state.settings_tab = breakitdown_ui_egui::state::SettingsTab::General;
         app
     });
     h.run_steps(4);
@@ -3056,7 +3056,7 @@ fn title_bar_keeps_its_size_when_zoomed() {
 /// stays as it is whatever the system says.
 #[test]
 fn the_system_theme_follows_the_systems_appearance_as_it_changes() {
-    use craft_anything_ui_egui::theme::ThemeKind;
+    use breakitdown_ui_egui::theme::ThemeKind;
     use egui::Theme::{Dark, Light};
     let mut h = harness(|| demo::app(demo::engine(Mode::Beginner, true)));
     h.run_steps(2);
@@ -3102,7 +3102,7 @@ fn settings_window_tabs_draw() {
     h.get_by_label("Studio Light").click();
     h.run_steps(3);
     assert_eq!(h.state().settings.theme, "studio-light");
-    assert_eq!(h.state().theme_kind(), craft_anything_ui_egui::theme::ThemeKind::StudioLight);
+    assert_eq!(h.state().theme_kind(), breakitdown_ui_egui::theme::ThemeKind::StudioLight);
     // Language says "System" too when none is chosen: take the one on Studio's line.
     let line = h.get_by_label("Studio").rect().center().y;
     h.query_all_by_label("System").find(|n| (n.rect().center().y - line).abs() < 4.0).expect("System beside Studio").click();
@@ -3115,7 +3115,7 @@ fn settings_window_tabs_draw() {
         let mut h = harness_sized(egui::vec2(1000.0, 800.0), move || {
             let mut a = demo::app(demo::engine(Mode::Beginner, true));
             a.state.settings_open = true;
-            a.state.settings_tab = craft_anything_ui_egui::state::SettingsTab::Safety;
+            a.state.settings_tab = breakitdown_ui_egui::state::SettingsTab::Safety;
             a
         });
         h.run_steps(3);
@@ -3299,8 +3299,8 @@ fn a_check_shows_the_claims_that_dont_hold_and_the_rest_on_request() {
 
 /// An app whose builds are stand-ins (one at a time), with an agent app as its Builder, the one
 /// the queue checks for up front.
-fn stand_in_app(projects: std::path::PathBuf, runs: &craft_anything_ai::rebuild::StandIns) -> CraftApp {
-    use craft_anything_ai::{AiConfig, BackendConfig, BackendEntry, BackendKind, BackendOptions};
+fn stand_in_app(projects: std::path::PathBuf, runs: &breakitdown_ai::rebuild::StandIns) -> CraftApp {
+    use breakitdown_ai::{AiConfig, BackendConfig, BackendEntry, BackendKind, BackendOptions};
     let engine = demo::engine(Mode::Beginner, true);
     let mut cfg = AiConfig::default();
     let agent =
@@ -3314,15 +3314,15 @@ fn stand_in_app(projects: std::path::PathBuf, runs: &craft_anything_ai::rebuild:
     demo::fill_projects(&mut app);
     app.settings.projects_dir = Some(projects);
     app.settings.build.parallel = 1;
-    app.runs = craft_anything_ai::rebuild::RunSet::new(1).with_starter(runs.starter());
+    app.runs = breakitdown_ai::rebuild::RunSet::new(1).with_starter(runs.starter());
     app
 }
 
 #[test]
 fn a_note_waiting_for_the_builder_can_be_taken_back_into_the_prompt_box() {
-    use craft_anything_ai::rebuild::{RunEvent, StandIns};
-    use craft_anything_engine::workspace::{TargetRef, Workspace};
-    use craft_anything_ui_egui::state::FeedItem;
+    use breakitdown_ai::rebuild::{RunEvent, StandIns};
+    use breakitdown_engine::workspace::{TargetRef, Workspace};
+    use breakitdown_ui_egui::state::FeedItem;
     let d = tempfile::tempdir().unwrap();
     let a = Workspace::create(d.path(), "Alpha", "A notes app", TargetRef::None).unwrap();
     let runs = StandIns::new();
@@ -3362,9 +3362,9 @@ fn a_note_waiting_for_the_builder_can_be_taken_back_into_the_prompt_box() {
 /// one, and the next run counts only its own turns.
 #[test]
 fn a_failed_run_shows_what_it_used_beside_try_again() {
-    use craft_anything_ai::AgentEvent;
-    use craft_anything_ai::rebuild::{RunEvent, StandIns};
-    use craft_anything_engine::workspace::{TargetRef, Workspace};
+    use breakitdown_ai::AgentEvent;
+    use breakitdown_ai::rebuild::{RunEvent, StandIns};
+    use breakitdown_engine::workspace::{TargetRef, Workspace};
     use egui_kittest::kittest::NodeT;
     let d = tempfile::tempdir().unwrap();
     let a = Workspace::create(d.path(), "Alpha", "A notes app", TargetRef::None).unwrap();
@@ -3422,8 +3422,8 @@ fn a_failed_run_shows_what_it_used_beside_try_again() {
 
 #[test]
 fn up_in_the_prompt_box_takes_back_the_last_waiting_note() {
-    use craft_anything_ai::rebuild::StandIns;
-    use craft_anything_engine::workspace::{TargetRef, Workspace};
+    use breakitdown_ai::rebuild::StandIns;
+    use breakitdown_engine::workspace::{TargetRef, Workspace};
     let d = tempfile::tempdir().unwrap();
     let a = Workspace::create(d.path(), "Alpha", "A notes app", TargetRef::None).unwrap();
     let runs = StandIns::new();
@@ -3462,9 +3462,9 @@ fn up_in_the_prompt_box_takes_back_the_last_waiting_note() {
 
 #[test]
 fn up_and_down_in_the_prompt_box_go_through_earlier_prompts() {
-    use craft_anything_ai::rebuild::StandIns;
-    use craft_anything_engine::workspace::{TargetRef, Workspace};
-    use craft_anything_ui_egui::state::{FeedItem, UserItem};
+    use breakitdown_ai::rebuild::StandIns;
+    use breakitdown_engine::workspace::{TargetRef, Workspace};
+    use breakitdown_ui_egui::state::{FeedItem, UserItem};
     let d = tempfile::tempdir().unwrap();
     let a = Workspace::create(d.path(), "Alpha", "A notes app", TargetRef::None).unwrap();
     let (dir, runs) = (d.path().to_path_buf(), StandIns::new());
@@ -3555,7 +3555,7 @@ fn up_and_down_in_the_prompt_box_go_through_earlier_prompts() {
 
 #[test]
 fn the_prompt_box_is_laid_out_with_its_new_height_in_the_frame_it_grows() {
-    use craft_anything_engine::workspace::{TargetRef, Workspace};
+    use breakitdown_engine::workspace::{TargetRef, Workspace};
     let d = tempfile::tempdir().unwrap();
     let a = Workspace::create(d.path(), "Alpha", "A notes app", TargetRef::None).unwrap();
     let mut h = harness(|| demo::app(demo::engine(Mode::Beginner, true)));
@@ -3600,7 +3600,7 @@ six"
 
 #[test]
 fn a_long_draft_leaves_send_visible_below_the_plan_in_a_short_window() {
-    use craft_anything_ui_egui::state::{FeedItem, PlanStatus, PlanStep};
+    use breakitdown_ui_egui::state::{FeedItem, PlanStatus, PlanStep};
     let mut h = harness_sized(egui::vec2(760.0, 650.0), || {
         let mut app = demo::app(demo::engine(Mode::Beginner, true));
         demo::fill_project(&mut app);
@@ -3621,7 +3621,7 @@ fn a_long_draft_leaves_send_visible_below_the_plan_in_a_short_window() {
 /// prompt box's controls are scrolled out of sight, even with a short draft.
 #[test]
 fn a_tall_plan_leaves_the_project_controls_in_sight_in_the_smallest_window() {
-    use craft_anything_ui_egui::state::{FeedItem, PlanStatus, PlanStep};
+    use breakitdown_ui_egui::state::{FeedItem, PlanStatus, PlanStep};
     let mut h = harness_sized(egui::vec2(760.0, 520.0), || {
         let mut app = demo::app(demo::engine(Mode::Beginner, true));
         demo::fill_project(&mut app);
@@ -3640,7 +3640,7 @@ fn a_tall_plan_leaves_the_project_controls_in_sight_in_the_smallest_window() {
 /// A plan dragged tall, then capped by a small window, shrinks with the first Down on its divider.
 #[test]
 fn a_capped_plan_shrinks_with_the_first_step_of_its_divider() {
-    use craft_anything_ui_egui::state::{FeedItem, PlanStatus, PlanStep};
+    use breakitdown_ui_egui::state::{FeedItem, PlanStatus, PlanStep};
     const DIVIDER: &str = "Drag to give the plan more or less room; double-click to reset";
     let mut h = harness_sized(egui::vec2(760.0, 520.0), || {
         let mut app = demo::app(demo::engine(Mode::Beginner, true));
@@ -3667,7 +3667,7 @@ fn a_capped_plan_shrinks_with_the_first_step_of_its_divider() {
 
 #[test]
 fn nothing_blinks_over_the_text_while_typing() {
-    use craft_anything_engine::workspace::{TargetRef, Workspace};
+    use breakitdown_engine::workspace::{TargetRef, Workspace};
     // Everything painted over a spot of the typed text, after the text itself.
     fn over_text(shapes: &[egui::epaint::ClippedShape], spot: egui::Rect) -> Vec<String> {
         fn flatten(s: &egui::Shape, out: &mut Vec<egui::Shape>) {
@@ -3722,9 +3722,9 @@ fn nothing_blinks_over_the_text_while_typing() {
 
 #[test]
 fn builds_past_the_limit_wait_their_turn_on_screen() {
-    use craft_anything_ai::rebuild::{RunEvent, StandIns, Step};
-    use craft_anything_engine::workspace::{TargetRef, Workspace};
-    use craft_anything_ui_egui::state::FeedItem;
+    use breakitdown_ai::rebuild::{RunEvent, StandIns, Step};
+    use breakitdown_engine::workspace::{TargetRef, Workspace};
+    use breakitdown_ui_egui::state::FeedItem;
     let d = tempfile::tempdir().unwrap();
     let a = Workspace::create(d.path(), "Alpha", "A notes app", TargetRef::None).unwrap();
     let b = Workspace::create(d.path(), "Beta", "A timer app", TargetRef::None).unwrap();
@@ -3773,7 +3773,7 @@ fn builds_past_the_limit_wait_their_turn_on_screen() {
 
 #[test]
 fn a_projects_saved_time_and_ai_use_show_beside_it_and_the_session_total_in_the_title_bar() {
-    use craft_anything_engine::workspace::ProjectUsage;
+    use breakitdown_engine::workspace::ProjectUsage;
     // What earlier builds saved in the project folder: shown after a restart too.
     let d = tempfile::tempdir().unwrap();
     let root = d.path().to_path_buf();
@@ -3805,7 +3805,7 @@ fn a_projects_saved_time_and_ai_use_show_beside_it_and_the_session_total_in_the_
 
 #[test]
 fn a_big_cost_doesnt_paint_over_its_caption() {
-    use craft_anything_engine::workspace::ProjectUsage;
+    use breakitdown_engine::workspace::ProjectUsage;
     let d = tempfile::tempdir().unwrap();
     let root = d.path().to_path_buf();
     ProjectUsage::update(&root, |u| {
@@ -3830,7 +3830,7 @@ fn a_big_cost_doesnt_paint_over_its_caption() {
 /// R5.3: an unreadable usage record stops every count; the project says so and sets it aside.
 #[test]
 fn an_unreadable_usage_record_is_set_aside_from_the_project_and_counted_again() {
-    use craft_anything_engine::workspace::{TargetRef, USAGE_FILE, USAGE_SET_ASIDE, Workspace};
+    use breakitdown_engine::workspace::{TargetRef, USAGE_FILE, USAGE_SET_ASIDE, Workspace};
     let d = tempfile::tempdir().unwrap();
     // A real project folder: the tool opens it.
     let root = Workspace::create(d.path(), "Snake", "A snake game", TargetRef::None).unwrap().root;
@@ -3860,7 +3860,7 @@ fn ghidras_memory_is_automatic_until_the_person_sets_it() {
     let mut h = harness_sized(egui::vec2(1280.0, 1000.0), || {
         let mut a = demo::app(demo::engine(Mode::Beginner, true));
         a.state.settings_open = true;
-        a.state.settings_tab = craft_anything_ui_egui::state::SettingsTab::Engines;
+        a.state.settings_tab = breakitdown_ui_egui::state::SettingsTab::Engines;
         a
     });
     h.run_steps(3);
@@ -3877,7 +3877,7 @@ fn ghidras_memory_is_automatic_until_the_person_sets_it() {
 
 #[test]
 fn the_front_door_makes_something_or_just_looks_inside() {
-    use craft_anything_ui_egui::state::Modal;
+    use breakitdown_ui_egui::state::Modal;
     let mut h = harness(|| demo::app(demo::engine(Mode::Beginner, true)));
     h.run_steps(3);
     h.get_by_label("What do you want to make?");
@@ -3934,9 +3934,9 @@ fn new_project_does_not_shift_when_its_scrollbar_is_not_needed() {
 
 #[test]
 fn a_running_build_says_what_it_is_on_and_opens_up_into_its_activity() {
-    use craft_anything_ai::rebuild::{RunEvent, RunSet, StandIns};
-    use craft_anything_ai::{AgentEvent, AiConfig, BackendConfig, BackendEntry, BackendKind, BackendOptions};
-    use craft_anything_engine::workspace::{Step, TargetRef, Workspace};
+    use breakitdown_ai::rebuild::{RunEvent, RunSet, StandIns};
+    use breakitdown_ai::{AgentEvent, AiConfig, BackendConfig, BackendEntry, BackendKind, BackendOptions};
+    use breakitdown_engine::workspace::{Step, TargetRef, Workspace};
     let d = tempfile::tempdir().unwrap();
     let ws = Workspace::create(d.path(), "Alpha", "A notes app", TargetRef::None).unwrap();
     let runs = StandIns::new();
@@ -3974,9 +3974,9 @@ fn a_running_build_says_what_it_is_on_and_opens_up_into_its_activity() {
     h.run_steps(2);
     // Between actions it says what it did last.
     assert!(h.query_all_by_label_contains("Last: Reading src/main.rs").count() >= 1);
-    let card = craft_anything_engine::inbox::Request {
+    let card = breakitdown_engine::inbox::Request {
         id: "1".into(),
-        kind: craft_anything_engine::inbox::RequestKind::Approval,
+        kind: breakitdown_engine::inbox::RequestKind::Approval,
         title: "Run `cargo test --quiet`".into(),
         detail: String::new(),
         choices: Vec::new(),
@@ -3984,7 +3984,7 @@ fn a_running_build_says_what_it_is_on_and_opens_up_into_its_activity() {
         action: Some("Bash".into()),
         created_ms: 0,
     };
-    let ask = craft_anything_ui_egui::state::FeedItem::Ask { request: card, answer: None, submission: None };
+    let ask = breakitdown_ui_egui::state::FeedItem::Ask { request: card, answer: None, submission: None };
     // A request that comes before its action is recorded: the card's title says what waits.
     h.state_mut().state.feed.push(ask.clone());
     h.run_steps(2);
@@ -4007,7 +4007,7 @@ fn a_running_build_says_what_it_is_on_and_opens_up_into_its_activity() {
     h.get_by_label("Open log");
     h.get_by_label("Reading src/main.rs: fn main");
     h.get_by_label("Running cargo test --quiet");
-    assert!(ws.root.join(craft_anything_engine::workspace::ACTIVITY_LOG).is_file());
+    assert!(ws.root.join(breakitdown_engine::workspace::ACTIVITY_LOG).is_file());
     // Finished: the record stays, named for what it is now.
     assert!(runs.finish(&ws.root));
     h.run_steps(3);
@@ -4019,10 +4019,10 @@ fn a_running_build_says_what_it_is_on_and_opens_up_into_its_activity() {
 /// window of its own that goes when closed.
 #[test]
 fn the_build_details_box_keeps_its_height_wraps_and_opens_in_its_own_window() {
-    use craft_anything_ai::rebuild::{RunEvent, RunSet, StandIns};
-    use craft_anything_ai::{AgentEvent, AiConfig, BackendConfig, BackendEntry, BackendKind, BackendOptions};
-    use craft_anything_engine::workspace::{Step, TargetRef, Workspace};
-    use craft_anything_ui_egui::activity_box::{LINE, Look};
+    use breakitdown_ai::rebuild::{RunEvent, RunSet, StandIns};
+    use breakitdown_ai::{AgentEvent, AiConfig, BackendConfig, BackendEntry, BackendKind, BackendOptions};
+    use breakitdown_engine::workspace::{Step, TargetRef, Workspace};
+    use breakitdown_ui_egui::activity_box::{LINE, Look};
     let d = tempfile::tempdir().unwrap();
     let ws = Workspace::create(d.path(), "Alpha", "A notes app", TargetRef::None).unwrap();
     let runs = StandIns::new();
@@ -4114,11 +4114,11 @@ fn the_build_details_box_keeps_its_height_wraps_and_opens_in_its_own_window() {
 
 #[test]
 fn a_long_waiting_note_leaves_the_live_activity_and_prompt_visible() {
-    use craft_anything_ai::{
+    use breakitdown_ai::{
         AgentEvent,
         rebuild::{RunEvent, StandIns},
     };
-    use craft_anything_engine::workspace::{Step, TargetRef, Workspace};
+    use breakitdown_engine::workspace::{Step, TargetRef, Workspace};
     let d = tempfile::tempdir().unwrap();
     let ws = Workspace::create(d.path(), "Alpha", "A notes app", TargetRef::None).unwrap();
     let runs = StandIns::new();
@@ -4152,9 +4152,9 @@ fn a_long_waiting_note_leaves_the_live_activity_and_prompt_visible() {
 
 #[test]
 fn a_build_that_stopped_part_way_offers_to_continue() {
-    use craft_anything_ai::rebuild::{RunSet, StandIns};
-    use craft_anything_ai::{AiConfig, BackendConfig, BackendEntry, BackendKind, BackendOptions};
-    use craft_anything_engine::workspace::{Status, TargetRef, Workspace};
+    use breakitdown_ai::rebuild::{RunSet, StandIns};
+    use breakitdown_ai::{AiConfig, BackendConfig, BackendEntry, BackendKind, BackendOptions};
+    use breakitdown_engine::workspace::{Status, TargetRef, Workspace};
     let d = tempfile::tempdir().unwrap();
     // Paused by the person, and one the app closed on mid-build (its status still says Building).
     let mut paused = Workspace::create(d.path(), "Alpha", "A notes app", TargetRef::None).unwrap();
@@ -4193,14 +4193,14 @@ fn a_build_that_stopped_part_way_offers_to_continue() {
     h.get_by_label("It's done").click();
     assert!(
         wait(&mut h, |app| app.workspace.as_ref().is_some_and(|w| w.manifest.status == Status::Ready)
-            && app.state.feed.iter().any(|item| matches!(item, craft_anything_ui_egui::state::FeedItem::Step { text, .. }
-            if text == craft_anything_engine::tools::project_tools::CALLED_DONE))),
+            && app.state.feed.iter().any(|item| matches!(item, breakitdown_ui_egui::state::FeedItem::Step { text, .. }
+            if text == breakitdown_engine::tools::project_tools::CALLED_DONE))),
         "called done and its saved conversation is loaded"
     );
     h.run_steps(3);
     assert_eq!(Workspace::open(&paused.root).unwrap().manifest.status, Status::Ready);
     assert!(h.query_by_label("Continue").is_none(), "nothing left to carry on");
-    h.get_by_label(craft_anything_engine::tools::project_tools::CALLED_DONE);
+    h.get_by_label(breakitdown_engine::tools::project_tools::CALLED_DONE);
     h.state_mut().open_workspace(cut.clone());
     assert!(wait_for_user(&mut h, "A timer app"), "the interrupted conversation is loaded");
     h.run_steps(3);
@@ -4227,8 +4227,8 @@ fn the_builders_open_questions_show_beside_the_project() {
 
 #[test]
 fn saves_a_picture_from_a_unity_bundle() {
-    use craft_anything_testkit::games::{unity_bundle_with, unity_serialized_file, unity_texture2d};
-    use craft_anything_ui_egui::{game_files, state::Modal};
+    use breakitdown_testkit::games::{unity_bundle_with, unity_serialized_file, unity_texture2d};
+    use breakitdown_ui_egui::{game_files, state::Modal};
     // A game whose only pictures are in a bundle: one DXT1 texture, its pixels in the bundle's .resS.
     let dir = tempfile::tempdir().unwrap();
     let (game, out) = (dir.path().join("Game"), dir.path().join("wall.png"));
@@ -4263,9 +4263,9 @@ fn saves_a_picture_from_a_unity_bundle() {
 
 #[test]
 fn a_new_project_can_start_in_a_folder_that_already_has_the_persons_files() {
-    use craft_anything_ai::rebuild::StandIns;
-    use craft_anything_engine::workspace::{ExistingFiles, Workspace};
-    use craft_anything_ui_egui::state::Modal;
+    use breakitdown_ai::rebuild::StandIns;
+    use breakitdown_engine::workspace::{ExistingFiles, Workspace};
+    use breakitdown_ui_egui::state::Modal;
     let (d, mine) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
     std::fs::write(mine.path().join("index.html"), "<p>hi</p>").unwrap();
     let runs = StandIns::new();
@@ -4273,7 +4273,7 @@ fn a_new_project_can_start_in_a_folder_that_already_has_the_persons_files() {
     let mut h = harness(move || stand_in_app(dir, &r));
     h.run_steps(2);
     h.state_mut().state.make.request = "Add a contact form".into();
-    craft_anything_ui_egui::folders::picked(h.state_mut(), mine.path().to_path_buf());
+    breakitdown_ui_egui::folders::picked(h.state_mut(), mine.path().to_path_buf());
     h.run_steps(3);
     assert!(matches!(h.state().state.modal, Some(Modal::ExistingFiles)), "it asks what the files are");
     h.get_by_label("Don't ask again (you can change this in Settings)").click();
@@ -4298,7 +4298,7 @@ fn a_new_project_can_start_in_a_folder_that_already_has_the_persons_files() {
     // The next folder with files uses the remembered answer.
     let other = tempfile::tempdir().unwrap();
     std::fs::write(other.path().join("notes.md"), "ideas").unwrap();
-    craft_anything_ui_egui::folders::picked(h.state_mut(), other.path().to_path_buf());
+    breakitdown_ui_egui::folders::picked(h.state_mut(), other.path().to_path_buf());
     h.run_steps(2);
     assert!(h.state().state.modal.is_none() && h.state().state.make.existing == Some(ExistingFiles::Edit));
     h.state_mut().pause();
@@ -4310,8 +4310,8 @@ fn a_new_project_can_start_in_a_folder_that_already_has_the_persons_files() {
 /// and the project named after it. An empty folder isn't taken; a folder that's a project opens.
 #[test]
 fn the_front_door_works_on_a_project_the_person_already_has() {
-    use craft_anything_ai::rebuild::StandIns;
-    use craft_anything_engine::workspace::{ExistingFiles, TargetRef, Workspace};
+    use breakitdown_ai::rebuild::StandIns;
+    use breakitdown_engine::workspace::{ExistingFiles, TargetRef, Workspace};
     let (d, mine, empty) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
     std::fs::write(mine.path().join("index.html"), "<p>hi</p>").unwrap();
     let runs = StandIns::new();
@@ -4330,12 +4330,12 @@ fn the_front_door_works_on_a_project_the_person_already_has() {
     h.run_steps(2);
     assert!(h.state().creating.is_none() && h.state().workspace.is_none(), "Start waits for a folder");
 
-    craft_anything_ui_egui::folders::picked_own(h.state_mut(), empty.path().to_path_buf());
+    breakitdown_ui_egui::folders::picked_own(h.state_mut(), empty.path().to_path_buf());
     h.run_steps(2);
     assert!(h.state().state.make.folder.is_none(), "an empty folder has nothing to work on");
     assert!(h.state().state.toasts.iter().any(|(text, err)| *err && text.contains("empty")));
 
-    craft_anything_ui_egui::folders::picked_own(h.state_mut(), mine.path().to_path_buf());
+    breakitdown_ui_egui::folders::picked_own(h.state_mut(), mine.path().to_path_buf());
     h.run_steps(3);
     assert!(h.state().state.modal.is_none(), "nothing asked: they're the app");
     assert_eq!(h.state().state.make.existing, Some(ExistingFiles::Edit));
@@ -4346,12 +4346,12 @@ fn the_front_door_works_on_a_project_the_person_already_has() {
     h.get_by_label("Make my own version").click();
     h.run_steps(3);
     assert!(h.state().state.make.folder.is_none() && h.state().state.make.existing.is_none());
-    craft_anything_ui_egui::folders::picked_own(h.state_mut(), mine.path().to_path_buf());
+    breakitdown_ui_egui::folders::picked_own(h.state_mut(), mine.path().to_path_buf());
     assert!(h.state().state.make.folder.is_none(), "a dialog that ends after leaving the door is dropped");
     h.get_by_label("Work on my project").click();
     h.run_steps(3);
     h.get_by_label("Choose your project's folder…");
-    craft_anything_ui_egui::folders::picked_own(h.state_mut(), mine.path().to_path_buf());
+    breakitdown_ui_egui::folders::picked_own(h.state_mut(), mine.path().to_path_buf());
     h.state_mut().state.make.request = "Link the footer to https://example.com".into();
     h.run_steps(3);
     h.get_by_label("Start").click();
@@ -4366,7 +4366,7 @@ fn the_front_door_works_on_a_project_the_person_already_has() {
 
     // Back on the door, the same folder is a project now, so it opens.
     h.state_mut().state.make.mine = true;
-    craft_anything_ui_egui::folders::picked_own(h.state_mut(), mine.path().to_path_buf());
+    breakitdown_ui_egui::folders::picked_own(h.state_mut(), mine.path().to_path_buf());
     h.run_steps(2);
     assert!(h.state().state.toasts.iter().any(|(text, err)| !*err && text.contains("already a project")));
     h.state_mut().pause();
@@ -4378,8 +4378,8 @@ fn the_front_door_works_on_a_project_the_person_already_has() {
 /// reading as a game would.
 #[test]
 fn work_on_my_project_builds_with_the_engine_its_folder_uses() {
-    use craft_anything_engines::game::{Builder, Inventory};
-    use craft_anything_ui_egui::state::Modal;
+    use breakitdown_engines::game::{Builder, Inventory};
+    use breakitdown_ui_egui::state::Modal;
     let mine = tempfile::tempdir().unwrap();
     std::fs::write(mine.path().join("project.godot"), "").unwrap();
     let mut h = harness_sized(egui::vec2(1280.0, 1120.0), || {
@@ -4390,7 +4390,7 @@ fn work_on_my_project_builds_with_the_engine_its_folder_uses() {
     h.run_steps(3);
     h.get_by_label("Work on my project").click();
     h.run_steps(3);
-    craft_anything_ui_egui::folders::picked_own(h.state_mut(), mine.path().to_path_buf());
+    breakitdown_ui_egui::folders::picked_own(h.state_mut(), mine.path().to_path_buf());
     h.state_mut().state.make.request = "Fix my game's jump".into();
     h.run_steps(3);
     assert_eq!(h.state().state.make.folder_stack.as_deref(), Some("Godot"));
@@ -4401,7 +4401,7 @@ fn work_on_my_project_builds_with_the_engine_its_folder_uses() {
 
 #[test]
 fn settings_list_projects_from_more_folders_and_remove_them_from_the_list_only() {
-    use craft_anything_engine::workspace::{TargetRef, Workspace};
+    use breakitdown_engine::workspace::{TargetRef, Workspace};
     let (d, more) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
     let elsewhere = Workspace::create(more.path(), "Elsewhere", "A timer", TargetRef::None).unwrap();
     let dir = d.path().to_path_buf();
@@ -4420,7 +4420,7 @@ fn settings_list_projects_from_more_folders_and_remove_them_from_the_list_only()
     h.get_by_label(&label).click();
     assert!(wait(&mut h, |app| app.projects.iter().all(|w| w.root != elsewhere.root)), "off the list");
     assert!(h.state().settings.project_folders.is_empty());
-    assert!(elsewhere.root.join("craft.json").is_file(), "nothing is deleted");
+    assert!(elsewhere.root.join(breakitdown_engine::workspace::MANIFEST).is_file(), "nothing is deleted");
 }
 
 #[test]
@@ -4428,7 +4428,7 @@ fn a_typed_space_stays_in_a_settings_path() {
     let mut h = harness(|| {
         let mut a = demo::app(demo::engine(Mode::Beginner, true));
         a.state.settings_open = true;
-        a.state.settings_tab = craft_anything_ui_egui::state::SettingsTab::Engines;
+        a.state.settings_tab = breakitdown_ui_egui::state::SettingsTab::Engines;
         a
     });
     h.run_steps(3);
@@ -4443,7 +4443,7 @@ fn a_typed_space_stays_in_a_settings_path() {
 
 #[test]
 fn a_paragraph_is_drawn_as_one_piece_of_text() {
-    use craft_anything_ui_egui::state::FeedItem;
+    use breakitdown_ui_egui::state::FeedItem;
     let mut h = harness(|| {
         let mut a = demo::app(demo::engine(Mode::Beginner, true));
         demo::fill_project(&mut a);
@@ -4458,7 +4458,7 @@ fn a_paragraph_is_drawn_as_one_piece_of_text() {
 
 #[test]
 fn long_agent_answers_do_not_push_the_conversation_under_the_sidebar() {
-    use craft_anything_ui_egui::state::FeedItem;
+    use breakitdown_ui_egui::state::FeedItem;
     fn text_rects(shape: &egui::Shape, out: &mut Vec<egui::Rect>) {
         match shape {
             egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| text_rects(s, out)),
@@ -4521,8 +4521,8 @@ fn long_agent_answers_do_not_push_the_conversation_under_the_sidebar() {
 
 #[test]
 fn make_says_who_builds_and_a_picked_builder_stays_with_the_project() {
-    use craft_anything_ai::{BackendConfig, BackendKind, rebuild::StandIns};
-    use craft_anything_engine::workspace::Workspace;
+    use breakitdown_ai::{BackendConfig, BackendKind, rebuild::StandIns};
+    use breakitdown_engine::workspace::Workspace;
     let d = tempfile::tempdir().unwrap();
     let runs = StandIns::new();
     let (dir, r) = (d.path().to_path_buf(), runs.clone());
@@ -4608,7 +4608,7 @@ fn a_turned_off_or_removed_saved_builder_says_who_builds_instead() {
 
 #[test]
 fn with_nothing_to_build_with_start_offers_what_was_found_instead_of_a_dead_end() {
-    use craft_anything_ui_egui::state::Modal;
+    use breakitdown_ui_egui::state::Modal;
     let mut h = harness(|| {
         let mut a = demo::app(demo::engine(Mode::Beginner, true));
         a.backends.clear();
@@ -4637,8 +4637,8 @@ fn with_nothing_to_build_with_start_offers_what_was_found_instead_of_a_dead_end(
 /// leaving its choices and buttons below the bottom edge with no way to scroll to them.
 #[test]
 fn a_tall_start_dialog_scrolls_at_1366_by_768() {
-    use craft_anything_ai::{BackendConfig, BackendKind, Detected};
-    use craft_anything_ui_egui::state::Modal;
+    use breakitdown_ai::{BackendConfig, BackendKind, Detected};
+    use breakitdown_ui_egui::state::Modal;
     let mut h = harness_sized(egui::vec2(1366.0, 768.0), || {
         let mut a = demo::app(demo::engine(Mode::Beginner, true));
         a.detected = Some(
@@ -4681,8 +4681,8 @@ fn a_tall_start_dialog_scrolls_at_1366_by_768() {
 /// arrives, the same dialog must use the new room instead of the short first frame's viewport.
 #[test]
 fn an_engine_dialog_uses_the_room_that_arrives_with_its_inventory() {
-    use craft_anything_engines::game::Builder;
-    use craft_anything_ui_egui::state::Modal;
+    use breakitdown_engines::game::Builder;
+    use breakitdown_ui_egui::state::Modal;
     let mut h = harness_sized(egui::vec2(1366.0, 768.0), || {
         let mut a = demo::app(demo::engine(Mode::Beginner, true));
         a.game_engines = None;
@@ -4712,7 +4712,7 @@ fn an_engine_dialog_uses_the_room_that_arrives_with_its_inventory() {
 /// Code apart from it, instead of only "No coding agent was found".
 #[test]
 fn only_the_claude_desktop_app_is_named_when_nothing_can_build() {
-    use craft_anything_ai::detect::DetectHint;
+    use breakitdown_ai::detect::DetectHint;
     let mut h = harness(|| {
         let mut a = demo::app(demo::engine(Mode::Beginner, true));
         a.backends.clear();
@@ -4731,11 +4731,11 @@ fn only_the_claude_desktop_app_is_named_when_nothing_can_build() {
     h.get_by_label("The Claude desktop app is installed, but building needs Claude Code, its separate command-line tool. Install Claude Code, sign in to it once in a terminal, then look again.");
 
     // Agents suggested from `~/.ssh/config` aren't checked, so the hint stays (review of #781).
-    use craft_anything_ai::{BackendConfig, Detected};
+    use breakitdown_ai::{BackendConfig, Detected};
     let remote = |name: &str| Detected {
         suggestion: BackendConfig {
             name: name.into(),
-            kind: craft_anything_ai::BackendKind::AgentCli,
+            kind: breakitdown_ai::BackendKind::AgentCli,
             model: "claude-code".into(),
             base_url: None,
             ssh_host: Some("box".into()),
@@ -4771,9 +4771,9 @@ fn left_out_text(h: &Harness<'_, CraftApp>) -> Option<String> {
 /// providers' tab names servers, and a missed agent search keeps the coding agents' tab in front.
 #[test]
 fn a_search_that_was_left_out_is_named_beside_the_list() {
-    use craft_anything_ai::Detected;
-    use craft_anything_ai::detect::{LeftOut, Part, Why};
-    use craft_anything_ui_egui::detect_tabs::DetectTab;
+    use breakitdown_ai::Detected;
+    use breakitdown_ai::detect::{LeftOut, Part, Why};
+    use breakitdown_ui_egui::detect_tabs::DetectTab;
     let mut h = harness(|| {
         let mut a = demo::app(demo::engine(Mode::Beginner, true));
         a.backends.clear();
@@ -4803,7 +4803,7 @@ fn a_search_that_was_left_out_is_named_beside_the_list() {
     // Settings → AI: each tab names its own searches.
     h.state_mut().state.modal = None;
     h.state_mut().state.settings_open = true;
-    h.state_mut().state.settings_tab = craft_anything_ui_egui::state::SettingsTab::Ai;
+    h.state_mut().state.settings_tab = breakitdown_ui_egui::state::SettingsTab::Ai;
     assert!(names_the_agent_only(show(&mut h, None, &[&server, &agent])));
     assert!(names_the_server_only(show(&mut h, Some(DetectTab::Providers), &[&server, &agent])));
     assert_eq!(show(&mut h, Some(DetectTab::Harnesses), &[&server]), None, "the coding agents' list is complete");
@@ -4844,7 +4844,7 @@ fn ai_discovery_controls_have_even_spacing() {
                 [BackendKind::Openai, BackendKind::AgentCli]
                     .into_iter()
                     .flat_map(|kind| {
-                        (0..count).map(move |i| craft_anything_ai::Detected {
+                        (0..count).map(move |i| breakitdown_ai::Detected {
                             suggestion: BackendConfig {
                                 name: format!("Fixture {kind:?} {i}"),
                                 kind,
@@ -4860,7 +4860,7 @@ fn ai_discovery_controls_have_even_spacing() {
                     .collect(),
             );
             a.state.settings_open = true;
-            a.state.settings_tab = craft_anything_ui_egui::state::SettingsTab::Ai;
+            a.state.settings_tab = breakitdown_ui_egui::state::SettingsTab::Ai;
             a
         });
         h.run_steps(4);
@@ -4885,13 +4885,13 @@ fn ai_discovery_controls_have_even_spacing() {
             // It wraps with them: the next row starts where the tabs do.
             // The switch sits in a tray a few points in from its row.
             assert!(
-                (detect.left() - harnesses.left()).abs() <= craft_anything_ui_egui::theme::space::XS + 0.5,
+                (detect.left() - harnesses.left()).abs() <= breakitdown_ui_egui::theme::space::XS + 0.5,
                 "Detect wrapped to {detect:?}, tabs start at {harnesses:?}"
             );
         }
         h.get_by_label(&format!("Providers ({count})")).click();
         h.run_steps(2);
-        assert_eq!(h.state().state.detect_tab, Some(craft_anything_ui_egui::detect_tabs::DetectTab::Providers));
+        assert_eq!(h.state().state.detect_tab, Some(breakitdown_ui_egui::detect_tabs::DetectTab::Providers));
     }
 }
 
@@ -4899,7 +4899,7 @@ fn ai_discovery_controls_have_even_spacing() {
 /// to stay on one line and run on under the button.
 #[test]
 fn a_found_ais_long_reason_wraps_beside_its_add_button() {
-    use craft_anything_ai::Detected;
+    use breakitdown_ai::Detected;
     let reason = "Found the claude command on this computer, in a folder that another account's settings also point at, so adding it here uses the same sign-in as that one.";
     let found = Detected {
         suggestion: BackendConfig {
@@ -4920,7 +4920,7 @@ fn a_found_ais_long_reason_wraps_beside_its_add_button() {
         // The fixture is the discovery result; keep host detection out of this UI test.
         a.detecting = true;
         a.state.settings_open = true;
-        a.state.settings_tab = craft_anything_ui_egui::state::SettingsTab::Ai;
+        a.state.settings_tab = breakitdown_ui_egui::state::SettingsTab::Ai;
         a
     });
     h.run_steps(4);
@@ -4934,7 +4934,7 @@ fn a_found_ais_long_reason_wraps_beside_its_add_button() {
 
 #[test]
 fn an_ai_can_be_turned_off_and_removed_in_settings() {
-    use craft_anything_ai::rebuild::StandIns;
+    use breakitdown_ai::rebuild::StandIns;
     let d = tempfile::tempdir().unwrap();
     let runs = StandIns::new();
     let (dir, r) = (d.path().to_path_buf(), runs.clone());
@@ -4942,7 +4942,7 @@ fn an_ai_can_be_turned_off_and_removed_in_settings() {
         let mut a = stand_in_app(dir, &r);
         a.backends = a.hub.backends();
         a.state.settings_open = true;
-        a.state.settings_tab = craft_anything_ui_egui::state::SettingsTab::Ai;
+        a.state.settings_tab = breakitdown_ui_egui::state::SettingsTab::Ai;
         a
     });
     h.run_steps(3);
@@ -4977,7 +4977,7 @@ fn a_backend_cant_be_removed_while_its_key_is_being_saved() {
             .unwrap();
         a.backends = a.hub.backends();
         a.state.settings_open = true;
-        a.state.settings_tab = craft_anything_ui_egui::state::SettingsTab::Ai;
+        a.state.settings_tab = breakitdown_ui_egui::state::SettingsTab::Ai;
         a
     });
     h.run_steps(3);
@@ -4996,7 +4996,7 @@ fn a_backend_cant_be_removed_while_its_key_is_being_saved() {
 
 #[test]
 fn start_is_in_view_at_a_common_window_height() {
-    use craft_anything_engine::workspace::TargetRef;
+    use breakitdown_engine::workspace::TargetRef;
     for app_target in [false, true] {
         let mut h = harness_sized(egui::vec2(1280.0, 900.0), move || {
             let mut a = demo::app(demo::engine(Mode::Beginner, true));
@@ -5014,7 +5014,7 @@ fn start_is_in_view_at_a_common_window_height() {
 
 #[test]
 fn typed_drafts_come_back_after_a_restart_and_stay_with_their_project() {
-    use craft_anything_engine::workspace::{TargetRef, Workspace};
+    use breakitdown_engine::workspace::{TargetRef, Workspace};
     struct Mem(std::collections::HashMap<String, String>);
     impl eframe::Storage for Mem {
         fn get_string(&self, key: &str) -> Option<String> {
@@ -5064,7 +5064,7 @@ fn the_ask_screen_waits_only_for_its_own_answer() {
     let (tx, rx) = std::sync::mpsc::channel::<()>();
     let other = h.state_mut().jobs.spawn("Download an engine", true, move |j| {
         while matches!(rx.recv_timeout(Duration::from_millis(20)), Err(std::sync::mpsc::RecvTimeoutError::Timeout)) && !j.cancel.is_cancelled() {}
-        Ok(craft_anything_ui_egui::Done::Nothing)
+        Ok(breakitdown_ui_egui::Done::Nothing)
     });
     h.run_steps(2);
     assert!(!h.state().answering());
@@ -5078,7 +5078,7 @@ fn the_ask_screen_waits_only_for_its_own_answer() {
 
 #[test]
 fn closing_the_ghidra_question_means_the_project_doesnt_start_later() {
-    use craft_anything_ui_egui::state::Modal;
+    use breakitdown_ui_egui::state::Modal;
     let mut h = harness(|| {
         let mut a = demo::app(demo::engine(Mode::Beginner, true));
         a.ghidra.start_after = Some(Box::new(a.state.make.clone()));
@@ -5107,9 +5107,9 @@ fn a_project_that_needs_you_says_so_in_the_sidebar() {
 
 #[test]
 fn a_paused_build_shows_where_it_stopped() {
-    use craft_anything_ai::rebuild::Step;
-    use craft_anything_engine::workspace::{Status, TargetRef, Workspace};
-    use craft_anything_ui_egui::state::FeedItem;
+    use breakitdown_ai::rebuild::Step;
+    use breakitdown_engine::workspace::{Status, TargetRef, Workspace};
+    use breakitdown_ui_egui::state::FeedItem;
     let d = tempfile::tempdir().unwrap();
     let mut ws = Workspace::create(d.path(), "Notes", "A notes app", TargetRef::None).unwrap();
     ws.manifest.status = Status::Stopped;
@@ -5132,7 +5132,7 @@ fn a_paused_build_shows_where_it_stopped() {
 
 #[test]
 fn opening_another_target_starts_a_new_conversation() {
-    use craft_anything_ui_egui::state::ChatItem;
+    use breakitdown_ui_egui::state::ChatItem;
     let d = tempfile::tempdir().unwrap();
     let other = d.path().join("notes.txt");
     std::fs::write(&other, "hello").unwrap();
@@ -5190,13 +5190,13 @@ fn opening_a_same_content_copy_keeps_the_target_and_conversation() {
 
 #[test]
 fn opening_the_workbench_from_a_project_opens_its_own_target() {
-    use craft_anything_engine::workspace::{TargetRef, Workspace};
-    use craft_anything_ui_egui::state::Fill;
+    use breakitdown_engine::workspace::{TargetRef, Workspace};
+    use breakitdown_ui_egui::state::Fill;
     let d = tempfile::tempdir().unwrap();
     let other = d.path().join("other.txt");
     std::fs::write(&other, "something else that was open").unwrap();
     let path = d.path().join("notes.jar");
-    std::fs::write(&path, craft_anything_testkit::java::notes_jar()).unwrap();
+    std::fs::write(&path, breakitdown_testkit::java::notes_jar()).unwrap();
     // A project of its own, beside the target it was started from.
     let projects = d.path().join("projects");
     let ws = Workspace::create(&projects, "Notes", "Rebuild this app", TargetRef::Local { path: path.clone() }).unwrap();
@@ -5229,7 +5229,7 @@ fn opening_the_workbench_from_a_project_opens_its_own_target() {
 fn the_website_dialog_is_ready_to_type_into() {
     let mut h = harness(|| {
         let mut a = demo::app(demo::engine(Mode::Beginner, true));
-        a.state.modal = Some(craft_anything_ui_egui::state::Modal::Website);
+        a.state.modal = Some(breakitdown_ui_egui::state::Modal::Website);
         a
     });
     h.run_steps(3);
@@ -5238,8 +5238,8 @@ fn the_website_dialog_is_ready_to_type_into() {
 
 #[test]
 fn a_project_is_renamed_duplicated_and_deleted_from_its_page() {
-    use craft_anything_engine::workspace::{TargetRef, Workspace};
-    use craft_anything_ui_egui::state::Modal;
+    use breakitdown_engine::workspace::{TargetRef, Workspace};
+    use breakitdown_ui_egui::state::Modal;
     let d = tempfile::tempdir().unwrap();
     let ws = Workspace::create(d.path(), "Snake", "A snake game", TargetRef::None).unwrap();
     let root = ws.root.clone();
@@ -5333,7 +5333,7 @@ fn the_first_frames_callback_runs_once_after_frames_were_shown() {
 /// sequences) stay inside the window instead of running off the feed to the left.
 #[test]
 fn a_long_line_in_the_builders_words_stays_in_the_window() {
-    use craft_anything_ui_egui::state::FeedItem;
+    use breakitdown_ui_egui::state::FeedItem;
     let dump = "local_10b0 = (undefined8 *)0x1;\\n ".repeat(40);
     let text = format!("Decompiled:\n```c\n{dump}\n```\nDone.");
     let mut h = harness(move || {
@@ -5351,7 +5351,7 @@ fn a_long_line_in_the_builders_words_stays_in_the_window() {
 /// #666: in Experienced mode, the tool-work rows (their status notes) wrap inside the window too.
 #[test]
 fn a_long_status_note_in_the_work_rows_stays_in_the_window() {
-    use craft_anything_ui_egui::state::FeedItem;
+    use breakitdown_ui_egui::state::FeedItem;
     let note = "local_10b0 = 0;\\n ".repeat(30);
     let mut h = harness(move || {
         let mut a = demo::app(demo::engine(Mode::Experienced, true));
@@ -5375,7 +5375,7 @@ fn a_long_status_note_in_the_work_rows_stays_in_the_window() {
 #[test]
 fn the_switches_under_the_prompt_box_never_overlap() {
     let d = tempfile::tempdir().unwrap();
-    let ws = craft_anything_engine::workspace::Workspace::create(d.path(), "Notes", "A notes app", craft_anything_engine::workspace::TargetRef::None).unwrap();
+    let ws = breakitdown_engine::workspace::Workspace::create(d.path(), "Notes", "A notes app", breakitdown_engine::workspace::TargetRef::None).unwrap();
     for (mode, width) in [(Mode::Experienced, 1600.0), (Mode::Beginner, 1600.0), (Mode::Beginner, 1000.0), (Mode::Beginner, 700.0), (Mode::Beginner, 560.0)] {
         let ws = ws.clone();
         let mut h = harness_sized(egui::vec2(width, 800.0), move || {
@@ -5391,7 +5391,7 @@ fn the_switches_under_the_prompt_box_never_overlap() {
         // The /btw hint is always shown whole, never cut to "or start with /b…": beside the
         // switches when it fits, else on a line of its own, where it may wrap but loses nothing.
         let hint = h.get_by_label("or start with /btw to just ask").rect();
-        let font = egui::FontId::proportional(craft_anything_ui_egui::theme::SMALL);
+        let font = egui::FontId::proportional(breakitdown_ui_egui::theme::SMALL);
         let one_line = h.ctx.fonts_mut(|f| f.layout_no_wrap("or start with /btw to just ask".into(), font, egui::Color32::WHITE)).size();
         assert!(hint.width() >= one_line.x - 0.5 || hint.height() >= 1.5 * one_line.y, "at {width} the hint is cut short: {hint:?}, whole {one_line:?}");
         assert!(!hint.intersects(title) && !hint.intersects(asking) && !hint.intersects(sending), "at {width}: {hint:?}, {title:?}, {asking:?}");
@@ -5402,7 +5402,7 @@ fn the_switches_under_the_prompt_box_never_overlap() {
 
 #[test]
 fn a_very_long_app_file_name_keeps_start_inside_the_window() {
-    use craft_anything_engine::workspace::TargetRef;
+    use breakitdown_engine::workspace::TargetRef;
     let name = format!("{}.apk", "com.example.some-very-long-apkmirror-name-".repeat(5));
     let path = std::path::PathBuf::from(name);
     let mut h = harness(move || {
@@ -5422,8 +5422,8 @@ fn a_very_long_app_file_name_keeps_start_inside_the_window() {
 /// they were made, and the build waits until they're saved, so it uses the latest.
 #[test]
 fn a_start_waits_for_the_ai_choices_being_saved() {
-    use craft_anything_ai::rebuild::StandIns;
-    use craft_anything_ai::{BackendConfig, BackendKind, Role};
+    use breakitdown_ai::rebuild::StandIns;
+    use breakitdown_ai::{BackendConfig, BackendKind, Role};
     let d = tempfile::tempdir().unwrap();
     let runs = StandIns::new();
     let (dir, r) = (d.path().to_path_buf(), runs.clone());
@@ -5462,8 +5462,8 @@ fn a_start_waits_for_the_ai_choices_being_saved() {
 /// A choice that can't be saved keeps a waiting Start from building with the old one.
 #[test]
 fn a_start_waiting_for_an_ai_choice_that_fails_to_save_does_not_build() {
-    use craft_anything_ai::Role;
-    use craft_anything_ai::rebuild::StandIns;
+    use breakitdown_ai::Role;
+    use breakitdown_ai::rebuild::StandIns;
     let d = tempfile::tempdir().unwrap();
     let runs = StandIns::new();
     let (dir, r) = (d.path().to_path_buf(), runs.clone());
@@ -5485,8 +5485,8 @@ fn a_start_waiting_for_an_ai_choice_that_fails_to_save_does_not_build() {
 /// (#1290's review): the builder chosen in it is shown, not the one from before.
 #[test]
 fn a_role_save_that_fails_part_way_shows_what_was_saved() {
-    use craft_anything_ai::Role;
-    use craft_anything_ai::rebuild::StandIns;
+    use breakitdown_ai::Role;
+    use breakitdown_ai::rebuild::StandIns;
     let d = tempfile::tempdir().unwrap();
     let runs = StandIns::new();
     let (dir, r) = (d.path().to_path_buf(), runs.clone());
@@ -5511,8 +5511,8 @@ fn a_role_save_that_fails_part_way_shows_what_was_saved() {
 /// file. The file must hold the same AIs as the session, or the save drops the builder.
 #[test]
 fn a_role_save_while_the_session_is_busy_keeps_the_builder() {
-    use craft_anything_ai::Role;
-    use craft_anything_ai::rebuild::StandIns;
+    use breakitdown_ai::Role;
+    use breakitdown_ai::rebuild::StandIns;
     let d = tempfile::tempdir().unwrap();
     let runs = StandIns::new();
     let (dir, r) = (d.path().to_path_buf(), runs.clone());
@@ -5543,7 +5543,7 @@ fn ai_settings_in(mode: Mode) -> egui_kittest::Harness<'static, CraftApp> {
     let mut h = harness(move || {
         let mut a = demo::app(demo::engine(mode, true));
         a.state.settings_open = true;
-        a.state.settings_tab = craft_anything_ui_egui::state::SettingsTab::Ai;
+        a.state.settings_tab = breakitdown_ui_egui::state::SettingsTab::Ai;
         a.state.backend = Some("Claude".into());
         a
     });
@@ -5573,7 +5573,7 @@ fn an_ais_status_chip_is_as_tall_as_its_buttons() {
         let mut before = harness(move || {
             let mut a = demo::app(demo::engine(mode, true));
             a.state.settings_open = true;
-            a.state.settings_tab = craft_anything_ui_egui::state::SettingsTab::Ai;
+            a.state.settings_tab = breakitdown_ui_egui::state::SettingsTab::Ai;
             a.state.backend = None;
             a
         });
@@ -5623,7 +5623,7 @@ fn an_ais_row_names_its_kind() {
 #[test]
 fn the_custom_form_keeps_its_buttons_level_and_its_status_line_put() {
     let mut h = ai_settings();
-    h.state_mut().state.detect_tab = Some(craft_anything_ui_egui::detect_tabs::DetectTab::Custom);
+    h.state_mut().state.detect_tab = Some(breakitdown_ui_egui::detect_tabs::DetectTab::Custom);
     h.run_steps(3);
     let (add, test) = (h.get_by_label("Add").rect(), h.get_all_by_label("Test").last().expect("the form Test button").rect());
     assert_eq!(add.height(), test.height(), "Add {add:?} vs Test {test:?}");
@@ -5654,7 +5654,7 @@ fn the_custom_form_keeps_its_buttons_level_and_its_status_line_put() {
 #[test]
 fn a_new_service_in_the_custom_form_drops_the_old_models() {
     let mut h = ai_settings();
-    h.state_mut().state.detect_tab = Some(craft_anything_ui_egui::detect_tabs::DetectTab::Custom);
+    h.state_mut().state.detect_tab = Some(breakitdown_ui_egui::detect_tabs::DetectTab::Custom);
     h.state_mut().server_form.choice.models = vec!["qwen3:8b".into()];
     h.state_mut().server_form.choice.picked = "qwen3:8b".into();
     h.run_steps(3);
@@ -5665,7 +5665,7 @@ fn a_new_service_in_the_custom_form_drops_the_old_models() {
     h.get_by_label("OpenRouter").click();
     h.run_steps(2);
     let form = &h.state().server_form;
-    assert_eq!(craft_anything_ai::providers::services()[form.service].name, "OpenRouter");
+    assert_eq!(breakitdown_ai::providers::services()[form.service].name, "OpenRouter");
     assert!(form.choice.models.iter().all(|m| m != "qwen3:8b") && form.choice.picked != "qwen3:8b", "{:?}", form.choice);
 }
 
@@ -5673,7 +5673,7 @@ fn a_new_service_in_the_custom_form_drops_the_old_models() {
 #[test]
 fn a_new_service_in_the_custom_form_drops_the_typed_key() {
     let mut h = ai_settings();
-    h.state_mut().state.detect_tab = Some(craft_anything_ui_egui::detect_tabs::DetectTab::Custom);
+    h.state_mut().state.detect_tab = Some(breakitdown_ui_egui::detect_tabs::DetectTab::Custom);
     h.state_mut().server_form.key = "sk-test-0000".into();
     h.run_steps(3);
     h.get_by_label("Add").scroll_to_me();
@@ -5689,7 +5689,7 @@ fn a_new_service_in_the_custom_form_drops_the_typed_key() {
 #[test]
 fn an_unnamed_server_in_the_custom_form_can_be_tested() {
     let mut h = ai_settings();
-    h.state_mut().state.detect_tab = Some(craft_anything_ui_egui::detect_tabs::DetectTab::Custom);
+    h.state_mut().state.detect_tab = Some(breakitdown_ui_egui::detect_tabs::DetectTab::Custom);
     h.state_mut().server_form.address = "not an address".into();
     h.run_steps(3);
     h.get_all_by_label("Test").last().expect("the form Test button").click_accesskit();
@@ -5727,10 +5727,10 @@ fn first_run_key_field_lines_up_with_its_card() {
 #[test]
 fn a_key_card_picks_a_model() {
     let url = model_server();
-    let card = craft_anything_ai::Detected {
-        suggestion: craft_anything_ai::BackendConfig {
+    let card = breakitdown_ai::Detected {
+        suggestion: breakitdown_ai::BackendConfig {
             name: "Keyed".into(),
-            kind: craft_anything_ai::BackendKind::OpenaiCompatible,
+            kind: breakitdown_ai::BackendKind::OpenaiCompatible,
             model: "nomic-embed-text".into(),
             base_url: Some(url),
             ssh_host: None,
@@ -5742,7 +5742,7 @@ fn a_key_card_picks_a_model() {
     let mut h = harness(move || {
         let mut a = demo::app(demo::engine(Mode::Experienced, true));
         a.state.settings_open = true;
-        a.state.settings_tab = craft_anything_ui_egui::state::SettingsTab::Ai;
+        a.state.settings_tab = breakitdown_ui_egui::state::SettingsTab::Ai;
         a.detected = Some(vec![card]);
         a
     });
@@ -5773,7 +5773,7 @@ fn an_ais_buttons_wrap_to_the_column_they_start_in() {
     let mut h = harness_sized(egui::vec2(360.0, 900.0), || {
         let mut a = demo::app(demo::engine(Mode::Experienced, true));
         a.state.settings_open = true;
-        a.state.settings_tab = craft_anything_ui_egui::state::SettingsTab::Ai;
+        a.state.settings_tab = breakitdown_ui_egui::state::SettingsTab::Ai;
         a.backends.retain(|backend| backend.name == "Claude");
         assert_eq!(a.backends.len(), 1, "the fixture needs one saved API backend");
         a.state.backend = Some("Claude".into());
@@ -5849,13 +5849,13 @@ fn a_number_box_is_a_control_tall_and_one_width() {
         let mut h = harness(move || {
             let mut a = demo::app(demo::engine(mode, true));
             a.state.settings_open = true;
-            a.state.settings_tab = craft_anything_ui_egui::state::SettingsTab::Builds;
+            a.state.settings_tab = breakitdown_ui_egui::state::SettingsTab::Builds;
             a
         });
         h.run_steps(3);
         let boxes: Vec<egui::Rect> = h.query_all_by_role(egui::accesskit::Role::SpinButton).map(|n| n.rect()).collect();
         assert!(boxes.len() >= 2, "{mode:?}: the Builds tab has number boxes");
-        let control = craft_anything_ui_egui::theme::ControlSize::Medium.height();
+        let control = breakitdown_ui_egui::theme::ControlSize::Medium.height();
         for b in &boxes {
             assert_eq!(b.height(), control, "{mode:?}: number box {b:?} vs a control {control}");
             assert_eq!(b.width(), boxes[0].width(), "{mode:?}: number box {b:?} vs {:?}", boxes[0]);
@@ -5871,7 +5871,7 @@ fn picking_comfyui_shows_its_settings_lined_up_and_tests_the_server() {
     let mut h = harness(|| {
         let mut a = demo::app(demo::engine(Mode::Beginner, true));
         a.state.settings_open = true;
-        a.state.settings_tab = craft_anything_ui_egui::state::SettingsTab::Builds;
+        a.state.settings_tab = breakitdown_ui_egui::state::SettingsTab::Builds;
         a
     });
     h.run_steps(3);
@@ -5958,7 +5958,7 @@ fn settings_about_shows_the_apps_version() {
 /// build" show. Another project's program of the same name there doesn't count.
 #[test]
 fn a_workspace_members_build_shows_play_on_the_project_screen() {
-    use craft_anything_engine::workspace::{TargetRef, Workspace};
+    use breakitdown_engine::workspace::{TargetRef, Workspace};
     let d = tempfile::tempdir().unwrap();
     let ws = Workspace::create(&d.path().join("projects"), "Snake", "A snake game in Rust", TargetRef::None).unwrap();
     std::fs::write(ws.root.join("Cargo.toml"), "[workspace]\nmembers = [\"app\"]\nresolver = \"2\"\n").unwrap();
@@ -6007,8 +6007,8 @@ fn a_workspace_members_build_shows_play_on_the_project_screen() {
 /// (`CARGO_TARGET_DIR` here), not where this test process's environment does.
 #[test]
 fn the_project_screen_looks_where_the_sessions_cargo_environment_says() {
-    use craft_anything_engine::outputs::CargoEnv;
-    use craft_anything_engine::workspace::{TargetRef, Workspace};
+    use breakitdown_engine::outputs::CargoEnv;
+    use breakitdown_engine::workspace::{TargetRef, Workspace};
     let d = tempfile::tempdir().unwrap();
     let ws = Workspace::create(&d.path().join("projects"), "Snake", "A snake game in Rust", TargetRef::None).unwrap();
     let app = ws.app_dir();
@@ -6049,7 +6049,7 @@ fn the_project_screen_looks_where_the_sessions_cargo_environment_says() {
 /// this" puts the keyboard in the agent's box with that record attached to the next message.
 #[test]
 fn saved_findings_are_browsed_and_asked_about_by_keyboard() {
-    use craft_anything_ui_egui::state::Fill;
+    use breakitdown_ui_egui::state::Fill;
     use egui_kittest::kittest::NodeT;
     let mut h = harness(|| {
         let mut a = demo::app(demo::engine(Mode::Experienced, true));
@@ -6080,7 +6080,7 @@ fn saved_findings_are_browsed_and_asked_about_by_keyboard() {
     }
     assert!(h.get_by_label(&label(&h, "Decompiled")).is_focused(), "Tab reaches the kinds in order");
     h.key_press(egui::Key::Enter);
-    assert!(wait(&mut h, |a| a.state.saved_group == craft_anything_engine::tools::evidence_groups::Group::Decompiled
+    assert!(wait(&mut h, |a| a.state.saved_group == breakitdown_engine::tools::evidence_groups::Group::Decompiled
         && matches!(a.state.lists.get(&RailKind::Saved), Some(Fill::Value(v)) if v["group"] == "decompiled")));
     h.run_steps(2);
     assert_eq!(selected(&h, "Decompiled"), Some(true), "the kind showing is reported as on (egui reports a selected state as toggled)");

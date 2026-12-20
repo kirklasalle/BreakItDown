@@ -2,10 +2,10 @@
 //!
 //! Pure and synchronous (no clock, threads or file system), so it is safe in the browser.
 
-use craft_anything_analysis::js_inventory::sniff_kind;
-use craft_anything_analysis::native;
-use craft_anything_evidence::{Confidence, sha256_hex};
-use craft_anything_formats::{entropy, parse_binary};
+use breakitdown_analysis::js_inventory::sniff_kind;
+use breakitdown_analysis::native;
+use breakitdown_evidence::{Confidence, sha256_hex};
+use breakitdown_formats::{entropy, parse_binary};
 use serde_json::Value;
 
 /// Largest file the page reads (browser memory is the limit; the desktop app has none).
@@ -67,7 +67,7 @@ pub fn look(file_name: &str, bytes: &[u8]) -> Look {
 
 /// A plain description of a sniffed kind, and where to look next.
 fn describe(kind: &str) -> (&'static str, &'static str) {
-    const DESKTOP: &str = "Open it in the Craft Anything desktop app to look inside.";
+    const DESKTOP: &str = "Open it in the BreakItDown desktop app to look inside.";
     match kind {
         "wasm" => ("a WebAssembly module (code that runs in browsers and other hosts)", DESKTOP),
         "dex" => ("Android app code (a DEX file)", DESKTOP),

@@ -2,8 +2,8 @@
 
 use crate::output::Format;
 use crate::{emit, fail, out};
+use breakitdown_setup::{ActionKind, CheckStatus, DoctorRequest, Host, PlanRequest};
 use clap::Args;
-use craft_anything_setup::{ActionKind, CheckStatus, DoctorRequest, Host, PlanRequest};
 use serde_json::{Value, json};
 use std::io::IsTerminal as _;
 
@@ -49,7 +49,7 @@ fn confirm(question: &str) -> bool {
     std::io::stdin().read_line(&mut line).is_ok() && matches!(line.trim(), "y" | "Y" | "yes")
 }
 
-fn print_plan(plan: &craft_anything_setup::Plan) {
+fn print_plan(plan: &breakitdown_setup::Plan) {
     out(&format!("Register: {}", plan.command.join(" ")));
     for a in &plan.actions {
         let v = serde_json::to_value(a).unwrap_or(Value::Null);
@@ -77,12 +77,12 @@ fn print_plan(plan: &craft_anything_setup::Plan) {
 
 pub fn setup(a: &SetupArgs, f: Format) -> u8 {
     let host = Host::current();
-    let command = match craft_anything_setup::default_command() {
+    let command = match breakitdown_setup::default_command() {
         Ok(c) => c,
         Err(e) => return fail(&e, f),
     };
     let req = PlanRequest { clients: a.clients.clone(), all_detected: a.all_detected, command, include_skill: !a.no_skill };
-    let plan = match craft_anything_setup::plan(&host, &req) {
+    let plan = match breakitdown_setup::plan(&host, &req) {
         Ok(p) => p,
         Err(e) => return fail(&e, f),
     };
@@ -118,7 +118,7 @@ pub fn setup(a: &SetupArgs, f: Format) -> u8 {
         }
         return 1;
     }
-    let report = craft_anything_setup::apply(&plan);
+    let report = breakitdown_setup::apply(&plan);
     if human(f) {
         for r in &report.results {
             let v = serde_json::to_value(r).unwrap_or(Value::Null);
@@ -131,7 +131,7 @@ pub fn setup(a: &SetupArgs, f: Format) -> u8 {
         }
         out(&format!("status: {}", report.status));
         if !report.restart.is_empty() {
-            out(&format!("Restart {} to load Craft Anything.", report.restart.join(", ")));
+            out(&format!("Restart {} to load BreakItDown.", report.restart.join(", ")));
         }
     } else {
         emit(&serde_json::to_value(&report).unwrap_or(Value::Null), f);
@@ -142,7 +142,7 @@ pub fn setup(a: &SetupArgs, f: Format) -> u8 {
 pub fn doctor(a: &DoctorArgs, f: Format) -> u8 {
     let host = Host::current();
     let req = DoctorRequest { clients: a.clients.clone(), extra: crate::ai_cmd::doctor_checks(), ..DoctorRequest::default() };
-    let report = craft_anything_setup::doctor(&host, &req);
+    let report = breakitdown_setup::doctor(&host, &req);
     if human(f) {
         for c in &report.checks {
             let st = match c.status {
@@ -164,13 +164,13 @@ pub fn doctor(a: &DoctorArgs, f: Format) -> u8 {
 }
 
 pub fn uninstall(_a: &UninstallArgs, f: Format) -> u8 {
-    let report = craft_anything_setup::uninstall(&Host::current());
+    let report = breakitdown_setup::uninstall(&Host::current());
     // Coding-agent sessions a build left running when the app was killed, which the agent's own
     // service would otherwise resume after we're gone (#1115).
-    let logs = craft_anything_ai::failure_log::dir_in(&craft_anything_engine::settings::config_dir());
-    let sessions = craft_anything_ai::cli_agents::unfinished::sweep(
-        &craft_anything_ai::cli_agents::unfinished::dir_in(&logs),
-        &craft_anything_ai::cli_agents::adapters::AgentAdapters::default(),
+    let logs = breakitdown_ai::failure_log::dir_in(&breakitdown_engine::settings::config_dir());
+    let sessions = breakitdown_ai::cli_agents::unfinished::sweep(
+        &breakitdown_ai::cli_agents::unfinished::dir_in(&logs),
+        &breakitdown_ai::cli_agents::adapters::AgentAdapters::default(),
     );
     let mut v = serde_json::to_value(&report).unwrap_or(Value::Null);
     if let Some(o) = v.as_object_mut() {

@@ -1,5 +1,5 @@
 [package]
-name = "craft-anything-js"
+name = "breakitdown-js"
 description = "JavaScript, Electron and web-bundle analysis for Craft Anything"
 version.workspace = true
 edition.workspace = true
@@ -10,7 +10,7 @@ publish = false
 workspace = true
 
 [dependencies]
-craft-anything-formats = { workspace = true }
+breakitdown-formats = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
@@ -26,4 +26,4 @@ oxc_codegen = { workspace = true }
 oxc_semantic = { workspace = true }
 
 [dev-dependencies]
-craft-anything-testkit = { workspace = true }
+breakitdown-testkit = { workspace = true }

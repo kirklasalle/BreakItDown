@@ -1,7 +1,7 @@
-//! Turn `craft-anything-cli <tool> [path] [--json '{..}' | @file.json] [--key value…]` into tool params,
+//! Turn `breakitdown-cli <tool> [path] [--json '{..}' | @file.json] [--key value…]` into tool params,
 //! using the tool's JSON schema to type each flag.
 
-use craft_anything_engine::{Requires, ToolSpec};
+use breakitdown_engine::{Requires, ToolSpec};
 use serde_json::{Map, Value, json};
 
 /// A parsed tool invocation.
@@ -279,7 +279,7 @@ fn nested_fields(schema: &Value, prop: &Value, path: &str, depth: usize, out: &m
 pub fn help(spec: &ToolSpec, schema: &Value) -> String {
     let props = schema_props(schema);
     let req = required(schema);
-    let mut s = format!("{} — {}\n\n{}\n\nUsage: craft-anything-cli {}", spec.cli_name(), spec.title, spec.summary, spec.cli_name());
+    let mut s = format!("{} — {}\n\n{}\n\nUsage: breakitdown-cli {}", spec.cli_name(), spec.title, spec.summary, spec.cli_name());
     if spec.requires == Requires::Target {
         s.push_str(" <target-path>");
     }
@@ -312,7 +312,7 @@ pub fn help(spec: &ToolSpec, schema: &Value) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use craft_anything_engine::Registry;
+    use breakitdown_engine::Registry;
 
     // The tests use built-in tools, whose schema is their own type's.
     fn parse(spec: &ToolSpec, args: &[String]) -> Result<ToolInvocation, String> {

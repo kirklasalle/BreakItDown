@@ -1,5 +1,5 @@
 [package]
-name = "craft-anything-analysis"
+name = "breakitdown-analysis"
 description = "Analyzers that turn parsed targets into evidence for Craft Anything"
 version.workspace = true
 edition.workspace = true
@@ -10,12 +10,12 @@ publish = false
 workspace = true
 
 [dependencies]
-craft-anything-evidence = { workspace = true }
-craft-anything-formats = { workspace = true }
-craft-anything-disasm = { workspace = true }
-craft-anything-js = { workspace = true }
+breakitdown-evidence = { workspace = true }
+breakitdown-formats = { workspace = true }
+breakitdown-disasm = { workspace = true }
+breakitdown-js = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 
 [dev-dependencies]
-craft-anything-testkit = { workspace = true }
+breakitdown-testkit = { workspace = true }

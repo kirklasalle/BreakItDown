@@ -1,13 +1,13 @@
 //! The Raw tab of the Advanced console (#547): each agent's raw stream (what it was sent, what
 //! it sent back, its tool calls and their results) as it happens, one tab per agent. The record
-//! is `craft_anything_ai::raw`; this screen only reads it from memory.
+//! is `breakitdown_ai::raw`; this screen only reads it from memory.
 
 use crate::i18n::{tr, trf};
 use crate::theme::{self, Tokens};
 use crate::{CraftApp, icons, widgets};
-use craft_anything_ai::AgentEvent;
-use craft_anything_ai::raw::{RawEntry, RawFilter, RawKind, RawStreams};
-use craft_anything_ai::rebuild::RunEvent;
+use breakitdown_ai::AgentEvent;
+use breakitdown_ai::raw::{RawEntry, RawFilter, RawKind, RawStreams};
+use breakitdown_ai::rebuild::RunEvent;
 use egui::{RichText, Ui};
 use std::path::{Path, PathBuf};
 

@@ -3,15 +3,15 @@
 //! Everything here talks plain, unencrypted HTTP and WebSocket to a *loopback* address only
 //! (`127.0.0.1` or `[::1]`), either an endpoint the user started (Chrome launched with
 //! `--remote-debugging-port`) or one we launched ourselves through
-//! [`craft_anything_platform::process`]. There is no TLS because `ws:` to loopback never needs it.
+//! [`breakitdown_platform::process`]. There is no TLS because `ws:` to loopback never needs it.
 //!
 //! The WebSocket framing is hand-rolled over [`std::net::TcpStream`] so that every read and write
 //! is bounded by a wall-clock deadline, cooperatively cancellable, and capped in size. This mirrors
 //! the loopback HTTP client used for the JEB bridge. We never follow redirects, never keep more than
 //! a fixed number of bytes, and poison the connection on any malformed frame.
 
-use craft_anything_evidence::{ErrorCode, ToolError};
-use craft_anything_platform::cancel::CancelToken;
+use breakitdown_evidence::{ErrorCode, ToolError};
+use breakitdown_platform::cancel::CancelToken;
 use serde_json::{Value, json};
 use std::collections::VecDeque;
 use std::io::{ErrorKind, Read, Write};

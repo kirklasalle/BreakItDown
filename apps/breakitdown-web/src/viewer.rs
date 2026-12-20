@@ -1,7 +1,7 @@
 //! The page: a welcome screen, drag and drop (and an Open button), then the answer.
 
 use crate::triage::{Look, MAX_BYTES, look};
-use craft_anything_evidence::Confidence;
+use breakitdown_evidence::Confidence;
 use egui::{Align, Color32, FontData, FontDefinitions, FontFamily, FontId, Label, Layout, RichText, TextStyle, vec2};
 #[allow(clippy::disallowed_types)] // The browser has one thread: nothing can wait here.
 use std::sync::{Arc, Mutex, PoisonError};
@@ -118,7 +118,7 @@ impl Viewer {
                     ui.allocate_ui_with_layout(vec2(width, 0.0), Layout::top_down(Align::Min), |ui| {
                         ui.set_width(width);
                         ui.vertical_centered(|ui| {
-                            centered(ui, RichText::new("Craft Anything").small().color(TEXT_DIM));
+                            centered(ui, RichText::new("BreakItDown").small().color(TEXT_DIM));
                             ui.add_space(4.0);
                             let size = if width < NARROW_COLUMN { 28.0 } else { 32.0 };
                             centered(ui, RichText::new("Inspect a file").heading().size(size));

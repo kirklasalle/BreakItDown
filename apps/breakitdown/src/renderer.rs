@@ -127,7 +127,7 @@ pub fn remembered(dir: &Path, app_version: &str) -> Option<Renderer> {
 pub fn remember(dir: &Path, app_version: &str, renderer: Renderer) {
     let text = format!("format={FORMAT}\napp={app_version}\nrenderer={}\n", renderer.name());
     if std::fs::create_dir_all(dir).is_ok()
-        && let Err(e) = craft_anything_platform::fs::write_atomic(&file(dir), text.as_bytes())
+        && let Err(e) = breakitdown_platform::fs::write_atomic(&file(dir), text.as_bytes())
     {
         log::warn!("couldn't remember the renderer: {e}");
     }

@@ -1,10 +1,10 @@
 //! One record for each HTTP call to an API backend. Recording never fails the call.
 
 use crate::model::{Stop, Usage};
-use craft_anything_engine::ai_requests::{self, AiRequest, RequestResult, RequestType};
-use craft_anything_engine::journal;
-use craft_anything_evidence::{ErrorCode, ToolError};
-use craft_anything_platform::sync::Mutex;
+use breakitdown_engine::ai_requests::{self, AiRequest, RequestResult, RequestType};
+use breakitdown_engine::journal;
+use breakitdown_evidence::{ErrorCode, ToolError};
+use breakitdown_platform::sync::Mutex;
 use std::collections::{BTreeMap, VecDeque};
 use std::path::PathBuf;
 use std::sync::PoisonError;
@@ -93,7 +93,7 @@ pub(crate) fn retry_at(backend: &str, at: Instant, refused: bool) -> Shown {
     table().show(backend, Progress::Retry { at, refused }, Instant::now(), None)
 }
 
-fn table() -> craft_anything_platform::sync::MutexGuard<'static, Table> {
+fn table() -> breakitdown_platform::sync::MutexGuard<'static, Table> {
     TABLE.lock().unwrap_or_else(PoisonError::into_inner)
 }
 

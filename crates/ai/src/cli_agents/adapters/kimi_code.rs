@@ -79,7 +79,7 @@ impl AgentAdapter for KimiCode {
     }
 
     fn check_tool_server(&self, stop: &CancelToken) -> Result<(), ToolError> {
-        cli_can_start(craft_anything_platform::self_cli_path().as_deref(), stop)
+        cli_can_start(breakitdown_platform::self_cli_path().as_deref(), stop)
     }
 
     /// Extra arguments would land before `acp`, and `--yolo`/`--auto` there would approve

@@ -2,7 +2,7 @@
 //! HTTP + WebSocket server that speaks a few CDP messages. No real browser is started.
 
 use crate::{CallOptions, Caller, Engine};
-use craft_anything_evidence::{ErrorCode, ToolError};
+use breakitdown_evidence::{ErrorCode, ToolError};
 use serde_json::{Value, json};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -166,7 +166,7 @@ fn ws_write(stream: &mut TcpStream, text: &str) {
 }
 
 fn serve_ws(stream: &mut TcpStream, dialog_answered: Arc<AtomicBool>, dialog: bool) {
-    let bundle = craft_anything_testkit::electron::WEBPACK_BUNDLE;
+    let bundle = breakitdown_testkit::electron::WEBPACK_BUNDLE;
     let mut dialog_sent = false;
     while let Some(msg) = ws_read(stream) {
         let req: Value = match serde_json::from_str(&msg) {
@@ -752,7 +752,7 @@ fn compare_captures_is_pure() {
 
 /// Build a minimal web_page_show evidence record for compare tests.
 fn make_capture(scripts: &[&str], elements: &[&str]) -> Value {
-    use craft_anything_evidence::{Authority, Confidence, EvidenceBuilder, Subject};
+    use breakitdown_evidence::{Authority, Confidence, EvidenceBuilder, Subject};
     let mut by_name = serde_json::Map::new();
     for el in elements {
         by_name.insert((*el).to_string(), json!(1));
@@ -1101,10 +1101,10 @@ fn coverage_records_the_scripts_it_shows() {
 }
 
 /// A loopback server that answers every GET with `body` and records the request paths.
-fn map_server(body: &'static str) -> (String, Arc<craft_anything_platform::sync::Mutex<Vec<String>>>) {
+fn map_server(body: &'static str) -> (String, Arc<breakitdown_platform::sync::Mutex<Vec<String>>>) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let origin = format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port());
-    let seen = Arc::new(craft_anything_platform::sync::Mutex::new(Vec::new()));
+    let seen = Arc::new(breakitdown_platform::sync::Mutex::new(Vec::new()));
     let seen2 = seen.clone();
     std::thread::spawn(move || {
         for s in listener.incoming() {

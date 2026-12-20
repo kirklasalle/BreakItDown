@@ -1,5 +1,5 @@
-use craft_anything_formats::{packed::PackedFormat, pyinstaller::PyInstaller};
-use craft_anything_testkit::packed::pyinstaller;
+use breakitdown_formats::{packed::PackedFormat, pyinstaller::PyInstaller};
+use breakitdown_testkit::packed::pyinstaller;
 
 /// A damaged TOC name must not turn padding into an extractable file identity.
 #[test]

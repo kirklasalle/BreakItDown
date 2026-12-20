@@ -6,10 +6,10 @@
 use crate::i18n::{tr, trf};
 use crate::theme::Tokens;
 use crate::{CraftApp, Done, widgets};
-use craft_anything_ai::openai::ListedModel;
-use craft_anything_ai::{BackendKind, TestReport};
-use craft_anything_engine::evidence::ToolError;
-use craft_anything_engines::assets::comfyui::{self, ComfyStatus};
+use breakitdown_ai::openai::ListedModel;
+use breakitdown_ai::{BackendKind, TestReport};
+use breakitdown_engine::evidence::ToolError;
+use breakitdown_engines::assets::comfyui::{self, ComfyStatus};
 use egui::{Ui, Vec2};
 use std::collections::BTreeMap;
 use std::time::Duration;
@@ -196,7 +196,7 @@ impl ModelChoice {
                         Start::Chat => Some(&self.default_model)
                             .filter(|d| models.contains(d))
                             .cloned()
-                            .or_else(|| craft_anything_ai::first_chat_model(&models))
+                            .or_else(|| breakitdown_ai::first_chat_model(&models))
                             .unwrap_or_default(),
                     };
                 }

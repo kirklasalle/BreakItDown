@@ -422,5 +422,3 @@ O autor, a origem e a licença de cada um estão registrados em [ATTRIBUTION.md]
 
 As capturas de tela mostram projetos de exemplo criados para elas: example.com, um jogo da cobrinha
 e um pequeno programa de calculadora.
-
-

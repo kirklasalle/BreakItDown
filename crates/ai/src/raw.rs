@@ -14,7 +14,7 @@
 //! the entries back: the GUI draws them, the CLI prints them.
 
 use crate::AgentEvent;
-use craft_anything_engine::journal;
+use breakitdown_engine::journal;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::VecDeque;

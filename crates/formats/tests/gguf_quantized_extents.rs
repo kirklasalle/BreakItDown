@@ -1,4 +1,4 @@
-use craft_anything_formats::ai_model;
+use breakitdown_formats::ai_model;
 
 fn tensor_header(kind: u32, shape: &[u64], offset: u64) -> Vec<u8> {
     tensor_header_with_order(kind, shape, offset, false)

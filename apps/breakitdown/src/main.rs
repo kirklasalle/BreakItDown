@@ -2,9 +2,9 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use craft_anything_ai::AiHub;
-use craft_anything_engine::{Engine, Session, Settings};
-use craft_anything_ui_egui::CraftApp;
+use breakitdown_ai::AiHub;
+use breakitdown_engine::{Engine, Session, Settings};
+use breakitdown_ui_egui::CraftApp;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -65,7 +65,7 @@ fn prepare_launch() -> Option<build_flavor::Launch> {
         return None;
     }
     if let Some(root) = launch.override_dir()
-        && craft_anything_engine::settings::set_config_dir_override(root.to_path_buf()).is_err()
+        && breakitdown_engine::settings::set_config_dir_override(root.to_path_buf()).is_err()
     {
         report_launch_profile_error("config directory override was already selected");
         std::process::exit(2);
@@ -121,7 +121,7 @@ fn main() -> eframe::Result {
     log::info!("starting {} (pid {})", if is_nightly { nightly_version_line() } else { env!("CARGO_PKG_VERSION").to_owned() }, std::process::id());
     // A driver that crashes natively leaves nothing behind but this mark (#74): the start after it
     // draws another way (on Windows, the next renderer, which is kept once it works).
-    let config = craft_anything_engine::settings::config_dir();
+    let config = breakitdown_engine::settings::config_dir();
     let last_failed = start_guard::last_start_failed(&config);
     if last_failed {
         log::warn!("the last start never opened its window");
@@ -133,9 +133,9 @@ fn main() -> eframe::Result {
 
     let settings = Settings::load();
     let mut session = Session::new(settings);
-    let plugins = craft_anything_engine::plugins::install(&mut session);
-    let mut layer_tools = craft_anything_ai::tools();
-    layer_tools.extend(craft_anything_setup::tools::specs());
+    let plugins = breakitdown_engine::plugins::install(&mut session);
+    let mut layer_tools = breakitdown_ai::tools();
+    layer_tools.extend(breakitdown_setup::tools::specs());
     let engine = Engine::shared_with(session, layer_tools, plugins);
     let hub = Arc::new(AiHub::new(engine.clone()));
     // Before the window opens, while no session lock is held (#1225).
@@ -152,8 +152,7 @@ fn main() -> eframe::Result {
     // The built-in adapters alone: a fork's adapters register elsewhere, and records they own are
     // kept and cleaned at the next turn.
     if let Err(e) = std::thread::Builder::new().name("unfinished-sessions".into()).spawn(move || {
-        let said =
-            craft_anything_ai::cli_agents::unfinished::sweep_at_startup(&startup_config, &craft_anything_ai::cli_agents::adapters::AgentAdapters::built_in());
+        let said = breakitdown_ai::cli_agents::unfinished::sweep_at_startup(&startup_config, &breakitdown_ai::cli_agents::adapters::AgentAdapters::built_in());
         for text in said {
             log::info!("{text}");
         }
@@ -184,7 +183,7 @@ fn main() -> eframe::Result {
     let icon_bytes: &[u8] = if build_flavor::COMPILED == build_flavor::BuildFlavor::NightlyV1 {
         include_bytes!("../../../assets/app-icon/breakitdown-nightly.png")
     } else {
-        craft_anything_ui_egui::APP_ICON_PNG
+        breakitdown_ui_egui::APP_ICON_PNG
     };
     let icon = if cfg!(target_os = "macos") { None } else { eframe::icon_data::from_png_bytes(icon_bytes).ok() };
     let viewport = viewport.with_icon(Arc::new(icon.unwrap_or_default()));
@@ -271,7 +270,7 @@ fn main() -> eframe::Result {
                 return run;
             }
             // Without a window the app would just vanish (#166): say why, and where the log is.
-            let log = craft_anything_engine::settings::config_dir().join("desktop.log");
+            let log = breakitdown_engine::settings::config_dir().join("desktop.log");
             #[cfg(windows)]
             let retry = next_start_note(renderer, shown.load(std::sync::atomic::Ordering::Relaxed));
             #[cfg(not(windows))]
@@ -421,7 +420,7 @@ fn pick_renderer(config: &std::path::Path, last_failed: bool) -> Option<renderer
 fn relaunch(args: &[String]) -> bool {
     let started = std::env::current_exe()
         .map_err(|e| e.to_string())
-        .and_then(|exe| craft_anything_platform::process::Launch::new(&exe).args(args).label("Craft Anything").start().map_err(|e| e.to_string()));
+        .and_then(|exe| breakitdown_platform::process::Launch::new(&exe).args(args).label("Craft Anything").start().map_err(|e| e.to_string()));
     if let Err(e) = &started {
         log::warn!("couldn't start again: {e}");
     }
@@ -494,10 +493,11 @@ const LOG_MAX: u64 = 512 * 1024;
 /// panics, which would otherwise vanish with the window.
 fn log_to_file() {
     use std::io::Write as _;
-    struct FileLog(craft_anything_platform::sync::Mutex<Option<std::fs::File>>);
+    struct FileLog(breakitdown_platform::sync::Mutex<Option<std::fs::File>>);
     impl log::Log for FileLog {
         fn enabled(&self, m: &log::Metadata<'_>) -> bool {
-            m.level() <= log::Level::Warn || (m.level() <= log::Level::Info && m.target().starts_with("craft_anything"))
+            m.level() <= log::Level::Warn
+                || (m.level() <= log::Level::Info && (m.target().starts_with("breakitdown") || m.target().starts_with("craft_anything")))
         }
         fn log(&self, r: &log::Record<'_>) {
             if !self.enabled(r.metadata()) {
@@ -512,12 +512,12 @@ fn log_to_file() {
         }
         fn flush(&self) {}
     }
-    let dir = craft_anything_engine::settings::config_dir();
+    let dir = breakitdown_engine::settings::config_dir();
     let path = dir.join("desktop.log");
     let _ = std::fs::create_dir_all(&dir);
     let fresh = std::fs::metadata(&path).is_ok_and(|m| m.len() > LOG_MAX);
     let file = std::fs::OpenOptions::new().create(true).append(!fresh).write(true).truncate(fresh).open(&path).ok();
-    if log::set_logger(Box::leak(Box::new(FileLog(craft_anything_platform::sync::Mutex::new(file))))).is_ok() {
+    if log::set_logger(Box::leak(Box::new(FileLog(breakitdown_platform::sync::Mutex::new(file))))).is_ok() {
         log::set_max_level(log::LevelFilter::Info);
     }
     let default_hook = std::panic::take_hook();
@@ -525,7 +525,7 @@ fn log_to_file() {
         log::error!("panic: {info}");
         default_hook(info);
     }));
-    craft_anything_platform::sync::start_watchdog(craft_anything_engine::settings::config_dir().join("logs"));
+    breakitdown_platform::sync::start_watchdog(breakitdown_engine::settings::config_dir().join("logs"));
 }
 
 #[cfg(test)]

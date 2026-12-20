@@ -10,8 +10,8 @@
 use super::native_common::spec;
 use super::web_common::{self, Browser, LaunchOptions, Secrets};
 use crate::tool::{Ctx, Effects, Requires, ToolOutput, ToolSpec, Toolset, parse_params, schema_of};
-use craft_anything_engines::cdp::{self, CdpClient, Deadline, PAGE_MAX_MESSAGE};
-use craft_anything_evidence::{Authority, Confidence, Coverage, CoverageStatus, EvidenceBuilder, Limitation, Location, Subject, ToolError};
+use breakitdown_engines::cdp::{self, CdpClient, Deadline, PAGE_MAX_MESSAGE};
+use breakitdown_evidence::{Authority, Confidence, Coverage, CoverageStatus, EvidenceBuilder, Limitation, Location, Subject, ToolError};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -170,7 +170,7 @@ pub(crate) fn deadline(ctx: &Ctx<'_>, timeout_secs: u64) -> Result<Deadline, Too
     Ok(Deadline::new(Duration::from_secs(timeout_secs), ctx.cancel.clone()))
 }
 
-pub(crate) fn browser_env(clean_room: bool, b: &Browser) -> craft_anything_evidence::Environment {
+pub(crate) fn browser_env(clean_room: bool, b: &Browser) -> breakitdown_evidence::Environment {
     web_common::cdp_env(clean_room, Some(b.version.clone()))
 }
 
@@ -506,7 +506,7 @@ fn collect_scripts(client: &mut CdpClient, events: &[cdp::CdpEvent], want_source
             row["media_type"] = json!("application/javascript");
             row["charset"] = json!("utf-8");
             row["bytes"] = json!(t.len());
-            row["sha256"] = json!(craft_anything_evidence::sha256_hex(t.as_bytes()));
+            row["sha256"] = json!(breakitdown_evidence::sha256_hex(t.as_bytes()));
             row["text"] = json!(t);
         }
         json_rows.push(row);
@@ -747,11 +747,11 @@ fn json_outline_limitation(result: &Value) -> Option<Limitation> {
 /// Write the requests and answers a browser run kept as a HAR 1.2 recording, which
 /// `web_standin_build` reads, so a rebuilt front end can be given recorded answers (#1838).
 pub fn write_recording(requests: &[Value], path: &std::path::Path) -> Result<(), ToolError> {
-    let har = craft_anything_analysis::web_har::har_from_network(requests, &craft_anything_analysis::web_har::utc_iso_now());
+    let har = breakitdown_analysis::web_har::har_from_network(requests, &breakitdown_analysis::web_har::utc_iso_now());
     let bytes = serde_json::to_vec_pretty(&har).map_err(|e| ToolError::internal(format!("the recording couldn't be written: {e}")))?;
     // The bodies are a person's traffic, not declared secrets: private permissions keep other
     // users on the machine out of the file, as the stand-in built from it already does.
-    craft_anything_platform::write_atomic_private(path, &bytes)
+    breakitdown_platform::write_atomic_private(path, &bytes)
 }
 
 fn collect_websockets(events: &[cdp::CdpEvent], secrets: &mut Secrets) -> Value {
@@ -967,7 +967,7 @@ fn passive_evidence(
     dropped: u64,
     declared_secrets: usize,
     redactions: u64,
-) -> Result<craft_anything_evidence::Evidence, ToolError> {
+) -> Result<breakitdown_evidence::Evidence, ToolError> {
     let outlines_partial = json_outline_limitation(&result);
     let mut b = EvidenceBuilder::new(op, Subject { kind: "website".into(), sha256: None, name: Some(origin.to_string()) }, browser_env(clean_room, browser))
         .params(json!({"endpoint": browser.endpoint.origin, "sensitive_value_declarations": declared_secrets}))
@@ -1046,7 +1046,7 @@ fn web_page_js_analyze(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, T
     let cap = cap?;
 
     // Build an AppInput from the fetched script sources and reuse the built-in JS analyser.
-    use craft_anything_analysis::js_app::{AppFile, AppInput, AppOptions, analyze_application};
+    use breakitdown_analysis::js_app::{AppFile, AppInput, AppOptions, analyze_application};
     let mut input = AppInput { label: page_url.clone(), format: "web".into(), ..Default::default() };
     let mut source_maps: Vec<Value> = Vec::new();
     for s in &cap.scripts {
@@ -1064,7 +1064,7 @@ fn web_page_js_analyze(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, T
         }
     }
     if input.files.is_empty() {
-        return Err(ToolError::new(craft_anything_evidence::ErrorCode::FeatureMissing, "the page exposed no readable script sources over CDP")
+        return Err(ToolError::new(breakitdown_evidence::ErrorCode::FeatureMissing, "the page exposed no readable script sources over CDP")
             .with_remediation("Some pages block source access; try web_page_show, or export and analyse the scripts offline."));
     }
     let cancel = ctx.cancel.clone();
@@ -1131,7 +1131,7 @@ fn script_path(url: &str) -> String {
 /// loopback origin (literal 127.0.0.1 or [::1] with a port); record others unfetched.
 fn resolve_source_map(_browser: &Browser, declared: &str, script_url: &str, dl: &Deadline) -> Value {
     if declared.starts_with("data:") {
-        match craft_anything_formats::sourcemap::decode_data_url(declared) {
+        match breakitdown_formats::sourcemap::decode_data_url(declared) {
             Some(bytes) => {
                 json!({"declared_url": "inline data: URL", "effective_url": "inline", "fetched": true, "bytes": bytes.len(), "script": web_common::sanitize_url(script_url)})
             }
@@ -1314,7 +1314,7 @@ fn web_mcp_tools_list(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, To
             }
             (true, tools, "tools are advertised only; none were invoked")
         }
-        Err(e) if e.code == craft_anything_evidence::ErrorCode::FeatureMissing => {
+        Err(e) if e.code == breakitdown_evidence::ErrorCode::FeatureMissing => {
             (false, Vec::new(), "this browser does not implement the experimental WebMCP CDP domain")
         }
         Err(e) => return cleanup_then_err(&mut client, &dl, e),
@@ -1384,7 +1384,7 @@ fn web_page_screenshot_take(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutp
     let data = shot
         .get("data")
         .and_then(Value::as_str)
-        .ok_or_else(|| ToolError::new(craft_anything_evidence::ErrorCode::GarbledOutput, "the browser returned no screenshot data"))?;
+        .ok_or_else(|| ToolError::new(breakitdown_evidence::ErrorCode::GarbledOutput, "the browser returned no screenshot data"))?;
     let bytes = web_common::b64_decode(data)?;
     let artifact = web_common::png_artifact(&bytes)?;
     let summary =
@@ -1720,7 +1720,7 @@ fn web_pixels_compare(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, To
         format!("{} of {} pixel(s) differ (max channel delta {}).", diff["differing_pixels"], diff["total_pixels"], diff["max_channel_delta"])
     };
     let ev = EvidenceBuilder::new("web_pixels_compare", Subject { kind: "comparison".into(), sha256: None, name: Some("screenshots".into()) }, super::artifact_tools::env(ctx))
-        .params(json!({"tolerance": p.tolerance, "common_area": p.common_area, "before_sha256": craft_anything_evidence::sha256_hex(&a), "after_sha256": craft_anything_evidence::sha256_hex(&b)}))
+        .params(json!({"tolerance": p.tolerance, "common_area": p.common_area, "before_sha256": breakitdown_evidence::sha256_hex(&a), "after_sha256": breakitdown_evidence::sha256_hex(&b)}))
         .result(diff)
         .summary(summary)
         .confidence(Confidence::Derived)
@@ -1815,10 +1815,10 @@ fn role_node(client: &mut CdpClient, role: &str, name: &str, dl: &Deadline) -> R
     let root = doc
         .pointer("/root/nodeId")
         .and_then(Value::as_u64)
-        .ok_or_else(|| ToolError::new(craft_anything_evidence::ErrorCode::ProgramFailed, "no document root"))?;
+        .ok_or_else(|| ToolError::new(breakitdown_evidence::ErrorCode::ProgramFailed, "no document root"))?;
     let _ = client.call("Accessibility.enable", json!({}), None, dl);
     let found = client.call("Accessibility.queryAXTree", json!({"nodeId": root, "accessibleName": name, "role": role}), None, dl)?;
-    let missing = || ToolError::new(craft_anything_evidence::ErrorCode::NotFound, format!("no {role} named {name:?} on the page"));
+    let missing = || ToolError::new(breakitdown_evidence::ErrorCode::NotFound, format!("no {role} named {name:?} on the page"));
     let backend = found
         .get("nodes")
         .and_then(Value::as_array)
@@ -2512,7 +2512,7 @@ fn run_action(client: &mut CdpClient, action: &WalkthroughAction, secrets: &mut 
             let _ = secrets.text(url);
             let r = client.call("Page.navigate", json!({"url": url}), None, dl)?;
             if let Some(err) = r.get("errorText").and_then(Value::as_str).filter(|s| !s.is_empty()) {
-                return Err(ToolError::new(craft_anything_evidence::ErrorCode::ProgramFailed, format!("navigation failed: {err}")));
+                return Err(ToolError::new(breakitdown_evidence::ErrorCode::ProgramFailed, format!("navigation failed: {err}")));
             }
             let settle = Deadline::new(Duration::from_millis(wait_ms.unwrap_or(1000).min(script_check::MAX_GOTO_WAIT_MS)), crate::tool::CancelToken::default());
             let _ = client.pump_until(&settle);
@@ -2551,7 +2551,7 @@ fn run_action(client: &mut CdpClient, action: &WalkthroughAction, secrets: &mut 
             let object_id = obj
                 .pointer("/object/objectId")
                 .and_then(Value::as_str)
-                .ok_or_else(|| ToolError::new(craft_anything_evidence::ErrorCode::ProgramFailed, "could not resolve the select element"))?;
+                .ok_or_else(|| ToolError::new(breakitdown_evidence::ErrorCode::ProgramFailed, "could not resolve the select element"))?;
             client
                 .call(
                     "Runtime.callFunctionOn",
@@ -2569,13 +2569,13 @@ pub(crate) fn query_node(client: &mut CdpClient, selector: &str, dl: &Deadline) 
     let root = doc
         .pointer("/root/nodeId")
         .and_then(Value::as_u64)
-        .ok_or_else(|| ToolError::new(craft_anything_evidence::ErrorCode::ProgramFailed, "no document root"))?;
+        .ok_or_else(|| ToolError::new(breakitdown_evidence::ErrorCode::ProgramFailed, "no document root"))?;
     let found = client.call("DOM.querySelector", json!({"nodeId": root, "selector": selector}), None, dl)?;
     let node = found
         .get("nodeId")
         .and_then(Value::as_u64)
         .filter(|n| *n != 0)
-        .ok_or_else(|| ToolError::new(craft_anything_evidence::ErrorCode::NotFound, format!("no element matches {selector:?}")))?;
+        .ok_or_else(|| ToolError::new(breakitdown_evidence::ErrorCode::NotFound, format!("no element matches {selector:?}")))?;
     Ok(node)
 }
 
@@ -2589,10 +2589,10 @@ fn node_center(client: &mut CdpClient, node: u64, dl: &Deadline) -> Result<(f64,
     let content = box_model
         .pointer("/model/content")
         .and_then(Value::as_array)
-        .ok_or_else(|| ToolError::new(craft_anything_evidence::ErrorCode::ProgramFailed, "element has no box"))?;
+        .ok_or_else(|| ToolError::new(breakitdown_evidence::ErrorCode::ProgramFailed, "element has no box"))?;
     let nums: Vec<f64> = content.iter().filter_map(Value::as_f64).collect();
     if nums.len() < 8 {
-        return Err(ToolError::new(craft_anything_evidence::ErrorCode::ProgramFailed, "element box is malformed"));
+        return Err(ToolError::new(breakitdown_evidence::ErrorCode::ProgramFailed, "element box is malformed"));
     }
     let x = (nums[0] + nums[2] + nums[4] + nums[6]) / 4.0;
     let y = (nums[1] + nums[3] + nums[5] + nums[7]) / 4.0;

@@ -474,13 +474,13 @@ impl Lookup {
     }
 }
 
-/// File name of the command-line binary (`craft-anything-cli`, plus `.exe` on Windows).
+/// File name of the command-line binary (`breakitdown-cli`, plus `.exe` on Windows).
 pub fn cli_file_name() -> String {
-    format!("craft-anything-cli{}", std::env::consts::EXE_SUFFIX)
+    format!("breakitdown-cli{}", std::env::consts::EXE_SUFFIX)
 }
 
-/// Absolute path of the installed `craft-anything-cli`: this executable when it is the CLI, else
-/// a sibling of this executable (the desktop app ships next to it), else the first one on `PATH`.
+/// Absolute path of the installed `breakitdown-cli` (falling back to legacy `craft-anything-cli`):
+/// this executable when it is the CLI, else a sibling of this executable, else the first on `PATH`.
 pub fn self_cli_path() -> Option<PathBuf> {
     // The prefix is dropped from the path found, not from this executable's: a sibling is longer,
     // and only its own length says whether it still fits without the prefix.
@@ -489,29 +489,32 @@ pub fn self_cli_path() -> Option<PathBuf> {
 
 fn find_cli() -> Option<PathBuf> {
     let name = cli_file_name();
+    let legacy = format!("craft-anything-cli{}", std::env::consts::EXE_SUFFIX);
     if let Some(exe) = std::env::current_exe().ok().map(|p| std::fs::canonicalize(&p).unwrap_or(p)) {
-        if exe.file_name().is_some_and(|n| n == name.as_str()) {
+        if exe.file_name().is_some_and(|n| n == name.as_str() || n == legacy.as_str()) {
             return Some(exe);
         }
         if let Some(dir) = exe.parent() {
-            let sib = dir.join(&name);
-            if is_executable(&sib) {
-                return Some(sib);
-            }
-            // test binaries live in target/<profile>/deps; the CLI is one level up
-            if let Some(up) = dir.parent().map(|d| d.join(&name))
-                && is_executable(&up)
-            {
-                return Some(up);
-            }
-            if let Some(profile) = new_layout_profile_dir(dir).map(|d| d.join(&name))
-                && is_executable(&profile)
-            {
-                return Some(profile);
+            for candidate in [&name, &legacy] {
+                let sib = dir.join(candidate);
+                if is_executable(&sib) {
+                    return Some(sib);
+                }
+                // test binaries live in target/<profile>/deps; the CLI is one level up
+                if let Some(up) = dir.parent().map(|d| d.join(candidate))
+                    && is_executable(&up)
+                {
+                    return Some(up);
+                }
+                if let Some(profile) = new_layout_profile_dir(dir).map(|d| d.join(candidate))
+                    && is_executable(&profile)
+                {
+                    return Some(profile);
+                }
             }
         }
     }
-    which("craft-anything-cli")
+    which("breakitdown-cli").or_else(|| which("craft-anything-cli"))
 }
 
 /// `target/<profile>` for a test binary in Cargo's newer build-dir layout (Rust 1.100), which puts

@@ -285,7 +285,7 @@ mod tests {
     fn a_version_before_the_build_info_is_not_used() {
         // An unrelated `go1.` that appears before the build-info marker must not win over the
         // version the marker carries (#1397).
-        let (elf, _) = craft_anything_testkit::elf64(craft_anything_testkit::ElfArch::X86_64, true);
+        let (elf, _) = breakitdown_testkit::elf64(breakitdown_testkit::ElfArch::X86_64, true);
         let mut go = elf.clone();
         go.extend_from_slice(b"go1.190119941996 ");
         go_block(&mut go);
@@ -299,7 +299,7 @@ mod tests {
     fn go_version_comes_from_build_info() {
         // The version the build-info reader extracts wins, and it keeps strong confidence
         // (#1397, #1858).
-        let elf = craft_anything_testkit::formats::go_elf();
+        let elf = breakitdown_testkit::formats::go_elf();
         let b = crate::parse_binary(&elf).unwrap();
         let hints = detect(&b, &elf);
         let g = hints.iter().find(|h| h.id == "go").unwrap();
@@ -310,13 +310,13 @@ mod tests {
     /// A Go 1.18+ build-info block on a 16-byte boundary, as the Go linker writes it.
     fn go_block(data: &mut Vec<u8>) {
         data.resize(data.len().next_multiple_of(16), 0);
-        data.extend_from_slice(&craft_anything_testkit::formats::go_buildinfo_inline("go1.22.3", ""));
+        data.extend_from_slice(&breakitdown_testkit::formats::go_buildinfo_inline("go1.22.3", ""));
     }
 
     #[test]
     fn a_program_holding_only_the_marker_is_not_go() {
         // A detector compiled into a program keeps the marker in its read-only data (#2249).
-        let (mut elf, _) = craft_anything_testkit::elf64(craft_anything_testkit::ElfArch::X86_64, true);
+        let (mut elf, _) = breakitdown_testkit::elf64(breakitdown_testkit::ElfArch::X86_64, true);
         elf.resize(elf.len().next_multiple_of(16), 0);
         elf.extend_from_slice(b"\xff Go buildinf:\0\0find_bytes\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0");
         let b = crate::parse_binary(&elf).unwrap();
@@ -327,9 +327,9 @@ mod tests {
     #[test]
     fn a_block_without_a_go_version_does_not_hide_a_real_one() {
         for decoy in ["not-a-version", "gopher"] {
-            let (mut elf, _) = craft_anything_testkit::elf64(craft_anything_testkit::ElfArch::X86_64, true);
+            let (mut elf, _) = breakitdown_testkit::elf64(breakitdown_testkit::ElfArch::X86_64, true);
             elf.resize(elf.len().next_multiple_of(16), 0);
-            elf.extend_from_slice(&craft_anything_testkit::formats::go_buildinfo_inline(decoy, ""));
+            elf.extend_from_slice(&breakitdown_testkit::formats::go_buildinfo_inline(decoy, ""));
             go_block(&mut elf);
             let b = crate::parse_binary(&elf).unwrap();
             let hints = detect(&b, &elf);
@@ -340,7 +340,7 @@ mod tests {
 
     #[test]
     fn finds_markers() {
-        let (elf, _) = craft_anything_testkit::elf64(craft_anything_testkit::ElfArch::X86_64, true);
+        let (elf, _) = breakitdown_testkit::elf64(breakitdown_testkit::ElfArch::X86_64, true);
         let b = crate::parse_binary(&elf).unwrap();
         assert!(detect(&b, &elf).iter().all(|h| h.id != "go"));
         let mut go = elf.clone();
@@ -348,7 +348,7 @@ mod tests {
         let hints = detect(&b, &go);
         let g = hints.iter().find(|h| h.id == "go").unwrap();
         assert_eq!(g.label, "Go (go1.22.3)");
-        let pe = craft_anything_testkit::pe64();
+        let pe = breakitdown_testkit::pe64();
         let b = crate::parse_binary(&pe).unwrap();
         let _ = detect(&b, &pe);
     }
@@ -357,7 +357,7 @@ mod tests {
     fn markers_in_a_programs_own_strings_are_not_a_packer() {
         // #2226: a program that mentions packers in its own data (a detector's vocabulary) isn't
         // packed; the same markers in the header or appended data are where those tools put them.
-        let pe = craft_anything_testkit::pe64();
+        let pe = breakitdown_testkit::pe64();
         let b = crate::parse_binary(&pe).unwrap();
         let s = b.sections.iter().find(|s| s.file_offset.is_some() && s.file_size >= 64).expect("a section with data");
         let at = usize::try_from(s.file_offset.unwrap()).unwrap();

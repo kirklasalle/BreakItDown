@@ -3,10 +3,10 @@
 
 use super::artifact_tools::{WALK_CUT_NOTE, WalkOptions, abs_path, env, is_path_input, read_capped, resolve_evidence_input, walk_dir};
 use crate::tool::{Ctx, Effects, Requires, ToolOutput, ToolSpec, Toolset, parse_params, schema_of};
-use craft_anything_analysis::js_app::{AppFile, AppGraph, AppInput, AppOptions, analyze_application, is_script};
-use craft_anything_analysis::js_trace::{RuntimeScript, reconcile, runtime_scripts_from};
-use craft_anything_evidence::{Confidence, Coverage, ErrorCode, EvidenceBuilder, Limitation, Location, Subject, ToolError, sha256_hex};
-use craft_anything_formats::{asar, zip};
+use breakitdown_analysis::js_app::{AppFile, AppGraph, AppInput, AppOptions, analyze_application, is_script};
+use breakitdown_analysis::js_trace::{RuntimeScript, reconcile, runtime_scripts_from};
+use breakitdown_evidence::{Confidence, Coverage, ErrorCode, EvidenceBuilder, Limitation, Location, Subject, ToolError, sha256_hex};
+use breakitdown_formats::{asar, zip};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -237,7 +237,7 @@ pub(crate) fn load_app_input(ctx: &Ctx<'_>, p: &AnalyzeParams) -> Result<(AppInp
                 }
             }
             let digest = sha256_hex(
-                craft_anything_evidence::canonical_json(&json!(input.files.iter().map(|f| (&f.path, sha256_hex(&f.bytes))).collect::<Vec<_>>())).as_bytes(),
+                breakitdown_evidence::canonical_json(&json!(input.files.iter().map(|f| (&f.path, sha256_hex(&f.bytes))).collect::<Vec<_>>())).as_bytes(),
             );
             subject = Subject { kind: "js-app".into(), sha256: Some(digest), name: Some(label) };
         }
@@ -446,11 +446,7 @@ fn js_app_map(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, ToolError>
     let capped_graph = lims.iter().any(|l| matches!(l.code.as_str(), "node_cap" | "edge_cap" | "facts_truncated"));
     let mut coverage = if complete_modules {
         Coverage {
-            status: if read >= listed && !unlisted {
-                craft_anything_evidence::CoverageStatus::Complete
-            } else {
-                craft_anything_evidence::CoverageStatus::Partial
-            },
+            status: if read >= listed && !unlisted { breakitdown_evidence::CoverageStatus::Complete } else { breakitdown_evidence::CoverageStatus::Partial },
             examined: Some(read),
             total: Some(listed),
             next_offset: None,
@@ -459,11 +455,11 @@ fn js_app_map(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, ToolError>
         Coverage::page(p.limit.min(total_modules.saturating_sub(p.offset)) as u64, total_modules as u64, p.offset as u64)
     };
     if truncated {
-        coverage.status = craft_anything_evidence::CoverageStatus::Partial;
+        coverage.status = breakitdown_evidence::CoverageStatus::Partial;
         coverage.total = None;
     }
     if capped_graph {
-        coverage.status = craft_anything_evidence::CoverageStatus::Partial;
+        coverage.status = breakitdown_evidence::CoverageStatus::Partial;
     }
     let mut b = EvidenceBuilder::new("js_app_map", subject, env(ctx))
         .params(json!({"input_path": p.input_path, "include_node_modules": p.include_node_modules, "max_nodes": p.max_nodes, "offset": p.offset, "limit": p.limit, "source_paths": p.source_paths}))
@@ -601,8 +597,8 @@ fn js_runtime_code_match(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput,
 #[cfg(test)]
 mod tests {
     use crate::{CallOptions, Caller, Engine};
-    use craft_anything_evidence::ToolError;
-    use craft_anything_testkit::electron as fx;
+    use breakitdown_evidence::ToolError;
+    use breakitdown_testkit::electron as fx;
     use serde_json::{Value, json};
 
     fn call(e: &Engine, id: &str, p: Value) -> Result<Value, ToolError> {
@@ -682,7 +678,7 @@ mod tests {
         let e = Engine::new(crate::testing::session());
         let a = call(&e, "js_app_map", json!({"input_path": root})).unwrap();
         let id = a["id"].as_str().unwrap();
-        let sha = craft_anything_evidence::sha256_hex(fx::RENDERER_JS.as_bytes());
+        let sha = breakitdown_evidence::sha256_hex(fx::RENDERER_JS.as_bytes());
         let r = call(
             &e,
             "js_runtime_code_match",
@@ -698,7 +694,7 @@ mod tests {
         let mut tampered = a.clone();
         tampered["result"]["app_kind"] = json!("web");
         let err = call(&e, "js_runtime_code_match", json!({"static_evidence": [{"evidence": tampered}], "runtime_scripts": [{"url": "x"}]})).unwrap_err();
-        assert_eq!(err.code, craft_anything_evidence::ErrorCode::EvidenceHashMismatch);
+        assert_eq!(err.code, breakitdown_evidence::ErrorCode::EvidenceHashMismatch);
     }
 
     /// #294: a folder that couldn't be listed made a smaller graph that looked complete.

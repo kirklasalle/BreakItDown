@@ -17,10 +17,10 @@
 
 pub mod prompts;
 
-use craft_anything_engine::tools::investigation_tools;
-use craft_anything_engine::{CallOptions, Caller, CancelToken, Consent, Effects, Engine, Progress, ToolOutput, Toolset};
-use craft_anything_evidence::{ErrorCode, ToolError, is_evidence_id};
-use craft_anything_platform::sync::Mutex;
+use breakitdown_engine::tools::investigation_tools;
+use breakitdown_engine::{CallOptions, Caller, CancelToken, Consent, Effects, Engine, Progress, ToolOutput, Toolset};
+use breakitdown_evidence::{ErrorCode, ToolError, is_evidence_id};
+use breakitdown_platform::sync::Mutex;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::{BufRead, Write};
@@ -31,7 +31,9 @@ use std::time::{Duration, Instant};
 
 /// Protocol versions we speak, newest first.
 pub const PROTOCOL_VERSIONS: &[&str] = craft_mcp_server::SUPPORTED_VERSIONS;
-pub const SERVER_NAME: &str = "craft-anything";
+pub const SERVER_NAME: &str = "breakitdown";
+/// Legacy MCP server name accepted when stripping qualified tool names.
+pub const LEGACY_SERVER_NAME: &str = "craft-anything";
 /// Default response budget (bytes of one JSON-RPC response line).
 pub const DEFAULT_MAX_RESPONSE_BYTES: usize = 8 * 1024 * 1024;
 /// Smallest budget accepted from the environment.
@@ -45,7 +47,7 @@ const MAX_REQUEST_BYTES: usize = 64 * 1024 * 1024;
 const RPC_LIMITS: craft_jsonrpc::Limits =
     craft_jsonrpc::Limits { max_message_bytes: MAX_REQUEST_BYTES, max_batch_items: 0, integer_ids_only: false, allow_null_ids: true };
 
-const INSTRUCTIONS: &str = "Craft Anything shows how software works, with evidence. Start with core_investigation_show and core_session_show. \
+const INSTRUCTIONS: &str = "BreakItDown shows how software works, with evidence. Start with core_investigation_show and core_session_show. \
 Open a target with core_target_open (absolute path), then use focused tools; ask for summaries first and page for detail. \
 Only the Essentials toolset is listed at first: call list_toolsets and enable_toolset to add native, Android, web and other tools. \
 Keep the investigation memory current (core_brief_write, core_plan_update, core_hypothesis_record, core_finding_record with evidence ids, core_handoff_write at the end of each turn). \
@@ -126,9 +128,7 @@ impl ServerOptions {
         if is_truthy("BREAKITDOWN_MCP_ALLOW_CAPTURE", "CRAFT_ANYTHING_MCP_ALLOW_CAPTURE") {
             o.allow_capture = true;
         }
-        if let Some(n) =
-            get_var("BREAKITDOWN_MCP_MAX_RESPONSE_BYTES", "CRAFT_ANYTHING_MCP_MAX_RESPONSE_BYTES").and_then(|v| v.trim().parse::<usize>().ok())
-        {
+        if let Some(n) = get_var("BREAKITDOWN_MCP_MAX_RESPONSE_BYTES", "CRAFT_ANYTHING_MCP_MAX_RESPONSE_BYTES").and_then(|v| v.trim().parse::<usize>().ok()) {
             o.max_response_bytes = n.max(MIN_MAX_RESPONSE_BYTES);
             o.budget_for_client = false;
         }
@@ -156,7 +156,7 @@ pub fn startup_notice(opts: &ServerOptions) -> Option<String> {
         return None;
     }
     Some(
-        "craft-anything mcp: --allow-run is set: tools that run code or change this computer are allowed without asking. Remove --allow-run to restore the approval step."
+        "breakitdown mcp: --allow-run is set: tools that run code or change this computer are allowed without asking. Remove --allow-run to restore the approval step."
             .to_string(),
     )
 }
@@ -351,7 +351,7 @@ impl Server {
                 "completions": {},
                 "logging": {},
             },
-            "serverInfo": {"name": SERVER_NAME, "title": "Craft Anything", "version": env!("CARGO_PKG_VERSION")},
+            "serverInfo": {"name": SERVER_NAME, "title": "BreakItDown", "version": env!("CARGO_PKG_VERSION")},
             "instructions": INSTRUCTIONS,
         })
     }
@@ -381,7 +381,7 @@ impl Server {
             (machine, "Start the MCP server without --restricted to allow tools that act on the machine.")
         };
         off.then(|| {
-            ToolError::new(craft_anything_evidence::ErrorCode::FeatureMissing, format!("{} is turned off in restricted mode.", spec.id))
+            ToolError::new(breakitdown_evidence::ErrorCode::FeatureMissing, format!("{} is turned off in restricted mode.", spec.id))
                 .with_remediation(way_back)
                 .with_details(json!({"reason": "restricted_mode", "tool": spec.id}))
         })
@@ -398,7 +398,7 @@ impl Server {
         }
         if args.get("signed_in").is_some_and(|v| v.as_bool() != Some(false) && !v.is_null()) {
             return Err(ToolError::new(
-                craft_anything_evidence::ErrorCode::FeatureMissing,
+                breakitdown_evidence::ErrorCode::FeatureMissing,
                 format!("{SAVED_SIGN_IN_READER} can't use a saved sign-in in restricted mode."),
             )
             .with_remediation("Open the site with signed_in: false, or start the MCP server without --restricted to use saved sign-ins.")
@@ -406,7 +406,7 @@ impl Server {
         }
         if args.get("cdp_endpoint").is_some_and(|v| !v.is_null()) {
             return Err(ToolError::new(
-                craft_anything_evidence::ErrorCode::FeatureMissing,
+                breakitdown_evidence::ErrorCode::FeatureMissing,
                 format!("{SAVED_SIGN_IN_READER} can't open pages in your own browser in restricted mode."),
             )
             .with_remediation("Leave out cdp_endpoint, or start the MCP server without --restricted to use your own browser.")
@@ -427,11 +427,11 @@ impl Server {
     /// Whether a tool is on this connection's list: its toolset is shown and, in Clean room, it's
     /// one Clean room runs (the rest would only be refused). In restricted mode, tools that act on
     /// the machine or reach the network without allowance are omitted.
-    fn listed(&self, s: &craft_anything_engine::ToolSpec, clean: bool) -> bool {
+    fn listed(&self, s: &breakitdown_engine::ToolSpec, clean: bool) -> bool {
         if self.restricted_refusal(s.id).is_some() {
             return false;
         }
-        self.visible(s.toolset) && (!clean || craft_anything_engine::clean_room::allows(s.id))
+        self.visible(s.toolset) && (!clean || breakitdown_engine::clean_room::allows(s.id))
     }
 
     fn tools_list(&self) -> Value {
@@ -592,9 +592,9 @@ impl Server {
         let opts = |c: Consent| CallOptions::new(Caller::Mcp).with_consent(c).with_cancel(token.clone()).with_progress(&progress);
         match self.engine.call(name, args.clone(), opts(consent)) {
             // With an inbox, the person approves in the app instead of the call failing.
-            Err(e) if e.code == craft_anything_evidence::ErrorCode::ConsentRequired => match self.ask_consent(name, &e.message, token)? {
+            Err(e) if e.code == breakitdown_evidence::ErrorCode::ConsentRequired => match self.ask_consent(name, &e.message, token)? {
                 Some(true) => self.engine.call(name, args, opts(Consent::Granted)),
-                Some(false) => Err(ToolError::new(craft_anything_evidence::ErrorCode::ConsentRequired, "the person declined this action")
+                Some(false) => Err(ToolError::new(breakitdown_evidence::ErrorCode::ConsentRequired, "the person declined this action")
                     .with_remediation("Continue without it, or explain why it's needed and ask again.")),
                 None => Err(e),
             },
@@ -609,15 +609,15 @@ impl Server {
     /// `allowed_actions` as `tool:<id>`), and a tool the person already always allowed isn't asked
     /// about again (#563: it was asked every time, whatever was chosen).
     fn ask_consent(&self, name: &str, why: &str, token: &CancelToken) -> Result<Option<bool>, ToolError> {
-        let Some(dir) = self.engine.session().ext.get::<craft_anything_engine::inbox::InboxDir>() else { return Ok(None) };
-        let inbox = craft_anything_engine::inbox::Inbox::new(dir.0.clone());
+        let Some(dir) = self.engine.session().ext.get::<breakitdown_engine::inbox::InboxDir>() else { return Ok(None) };
+        let inbox = breakitdown_engine::inbox::Inbox::new(dir.0.clone());
         let kind = format!("tool:{name}");
-        let mut project = dir.0.parent().and_then(|root| craft_anything_engine::workspace::Workspace::open(root).ok());
+        let mut project = dir.0.parent().and_then(|root| breakitdown_engine::workspace::Workspace::open(root).ok());
         if project.as_ref().is_some_and(|p| p.manifest.allowed_actions.contains(&kind)) {
             return Ok(Some(true));
         }
         let title = self.engine.registry().get(name).map(|s| s.title).unwrap_or(name);
-        let id = inbox.post(craft_anything_engine::inbox::RequestKind::Approval, &format!("Allow: {title}"), why, Vec::new(), false, Some(kind.clone()))?;
+        let id = inbox.post(breakitdown_engine::inbox::RequestKind::Approval, &format!("Allow: {title}"), why, Vec::new(), false, Some(kind.clone()))?;
         let answer = inbox.try_wait(&id, Duration::from_secs(30 * 60), &|| token.is_cancelled())?;
         let allowed = answer.as_ref().and_then(|a| a.allow).unwrap_or(false);
         if allowed
@@ -653,7 +653,7 @@ impl Server {
     /// it as a protocol message (a coding agent's permission prompt). Matched on the tool's own id,
     /// so its CLI name is covered too.
     fn raw_value(&self, name: &str) -> bool {
-        self.engine.registry().canonical(name) == Some(craft_anything_engine::tools::interaction_tools::APPROVE_TOOL)
+        self.engine.registry().canonical(name) == Some(breakitdown_engine::tools::interaction_tools::APPROVE_TOOL)
     }
 
     /// The tool declares that its results carry content from the target.

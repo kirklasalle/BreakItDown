@@ -1,4 +1,4 @@
-use craft_anything_analysis::web_har::{HarOptions, inspect_har};
+use breakitdown_analysis::web_har::{HarOptions, inspect_har};
 use serde_json::json;
 
 #[test]

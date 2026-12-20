@@ -1,5 +1,5 @@
 [package]
-name = "craft-anything-platform"
+name = "breakitdown-platform"
 description = "Native platform services for Craft Anything: owned processes, capture, sandbox, engine store"
 version.workspace = true
 edition.workspace = true
@@ -10,7 +10,7 @@ publish = false
 workspace = true
 
 [dependencies]
-craft-anything-evidence = { workspace = true }
+breakitdown-evidence = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 log = { workspace = true }

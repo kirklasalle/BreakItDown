@@ -7,15 +7,13 @@ use super::artifact_tools::{
     unlisted_note, unlisted_under, walk_dir, write_new_file,
 };
 use crate::tool::{Ctx, Effects, Requires, ToolOutput, ToolSpec, Toolset, parse_params, schema_of};
-use craft_anything_analysis::web_har::{HarOptions, contains_hidden_value, inspect_har};
-use craft_anything_analysis::web_openapi::export_openapi;
-use craft_anything_analysis::web_scripts::{
+use breakitdown_analysis::web_har::{HarOptions, contains_hidden_value, inspect_har};
+use breakitdown_analysis::web_openapi::export_openapi;
+use breakitdown_analysis::web_scripts::{
     ExtractedScripts, ScriptBudget, parse_map, plan_layout, scripts_from_capture_within, scripts_from_har_within, trace_location,
 };
-use craft_anything_evidence::{
-    Authority, Confidence, Coverage, CoverageStatus, ErrorCode, EvidenceBuilder, Limitation, Location, Subject, ToolError, sha256_hex,
-};
-use craft_anything_js::recover::{RewriteLevel, pretty_print, recover_modules, safe_module_path};
+use breakitdown_evidence::{Authority, Confidence, Coverage, CoverageStatus, ErrorCode, EvidenceBuilder, Limitation, Location, Subject, ToolError, sha256_hex};
+use breakitdown_js::recover::{RewriteLevel, pretty_print, recover_modules, safe_module_path};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -222,13 +220,13 @@ fn js_source_locate(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, Tool
         (None, Some(s)) => {
             let path = abs_path(s, "script_path")?;
             let text = String::from_utf8_lossy(&read_capped(&path, 256 * 1024 * 1024)?).into_owned();
-            let url = craft_anything_formats::sourcemap::find_source_mapping_url(&text).ok_or_else(|| {
+            let url = breakitdown_formats::sourcemap::find_source_mapping_url(&text).ok_or_else(|| {
                 ToolError::new(ErrorCode::FeatureMissing, "script has no sourceMappingURL comment")
                     .with_remediation("Pass source_map_path if you have the map file.")
             })?;
             if url.starts_with("data:") {
                 (
-                    craft_anything_formats::sourcemap::decode_data_url(&url).ok_or_else(|| ToolError::invalid("the inline source map is not valid base64"))?,
+                    breakitdown_formats::sourcemap::decode_data_url(&url).ok_or_else(|| ToolError::invalid("the inline source map is not valid base64"))?,
                     "inline map".to_string(),
                 )
             } else if url.contains("://") {
@@ -550,7 +548,7 @@ fn collect_scripts(ctx: &Ctx<'_>, roots: &[String], max_files: usize) -> Result<
                 notes.push(format!("{label}: {WALK_CUT_NOTE}"));
             }
             unlisted.extend(unlisted_under(&label, w.unlisted));
-            for f in w.files.into_iter().filter(|f| craft_anything_analysis::js_app::is_script(&f.rel)) {
+            for f in w.files.into_iter().filter(|f| breakitdown_analysis::js_app::is_script(&f.rel)) {
                 out.push((format!("{base}/{}", f.rel), f.abs));
             }
         } else {
@@ -587,13 +585,13 @@ fn js_sources_restore(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, To
         RewriteParam::None => RewriteLevel::None,
         RewriteParam::Standard => RewriteLevel::Standard,
     };
-    let limits = craft_anything_js::Limits::default();
+    let limits = breakitdown_js::Limits::default();
     let mut outputs: Vec<Value> = Vec::new();
     let mut provenance: Vec<Value> = Vec::new();
     let (mut modules_total, mut originals_total, mut printed) = (0usize, 0usize, 0usize);
     // The source-map parser bounds the inventory it builds; the recovery manifest must not undo
     // that by repeating every expanded root in its retained outputs.
-    let mut source_budget = craft_anything_formats::sourcemap::InventoryLimits::default();
+    let mut source_budget = breakitdown_formats::sourcemap::InventoryLimits::default();
     let mut originals_truncated = false;
     for (n, (rel, abs)) in inputs.iter().enumerate() {
         ctx.cancel.check()?;
@@ -623,7 +621,7 @@ fn js_sources_restore(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, To
             Err(e) => notes.push(format!("{rel}: not pretty-printed ({e})")),
         }
         if p.extraction_mode == ExtractionMode::Structural {
-            let a = craft_anything_js::analyze(rel, &text, &limits);
+            let a = breakitdown_js::analyze(rel, &text, &limits);
             if !a.bundle.modules.is_empty() {
                 let recovered = recover_modules(&text, &a.bundle.modules, level, &limits);
                 let dir = format!("modules/{}", stem.trim_end_matches(".js"));
@@ -733,9 +731,9 @@ fn recovery_path_conflicts(root: &Path, components: &[String]) -> bool {
     false
 }
 
-fn find_map(script: &Path, url: Option<&str>) -> Option<craft_anything_formats::sourcemap::SourceMap> {
+fn find_map(script: &Path, url: Option<&str>) -> Option<breakitdown_formats::sourcemap::SourceMap> {
     let bytes = match url {
-        Some(u) if u.starts_with("data:") => craft_anything_formats::sourcemap::decode_data_url(u)?,
+        Some(u) if u.starts_with("data:") => breakitdown_formats::sourcemap::decode_data_url(u)?,
         Some(u) if !u.contains("://") => {
             let comps = super::artifact_tools::safe_components(u.split(['?', '#']).next().unwrap_or(u)).ok()?;
             let p = comps.iter().fold(script.parent()?.to_path_buf(), |acc, c| acc.join(c));
@@ -752,8 +750,8 @@ fn find_map(script: &Path, url: Option<&str>) -> Option<craft_anything_formats::
 #[cfg(test)]
 mod tests {
     use crate::{CallOptions, Caller, Engine};
-    use craft_anything_evidence::{ErrorCode, ToolError};
-    use craft_anything_testkit::electron as fx;
+    use breakitdown_evidence::{ErrorCode, ToolError};
+    use breakitdown_testkit::electron as fx;
     use serde_json::{Value, json};
 
     fn call(e: &Engine, id: &str, p: Value) -> Result<Value, ToolError> {

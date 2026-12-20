@@ -1,4 +1,4 @@
-//! `craft-anything-cli`: every tool as a subcommand, the MCP server, setup, doctor and headless chat.
+//! `breakitdown-cli`: every tool as a subcommand, the MCP server, setup, doctor and headless chat.
 //!
 //! Exit codes: 0 success, 1 the operation failed (a structured error is printed), 2 usage error,
 //! 130 interrupted.
@@ -10,10 +10,10 @@ mod rebuild_cmd;
 mod setup_cmd;
 mod tool_args;
 
+use breakitdown_engine::project::{Project, Purpose};
+use breakitdown_engine::{CallOptions, Caller, CancelToken, Consent, Engine, Requires, Session, Settings, ToolOutput};
+use breakitdown_evidence::ToolError;
 use clap::{Parser, Subcommand};
-use craft_anything_engine::project::{Project, Purpose};
-use craft_anything_engine::{CallOptions, Caller, CancelToken, Consent, Engine, Requires, Session, Settings, ToolOutput};
-use craft_anything_evidence::ToolError;
 use output::Format;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
@@ -27,8 +27,8 @@ pub static INTERRUPTED: AtomicBool = AtomicBool::new(false);
 static DEEP_REFUSAL_SAID: AtomicBool = AtomicBool::new(false);
 
 #[derive(Debug, Parser)]
-#[command(name = "craft-anything-cli", version, about = "Craft Anything on the command line: every tool, the MCP server, setup and doctor.")]
-#[command(after_help = "Every tool is also a subcommand: `craft-anything-cli commands` lists them, `craft-anything-cli <tool> --help` shows its options.\n\
+#[command(name = "breakitdown-cli", version, about = "BreakItDown on the command line: every tool, the MCP server, setup and doctor.")]
+#[command(after_help = "Every tool is also a subcommand: `breakitdown-cli commands` lists them, `breakitdown-cli <tool> --help` shows its options.\n\
 When a tool has its own --format option (core-target-open, ...), --format after the tool name goes to the tool; pick the output with --output-format (or --format before the tool name). `report` has no format option of its own: use `report --html` for HTML.")]
 pub struct Cli {
     /// Output format. `--output-format` always means this, even after a tool that has its own `--format`.
@@ -71,18 +71,18 @@ pub enum Command {
         #[arg(long)]
         allow_capture: bool,
         /// A folder where questions and approvals for the person are posted (`core_person_ask`,
-        /// `core_action_approve`); the Craft Anything app answers them.
+        /// `core_action_approve`); the BreakItDown app answers them.
         #[arg(long)]
         inbox: Option<PathBuf>,
         /// Target metadata from the desktop (JSON); repeat for each target, active target last.
         #[arg(long = "target")]
         targets: Vec<String>,
     },
-    /// Connect Craft Anything to your coding-agent apps.
+    /// Connect BreakItDown to your coding-agent apps.
     Setup(setup_cmd::SetupArgs),
     /// Check the install, registrations, engines, AI backends and the MCP server.
     Doctor(setup_cmd::DoctorArgs),
-    /// Remove Craft Anything's registrations and skill from agent apps.
+    /// Remove BreakItDown's registrations and skill from agent apps.
     Uninstall(setup_cmd::UninstallArgs),
     /// List every tool.
     Commands,
@@ -118,7 +118,7 @@ pub enum Command {
     /// added while it works (printed as the hook's JSON; nothing when none wait).
     #[command(hide = true)]
     BuilderNotes { dir: PathBuf },
-    /// Run a tool by name: `craft-anything-cli <tool> [path] [--key value] [--json '{..}' | @file.json | -]`.
+    /// Run a tool by name: `breakitdown-cli <tool> [path] [--key value] [--json '{..}' | @file.json | -]`.
     #[command(external_subcommand)]
     Tool(Vec<String>),
 }
@@ -209,25 +209,25 @@ fn usage(msg: &str) -> u8 {
 
 /// The engine with settings loaded, the run's mode, and the project (if any) opened. `deep_for_run`
 /// is what `--deep` or `--clean-room` asked for; a coding agent the app started gets the mode its
-/// run was started in instead ([`craft_anything_engine::cli_run_mode`]), so it can't leave Clean
+/// run was started in instead ([`breakitdown_engine::cli_run_mode`]), so it can't leave Clean
 /// room with `--deep`.
 pub fn make_engine(project: Option<&Path>, deep_for_run: Option<bool>) -> Result<Arc<Engine>, ToolError> {
-    craft_anything_platform::sync::start_watchdog(craft_anything_engine::settings::config_dir().join("logs"));
+    breakitdown_platform::sync::start_watchdog(breakitdown_engine::settings::config_dir().join("logs"));
     let mut session = Session::new(Settings::load());
-    let agent_env = std::env::var_os(craft_anything_engine::AGENT_ENV).or_else(|| std::env::var_os(craft_anything_engine::LEGACY_AGENT_ENV));
-    let mode = craft_anything_engine::cli_run_mode(agent_env.as_deref(), deep_for_run);
+    let agent_env = std::env::var_os(breakitdown_engine::AGENT_ENV).or_else(|| std::env::var_os(breakitdown_engine::LEGACY_AGENT_ENV));
+    let mode = breakitdown_engine::cli_run_mode(agent_env.as_deref(), deep_for_run);
     if mode.deep_refused && !DEEP_REFUSAL_SAID.swap(true, Ordering::SeqCst) {
         eprintln!(
-            "craft-anything-cli: --deep is ignored: a coding agent started by Craft Anything is running this command in a Clean room run, so it stays in Clean room. The person can start a Deep run in the app."
+            "breakitdown-cli: --deep is ignored: a coding agent started by BreakItDown is running this command in a Clean room run, so it stays in Clean room. The person can start a Deep run in the app."
         );
     }
     session.deep_for_run = mode.deep_for_run;
     if let Some(dir) = project {
         session.open_project(open_or_create_project(dir)?)?;
     }
-    let plugins = craft_anything_engine::plugins::install(&mut session);
-    let mut layer_tools = craft_anything_ai::tools();
-    layer_tools.extend(craft_anything_setup::tools::specs());
+    let plugins = breakitdown_engine::plugins::install(&mut session);
+    let mut layer_tools = breakitdown_ai::tools();
+    layer_tools.extend(breakitdown_setup::tools::specs());
     Ok(Engine::shared_with(session, layer_tools, plugins))
 }
 
@@ -245,10 +245,10 @@ pub fn call_options(cli: &Cli, cancel: &CancelToken) -> CallOptions<'static> {
     CallOptions::new(caller()).with_consent(consent).with_cancel(cancel.clone())
 }
 
-/// The person, unless a coding agent Craft Anything started is running this CLI (it then calls
+/// The person, unless a coding agent BreakItDown started is running this CLI (it then calls
 /// tools as an agent, which can't loosen a project's approvals).
 fn caller() -> Caller {
-    if std::env::var_os(craft_anything_engine::AGENT_ENV).is_some() || std::env::var_os(craft_anything_engine::LEGACY_AGENT_ENV).is_some() {
+    if std::env::var_os(breakitdown_engine::AGENT_ENV).is_some() || std::env::var_os(breakitdown_engine::LEGACY_AGENT_ENV).is_some() {
         Caller::Agent
     } else {
         Caller::Cli
@@ -261,7 +261,7 @@ fn caller() -> Caller {
 fn allow_run_for(caller: Caller, asked: bool) -> bool {
     if asked && caller == Caller::Agent {
         eprintln!(
-            "craft-anything-cli: --allow-run is ignored: a coding agent started by Craft Anything is running this command, and only the person can allow tools that run code or change this computer. Ask the person to approve it in the app, or to run the command themselves."
+            "breakitdown-cli: --allow-run is ignored: a coding agent started by BreakItDown is running this command, and only the person can allow tools that run code or change this computer. Ask the person to approve it in the app, or to run the command themselves."
         );
         return false;
     }
@@ -287,7 +287,7 @@ fn run(mut cli: Cli) -> u8 {
     match &cli.command {
         // Runs after every tool call of a builder: no engine, nothing but the hook's JSON on stdout.
         Command::BuilderNotes { dir } => {
-            use craft_anything_ai::rebuild::notes;
+            use breakitdown_ai::rebuild::notes;
             if let Some(out) = notes::hook_output(&notes::claim(dir)) {
                 println!("{out}");
             }
@@ -297,27 +297,27 @@ fn run(mut cli: Cli) -> u8 {
             let engine = match make_engine(cli.project.as_deref(), cli.deep_for_run()) {
                 Ok(e) => e,
                 Err(e) => {
-                    eprintln!("craft-anything mcp: {}", e.message);
+                    eprintln!("breakitdown mcp: {}", e.message);
                     return 1;
                 }
             };
             if let Some(dir) = inbox {
-                engine.session().ext.insert(Arc::new(craft_anything_engine::inbox::InboxDir(dir.clone())));
+                engine.session().ext.insert(Arc::new(breakitdown_engine::inbox::InboxDir(dir.clone())));
                 // A builder can generate game assets with the person's keys (one per asset
                 // provider), read here from the keychain so none appears on a command line or in
                 // a log.
-                let providers = engine.session().ext.get::<craft_anything_engines::assets::AssetProviders>().map(|p| p.as_ref().clone()).unwrap_or_default();
-                let keys = craft_anything_ai::keys::asset_keys(&craft_anything_ai::KeyStore::system(), &providers);
+                let providers = engine.session().ext.get::<breakitdown_engines::assets::AssetProviders>().map(|p| p.as_ref().clone()).unwrap_or_default();
+                let keys = breakitdown_ai::keys::asset_keys(&breakitdown_ai::KeyStore::system(), &providers);
                 engine.session().ext.insert(Arc::new(keys));
             }
-            let mut opts = craft_anything_mcp::ServerOptions::from_env();
+            let mut opts = breakitdown_mcp::ServerOptions::from_env();
             // Share target metadata without reading original files in Clean room.
-            let targets: Result<Vec<craft_anything_engine::target::TargetContext>, _> = targets.iter().map(|target| serde_json::from_str(target)).collect();
+            let targets: Result<Vec<breakitdown_engine::target::TargetContext>, _> = targets.iter().map(|target| serde_json::from_str(target)).collect();
             let restored = targets
                 .map_err(|error| ToolError::invalid(format!("Invalid shared target: {error}")))
                 .and_then(|targets| engine.session().restore_targets(&targets));
             if let Err(error) = restored {
-                eprintln!("craft-anything mcp: {}", error.message);
+                eprintln!("breakitdown mcp: {}", error.message);
                 return 1;
             }
             opts.all_tools |= *all_tools;
@@ -325,10 +325,10 @@ fn run(mut cli: Cli) -> u8 {
             opts.allow_web |= *allow_web;
             opts.allow_capture |= *allow_capture;
             opts.allow_run = cli.allow_run;
-            match craft_anything_mcp::serve_stdio(engine, opts) {
+            match breakitdown_mcp::serve_stdio(engine, opts) {
                 Ok(()) => 0,
                 Err(e) => {
-                    eprintln!("craft-anything mcp: {e}");
+                    eprintln!("breakitdown mcp: {e}");
                     1
                 }
             }
@@ -396,7 +396,7 @@ fn capabilities(cli: &Cli, f: Format) -> u8 {
                     let a = engine.availability(s, &session);
                     // Before anything is open a target tool is still offered (needs_target says what
                     // it waits for), but not one the mode refuses (#249).
-                    let refused = session.clean_room() && !craft_anything_engine::clean_room::allows(s.id);
+                    let refused = session.clean_room() && !breakitdown_engine::clean_room::allows(s.id);
                     let waived = s.requires == Requires::Target && !refused;
                     json!({"tool": s.id, "available": a.available || waived, "needs_target": s.requires == Requires::Target, "reason": if waived { None } else { a.reason }})
                 })
@@ -404,7 +404,7 @@ fn capabilities(cli: &Cli, f: Format) -> u8 {
             json!({"id": t.id(), "title": t.title(), "tools": tools})
         })
         .collect();
-    let engines: Vec<Value> = craft_anything_engines::ENGINES
+    let engines: Vec<Value> = breakitdown_engines::ENGINES
         .iter()
         .map(|e| {
             let found = session.settings.engine_path(e.id);
@@ -418,7 +418,7 @@ fn capabilities(cli: &Cli, f: Format) -> u8 {
             "tools": engine.registry().len(),
             "toolsets": toolsets,
             "engines": engines,
-            "host": craft_anything_evidence::host_triple(),
+            "host": breakitdown_evidence::host_triple(),
         }),
         f,
     );
@@ -544,7 +544,7 @@ fn tool(cli: &Cli, args: &[String], f: Format) -> u8 {
         Err(e) => return fail(&e, f),
     };
     let Some(spec) = engine.registry().get(name).copied() else {
-        return usage(&format!("unknown command {name:?}. Run `craft-anything-cli commands` to list tools, or --help for built-in commands."));
+        return usage(&format!("unknown command {name:?}. Run `breakitdown-cli commands` to list tools, or --help for built-in commands."));
     };
     let schema = engine.registry().input_schema(&spec);
     let tool_has_project = schema.pointer("/properties/project").is_some();
@@ -577,7 +577,7 @@ fn tool(cli: &Cli, args: &[String], f: Format) -> u8 {
     let result = match (&inv.open_path, spec.requires) {
         (Some(path), _) => with_target(&engine, cli, &cancel, path, &inv.open_params, || engine.call(spec.id, inv.params.clone(), call_options(cli, &cancel))),
         (None, Requires::Target) => {
-            return usage(&format!("{} needs a target: craft-anything-cli {} <path> …", spec.cli_name(), spec.cli_name()));
+            return usage(&format!("{} needs a target: breakitdown-cli {} <path> …", spec.cli_name(), spec.cli_name()));
         }
         (None, _) => engine.call(spec.id, inv.params.clone(), call_options(cli, &cancel)),
     };

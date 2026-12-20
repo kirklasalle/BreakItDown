@@ -393,5 +393,3 @@ con autore, fonte e licenza in [ATTRIBUTION.md](../ATTRIBUTION.md).
 
 Gli screenshot mostrano progetti di esempio creati appositamente: example.com, un gioco Snake e una
 piccola calcolatrice.
-
-
