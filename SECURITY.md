@@ -1,23 +1,25 @@
-# Security
+# Security Policy
 
-Craft Anything reads hostile files and runs other programs, so we take reports seriously.
+BreakItDown reads untrusted binaries, archives, websites, and captures and invokes optional external
+engines (such as REA over MCP), so security reports are taken seriously.
 
 ## Reporting a vulnerability
 
-Please report it privately: on GitHub, open the repository's **Security** tab and choose
-**Report a vulnerability**. Don't open a public issue for it. Say what's affected, how to reproduce
-it, and what an attacker gains. We'll reply within a week and tell you what we'll do.
+Please report vulnerabilities privately through GitHub's **Security** tab:
+https://github.com/kirklasalle/BreakItDown/security/advisories/new
 
-## What counts
+Do **not** open a public issue for security bugs. Include what is affected, minimal reproduction
+steps, and the security impact.
 
-- A crash, hang or runaway memory use on any input file or website (never-crash is a hard rule:
-  [AGENTS.md](AGENTS.md)).
-- Code from a target running without the person's consent, or a tool doing more than its declared
-  effects.
-- A path that lets a coding agent act outside its project without approval.
-- A key, token or other secret reaching a log, a tool's output, evidence or the repository.
-- A plugin escaping its sandbox (WASM plugins import nothing; MCP plugins ask before each call).
+## What counts as a security vulnerability
+
+- A crash, hang, or unbounded memory allocation on any input file, archive, capture, or website.
+- Target code executing without explicit user consent, or a tool exceeding its declared effects.
+- A path allowing a coding agent or MCP client to read/write outside its authorized root without approval.
+- Secrets, tokens, or local user home paths leaking into logs, tool outputs, evidence, or the repository.
+- A plugin escaping its sandbox (WASM plugins import nothing; MCP plugins require explicit consent).
+- Untrusted target content bypassing `Effects::CARRIES_TARGET_CONTENT` provenance tagging.
 
 ## Supported versions
 
-Fixes go into the latest release.
+Security fixes apply to the latest BreakItDown release (`0.8.x`).

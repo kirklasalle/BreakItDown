@@ -46,18 +46,11 @@ fn report_launch_profile_error(error: &str) {
     }
 }
 
-/// Select the immutable launch profile before logging, updates, or saved state, and answer
+/// Select the launch profile and config directory before logging or saved state, and answer
 /// version queries before any of that: `None` means the query has been answered.
-fn prepare_launch() -> Option<Vec<std::ffi::OsString>> {
+fn prepare_launch() -> Option<build_flavor::Launch> {
     let argv: Vec<_> = std::env::args_os().skip(1).collect();
-    // Standalone version probes also run in environments without a profile directory.
-    if build_flavor::COMPILED == build_flavor::BuildFlavor::NightlyV1 && argv.len() == 1 && argv.first().is_some_and(|arg| arg == "--version" || arg == "-V") {
-        use std::io::Write as _;
-        let _ = writeln!(std::io::stdout(), "{}", nightly_version_line());
-        return None;
-    }
-    let spec = build_flavor::profile_spec();
-    let launch = craft_nightly::prepare_launch(build_flavor::COMPILED, &spec, argv, &craft_nightly::StartupOptions::new()).unwrap_or_else(|error| {
+    let launch = build_flavor::prepare_launch(build_flavor::COMPILED, argv).unwrap_or_else(|error| {
         report_launch_profile_error(&error.to_string());
         std::process::exit(2)
     });
@@ -66,18 +59,18 @@ fn prepare_launch() -> Option<Vec<std::ffi::OsString>> {
         let line = if build_flavor::COMPILED == build_flavor::BuildFlavor::NightlyV1 {
             nightly_version_line()
         } else {
-            format!("craft-anything {}", env!("CARGO_PKG_VERSION"))
+            format!("breakitdown {}", env!("CARGO_PKG_VERSION"))
         };
         let _ = writeln!(std::io::stdout(), "{line}");
         return None;
     }
-    if let Some(root) = launch.profile.root()
+    if let Some(root) = launch.override_dir()
         && craft_anything_engine::settings::set_config_dir_override(root.to_path_buf()).is_err()
     {
         report_launch_profile_error("config directory override was already selected");
         std::process::exit(2);
     }
-    Some(launch.passthrough_args)
+    Some(launch)
 }
 
 /// Set when this start draws with the software renderer (WARP), as with
@@ -107,23 +100,17 @@ fn startup_target(args: &[String]) -> Option<PathBuf> {
 /// Opens the window on the engine and AI hub (a path on the command line opens as the first
 /// target); if the window can't start, says why and where its log is.
 fn main() -> eframe::Result {
-    let Some(launch_args) = prepare_launch() else {
+    let Some(launch) = prepare_launch() else {
         return Ok(());
     };
-    let is_nightly = craft_nightly::current().is_some_and(craft_nightly::Profile::is_nightly);
-    // A nightly build is updated by the Launcher only, so it never finishes a stable update helper.
-    if !is_nightly && let Some(result) = craft_anything_ui_egui::updates::finish_helper() {
-        let failed = result.is_err();
-        if let Err(error) = result {
-            eprintln!("Update failed: {error}");
-        }
-        std::process::exit(i32::from(failed));
-    }
+    let is_nightly = launch.profile.is_nightly();
+    let persistence_path = launch.override_dir().map(|root| root.join("app.ron"));
+    let launch_args = launch.passthrough_args;
     #[cfg(windows)]
     let raw_args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<String> = launch_args.iter().map(|a| a.to_string_lossy().into_owned()).collect();
     if !is_nightly && args.iter().take_while(|a| *a != "--").any(|a| a == "--version" || a == "-V") {
-        println!("craft-anything {}", env!("CARGO_PKG_VERSION"));
+        println!("breakitdown {}", env!("CARGO_PKG_VERSION"));
         return Ok(());
     }
     // A path on the command line (or from "Open with…") opens as the first target.
@@ -201,7 +188,6 @@ fn main() -> eframe::Result {
     };
     let icon = if cfg!(target_os = "macos") { None } else { eframe::icon_data::from_png_bytes(icon_bytes).ok() };
     let viewport = viewport.with_icon(Arc::new(icon.unwrap_or_default()));
-    let persistence_path = craft_nightly::current_root().map(|root| root.join("app.ron"));
     let mut options = eframe::NativeOptions { viewport, persistence_path, ..Default::default() };
     if let eframe::egui_wgpu::WgpuSetup::CreateNew(setup) = &mut options.wgpu_options.wgpu_setup {
         // egui-wgpu asks every GPU for textures of 8192 px at most, and the window's surface can't

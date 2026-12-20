@@ -1,17 +1,27 @@
 # Third-Party Notices and Upstream Provenance
 
-BreakItDown maintains an attributable fork of Craft Anything and integrates REA as an external
+BreakItDown is a standalone clean-room analysis and synthesis platform built from the Craft Anything
+(`v0.7.0`, `MIT OR Apache-2.0`) and `craft-libs` (`32764922248316a8888aa68721cda80c368d505b`,
+`MIT OR Apache-2.0`) foundations, and integrates REA (`rea-agents@7.2.0`, `MIT`) as an external
 analysis provider across its supported CLI/MCP protocol boundary. No REA source code is copied
 into this repository, and no proprietary target code, assets, or wording are included.
 
-## Craft Anything (Product & Engine Foundation)
+## Craft Anything (Foundation Baseline)
 
 - **Repository:** https://github.com/storytold/craft-anything
 - **Pinned baseline:** tag `v0.7.0` (commit `147ae6fe`)
-- **Upstream remote:** `craft-upstream`
 - **License:** `MIT OR Apache-2.0` (see [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE))
-- **Relationship:** Maintained fork preserving commit history, workspace crate layout, internal
-  `craft-anything-*` identifiers, versioned `.cany` / `craft.json` schemas, and license notices.
+- **Relationship:** Standalone derivative work preserving upstream copyright/license notices and
+  legacy `.cany` / `craft.json` compatibility.
+
+## Vendored `craft-libs` (27 Format, Codec & Protocol Crates)
+
+- **Repository:** https://github.com/storytold/craft-libs
+- **Pinned revision:** `32764922248316a8888aa68721cda80c368d505b`
+- **License:** `MIT OR Apache-2.0` (see [vendor/craft-libs/PROVENANCE.md](vendor/craft-libs/PROVENANCE.md),
+  `vendor/craft-libs/LICENSE-MIT`, `vendor/craft-libs/LICENSE-APACHE`, and `vendor/craft-libs/NOTICE`)
+- **Relationship:** Internalized under `vendor/craft-libs/crates/` in Stage S1 so BreakItDown builds
+  with zero external git dependencies. `craft-nightly` and `craft-update` were removed and replaced.
 
 ## REA (`rea-agents`, External CLI/MCP Analysis Provider)
 

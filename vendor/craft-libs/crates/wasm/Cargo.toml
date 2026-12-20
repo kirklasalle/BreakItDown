@@ -1,0 +1,15 @@
+[package]
+name = "craft-wasm"
+description = "Bounded WebAssembly module/component inspection, validation reports and WAT rendering; never executes code"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+repository = "https://github.com/kirklasalle/BreakItDown"
+[lints.rust]
+unsafe_code = "forbid"
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+thiserror = { version = "2" }
+wasmparser = { version = "0.261", default-features = false, features = ["std", "validate", "features", "component-model", "simd"] }
+wasmprinter = { version = "0.261", default-features = false, features = ["component-model"] }

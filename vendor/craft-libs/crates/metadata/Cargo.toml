@@ -1,0 +1,19 @@
+[package]
+name = "craft-metadata"
+description = "Photo metadata: EXIF, IPTC-IIM, XMP packets (read, write, merge) and GPX track logs, the blocks that carry them in JPEG, PNG, WebP, TIFF and CR3 files, and one model they all read into."
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+repository = "https://github.com/kirklasalle/BreakItDown"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+craft-tiff = { path = "../tiff" }
+serde = { version = "1", features = ["derive"] }
+quick-xml = "0.41"
+chrono = { version = "0.4.45", default-features = false, features = ["std"] }
+# JPEG XL `brob` metadata boxes
+brotli-decompressor = { version = "6", default-features = false, features = ["std"] }

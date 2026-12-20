@@ -1,0 +1,13 @@
+[package]
+name = "craft-har"
+description = "Typed HTTP Archive capture reader with explicit input admission"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+repository = "https://github.com/kirklasalle/BreakItDown"
+[lints.rust]
+unsafe_code = "forbid"
+[dependencies]
+serde_json = { version = "1" }
+thiserror = { version = "2" }

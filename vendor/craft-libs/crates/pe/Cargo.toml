@@ -1,0 +1,19 @@
+[package]
+name = "craft-pe"
+description = "PE/COFF headers from hostile bytes, from Craft Anything: the DOS stub pointer, COFF header, PE32/PE32+ optional header, data directories, section table, RVA-to-file mapping and the Rich header. Pure Rust, no I/O."
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+repository = "https://github.com/kirklasalle/BreakItDown"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+thiserror = { version = "2" }
+# `serde`: `Serialize` on `PeSection`, for apps that report section tables as JSON.
+serde = { version = "1", features = ["derive"], optional = true }
+
+[features]
+serde = ["dep:serde"]

@@ -1,0 +1,11 @@
+[package]
+name = "craft-codepage"
+description = "Legacy 8-bit code pages, one table each: the single-byte Windows pages, Mac OS Roman and the DOS (OEM) pages, keyed by Windows code page number, with the RTF/Word font charsets."
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+repository = "https://github.com/kirklasalle/BreakItDown"
+
+[lints.rust]
+unsafe_code = "forbid"

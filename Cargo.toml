@@ -1,20 +1,21 @@
 [workspace]
 resolver = "3"
 members = ["crates/*", "apps/*", "xtask"]
+exclude = ["vendor"]
 
 [workspace.package]
-version = "0.7.0"
+version = "0.8.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.97"
-repository = "https://github.com/storytold/craft-anything"
+repository = "https://github.com/kirklasalle/BreakItDown"
 
 [workspace.dependencies]
-craft-evm = { git = "https://github.com/storytold/craft-libs", rev = "32764922248316a8888aa68721cda80c368d505b" }
-craft-java-class = { git = "https://github.com/storytold/craft-libs", rev = "32764922248316a8888aa68721cda80c368d505b" }
-craft-android-res = { git = "https://github.com/storytold/craft-libs", rev = "32764922248316a8888aa68721cda80c368d505b" }
-craft-har = { git = "https://github.com/storytold/craft-libs", rev = "32764922248316a8888aa68721cda80c368d505b" }
-craft-pcap = { git = "https://github.com/storytold/craft-libs", rev = "32764922248316a8888aa68721cda80c368d505b" }
+craft-evm = { path = "vendor/craft-libs/crates/evm" }
+craft-java-class = { path = "vendor/craft-libs/crates/java-class" }
+craft-android-res = { path = "vendor/craft-libs/crates/android-res" }
+craft-har = { path = "vendor/craft-libs/crates/har" }
+craft-pcap = { path = "vendor/craft-libs/crates/pcap" }
 # internal
 craft-anything-evidence = { path = "crates/evidence" }
 craft-anything-formats = { path = "crates/formats" }
@@ -32,29 +33,27 @@ craft-anything-testkit = { path = "crates/testkit" }
 
 # external
 # Shared unwrapped standard Base64 encoding; decoding keeps format-specific validation.
-craft-mime = { git = "https://github.com/storytold/craft-libs", rev = "32764922248316a8888aa68721cda80c368d505b" }
+craft-mime = { path = "vendor/craft-libs/crates/mime" }
 # Lenient ZIP inspection with all existing compression methods and serialized listings.
-craft-zip = { git = "https://github.com/storytold/craft-libs", rev = "32764922248316a8888aa68721cda80c368d505b", features = ["lenient", "lenient-bzip2", "lenient-lzma", "lenient-zstd", "serde"] }
+craft-zip = { path = "vendor/craft-libs/crates/zip", features = ["lenient", "lenient-bzip2", "lenient-lzma", "lenient-zstd", "serde"] }
 # Shared bounded TAR/CPIO listing, including current compatibility fixes.
-craft-tar = { git = "https://github.com/storytold/craft-libs", rev = "32764922248316a8888aa68721cda80c368d505b", features = ["serde"] }
-# XML plist reader; prerequisite craft-libs #1633 (repin after merge).
-craft-elf = { git = "https://github.com/storytold/craft-libs", rev = "32764922248316a8888aa68721cda80c368d505b", features = ["serde"] }
-craft-pe = { git = "https://github.com/storytold/craft-libs", rev = "32764922248316a8888aa68721cda80c368d505b", features = ["serde"] }
-craft-macho = { git = "https://github.com/storytold/craft-libs", rev = "32764922248316a8888aa68721cda80c368d505b", features = ["serde"] }
-craft-jsonc = { git = "https://github.com/storytold/craft-libs", rev = "32764922248316a8888aa68721cda80c368d505b" }
-craft-sourcemap = { git = "https://github.com/storytold/craft-libs", rev = "32764922248316a8888aa68721cda80c368d505b" }
-craft-wasm = { git = "https://github.com/storytold/craft-libs", rev = "32764922248316a8888aa68721cda80c368d505b" }
-craft-plist = { git = "https://github.com/storytold/craft-libs", rev = "32764922248316a8888aa68721cda80c368d505b" }
-craft-sniff = { git = "https://github.com/storytold/craft-libs", rev = "32764922248316a8888aa68721cda80c368d505b" }
-craft-dex = { git = "https://github.com/storytold/craft-libs", rev = "32764922248316a8888aa68721cda80c368d505b" }
-craft-pkcs7 = { git = "https://github.com/storytold/craft-libs", rev = "32764922248316a8888aa68721cda80c368d505b" }
-craft-sqlite = { git = "https://github.com/storytold/craft-libs", rev = "32764922248316a8888aa68721cda80c368d505b" }
-craft-jsonrpc = { git = "https://github.com/storytold/craft-libs", rev = "32764922248316a8888aa68721cda80c368d505b" }
-craft-mcp-server = { git = "https://github.com/storytold/craft-libs", rev = "32764922248316a8888aa68721cda80c368d505b" }
-craft-dds = { git = "https://github.com/storytold/craft-libs", rev = "32764922248316a8888aa68721cda80c368d505b" }
-craft-image-codecs = { git = "https://github.com/storytold/craft-libs", rev = "32764922248316a8888aa68721cda80c368d505b", default-features = false, features = ["webp"] }
-craft-nightly = { git = "https://github.com/storytold/craft-libs", rev = "32764922248316a8888aa68721cda80c368d505b" }
-craft-update = { git = "https://github.com/storytold/craft-libs", rev = "32764922248316a8888aa68721cda80c368d505b" }
+craft-tar = { path = "vendor/craft-libs/crates/tar", features = ["serde"] }
+# XML plist reader; vendored from craft-libs at 32764922248316a8888aa68721cda80c368d505b.
+craft-elf = { path = "vendor/craft-libs/crates/elf", features = ["serde"] }
+craft-pe = { path = "vendor/craft-libs/crates/pe", features = ["serde"] }
+craft-macho = { path = "vendor/craft-libs/crates/macho", features = ["serde"] }
+craft-jsonc = { path = "vendor/craft-libs/crates/jsonc" }
+craft-sourcemap = { path = "vendor/craft-libs/crates/sourcemap" }
+craft-wasm = { path = "vendor/craft-libs/crates/wasm" }
+craft-plist = { path = "vendor/craft-libs/crates/plist" }
+craft-sniff = { path = "vendor/craft-libs/crates/sniff" }
+craft-dex = { path = "vendor/craft-libs/crates/dex" }
+craft-pkcs7 = { path = "vendor/craft-libs/crates/pkcs7" }
+craft-sqlite = { path = "vendor/craft-libs/crates/sqlite" }
+craft-jsonrpc = { path = "vendor/craft-libs/crates/jsonrpc" }
+craft-mcp-server = { path = "vendor/craft-libs/crates/mcp-server" }
+craft-dds = { path = "vendor/craft-libs/crates/dds" }
+craft-image-codecs = { path = "vendor/craft-libs/crates/image-codecs", default-features = false, features = ["webp"] }
 thiserror = "2"
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = "1"

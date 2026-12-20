@@ -72,10 +72,12 @@ flowchart LR
     S6 --> S7["S7: Specialist & Local-Model Orchestration"]
 ```
 
-## 3. Stage S1 — Supply-Chain & Dependency Independence
+## 3. Stage S1 — Supply-Chain & Dependency Independence *(Completed in `v0.8.0`)*
 
-Goal: **zero `github.com/storytold` git URLs** in `Cargo.toml` or `Cargo.lock`, so BreakItDown builds
-offline and is never exposed to third-party git history changes.
+Status: **Completed** — BreakItDown `v0.8.0` has **zero `github.com/storytold` git URLs** in
+`Cargo.toml` or `Cargo.lock`. All **27** `MIT OR Apache-2.0` `craft-libs` crates are vendored under
+`vendor/craft-libs/crates/` (see [../vendor/craft-libs/PROVENANCE.md](../vendor/craft-libs/PROVENANCE.md)),
+and `craft-nightly` / `craft-update` were replaced with standalone BreakItDown implementations.
 
 Currently `Cargo.lock` contains **29** git-sourced crates from
 `https://github.com/storytold/craft-libs` pinned at `rev = "32764922248316a8888aa68721cda80c368d505b"`

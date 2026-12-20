@@ -1,0 +1,19 @@
+[package]
+name = "craft-macho"
+description = "Mach-O header pieces from hostile bytes, from Craft Anything: universal (fat and fat64) slice tables, CPU and load command names, load command minimum sizes and the thread-state program counter. Pure Rust, no I/O."
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+repository = "https://github.com/kirklasalle/BreakItDown"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+thiserror = { version = "2" }
+# `serde`: `Serialize` on `FatSlice`, for apps that report slice tables as JSON.
+serde = { version = "1", features = ["derive"], optional = true }
+
+[features]
+serde = ["dep:serde"]

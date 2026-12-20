@@ -1,0 +1,11 @@
+[package]
+name = "craft-sniff"
+description = "What a file is from its first bytes: a dependency-free signature table naming the format, its media type, extension and family, for images, audio, video, 3D models, archives, executables and databases."
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+repository = "https://github.com/kirklasalle/BreakItDown"
+
+[lints.rust]
+unsafe_code = "forbid"

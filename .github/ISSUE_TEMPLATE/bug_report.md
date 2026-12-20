@@ -5,7 +5,7 @@ labels: bug
 ---
 
 <!-- A security problem? Don't open an issue: use the Security tab's "Report a vulnerability"
-(SECURITY.md). Don't paste API keys, tokens or private files here. -->
+(SECURITY.md). Don't paste API keys, tokens, or private files here. -->
 
 **What you did:** <!-- the app screen or CLI command, and what you pointed it at -->
 

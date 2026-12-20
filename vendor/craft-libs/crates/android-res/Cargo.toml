@@ -1,0 +1,15 @@
+[package]
+name = "craft-android-res"
+description = "Bounded readers for compiled Android binary XML and resource tables"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+repository = "https://github.com/kirklasalle/BreakItDown"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+thiserror = { version = "2" }

@@ -1,0 +1,24 @@
+[package]
+name = "craft-mime"
+description = "Internet messages and MIME: RFC 5322 headers, RFC 2045-2049 parts, encoded words, RFC 2231 parameters, transfer encodings, mbox and multipart/related lookups, read and written."
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+repository = "https://github.com/kirklasalle/BreakItDown"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+# The DOS code pages (IBM437, IBM850…), which the WHATWG standard leaves out.
+craft-codepage = { path = "../codepage" }
+encoding_rs = { version = "0.8" }
+# Private: the weekday of a written date and whether a read date exists. Not in the public API.
+chrono = { version = "0.4.45", default-features = false, features = ["std"] }
+# `detect`: the encoding unlabelled bytes look like (Firefox's detector). Apache-2.0 OR MIT.
+chardetng = { version = "1", optional = true }
+
+[features]
+# `detect`: is this text, and in which encoding, for bytes that name none.
+detect = ["dep:chardetng"]

@@ -1,0 +1,16 @@
+# Standalone Roadmap (`S1`–`S7`)
+
+Full technical details live in
+[`docs/standalone-roadmap.md`](https://github.com/kirklasalle/BreakItDown/blob/main/docs/standalone-roadmap.md).
+
+## Milestone Status
+
+| Stage | Goal | Status |
+|---|---|---|
+| **S1 — Supply-Chain Independence** | Vendor 27 `MIT OR Apache-2.0` `craft-libs` crates; remove `craft-nightly` & `craft-update`; zero external `storytold` git deps | **Completed (`v0.8.0`)** |
+| **S2 — Standalone Identity & Formats** | Standalone `AGENTS.md`/CI (**done in `v0.8.0`**); remove ArtCraft trademarks & replace icons; rename crates/apps to `breakitdown*` (`dev.breakitdown.app`); adopt `*.bid` & `breakitdown.json` with legacy `*.cany`/`craft.json` read compat | **In progress / Planned** |
+| **S3 — Native Rust Analyzer Graduation** | Graduate Waves 1–3 (binary hardening/entropy/unwind, DTB/UEFI/firmware containers, API contracts/modern runtimes/APK v2–v4/release audit) to WASM-safe Rust using `rea-agents@7.2.0` as differential oracle | **Planned** |
+| **S4 — Unified Evidence Graph (`L2`)** | Persistent `*.bid/graph/` with typed nodes/edges and `EvidenceId` provenance; `graph_build`, `graph_query`, `graph_trace_flow`, `graph_coverage_gaps` | **Planned** |
+| **S5 — Behavioral Blueprints (`L2`/`L4`)** | Versioned `spec.bid.json` IR + provable Two-Room Clean-Room isolation (Room 2 sees only sanitized spec & verifier feedback) | **Planned** |
+| **S6 — Universal Differential Verifiers (`L3`/`L4`)** | Repeatable CLI/native I/O, HTTP/RPC/HAR/PCAP replay, desktop/a11y, and format/codec differential verifiers | **Planned** |
+| **S7 — Specialist & Local-Model Orchestration (`L5`)** | Graph-sliced `Analyst → Spec Architect → Builder → Differential Verifier` pipeline supporting local models without 397-tool context overflow | **Planned** |

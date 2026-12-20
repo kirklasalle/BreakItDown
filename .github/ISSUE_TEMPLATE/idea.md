@@ -1,6 +1,6 @@
 ---
 name: An idea
-about: Something Craft Anything should do, study or make
+about: Something BreakItDown should analyze, specify, verify, or build
 labels: idea
 ---
 
@@ -8,4 +8,4 @@ labels: idea
 
 **Why:** <!-- what it would help you understand or build -->
 
-<!-- Planned work lives in docs/ROADMAP.md; if your idea fits an item there, say which. -->
+<!-- Standalone roadmap lives in docs/standalone-roadmap.md (Stages S1–S7). -->

@@ -1,0 +1,30 @@
+# Clean Room & Security Model
+
+## Core Boundaries
+
+1. **Clean room is a policy rule, not an OS sandbox:** With Deep mode off (default), Clean room
+   refuses all REA tools and all built-in tools that read target internals, and blocks coding-agent
+   actions that reach a local original's folder or fetch a target website. It does **not** isolate
+   the host OS from external coding agents or installed package scripts.
+2. **Untrusted target content tagging:** Target-derived outputs set `Effects::CARRIES_TARGET_CONTENT`
+   and `Evidence::carries_target_content = true`, instructing agents and UI consumers to treat target
+   strings and metadata as untrusted data rather than instructions.
+3. **External tool approvals (`other_tools`):** Every REA tool requires consent (`consent = true`).
+   - API-backed rebuilds route `ConsentNeeded` events through `Worker::approve_tool` and Inbox
+     permission cards with real `ToolStarted` arguments (never `null`).
+   - Manual mode defaults to **Ask**; Auto mode defaults to **Refuse** unless explicitly allowed.
+   - Copilot ACP Deep builds allowlist runtime MCP plugin tools only when `deep && builder && !question`.
+4. **MCP root confinement:** `<app>-cli mcp` refuses to start without `--automation-read-root` and
+   `--automation-write-root` and denies file access outside them.
+5. **Restricted mode (`--restricted`):** Hides host-mutating tools and gates capture tools for
+   shared-host deployments.
+6. **Secret scanning:** `cargo xtask secrets` blocks API keys, private keys, and local home paths
+   from entering commits.
+
+## Responsible Use
+
+BreakItDown is built for learning, software preservation, and authorized interoperability on
+software you own or are permitted to examine. Do not use it to bypass DRM, authentication,
+anti-cheat, or license controls, or to copy protected code, assets, or trademarks.
+
+See `SECURITY.md` to report vulnerabilities privately via GitHub Security Advisories.

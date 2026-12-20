@@ -1,0 +1,1 @@
+BreakItDown · `MIT OR Apache-2.0` · [Report a vulnerability privately](https://github.com/kirklasalle/BreakItDown/security/advisories/new) · [Third-party notices](https://github.com/kirklasalle/BreakItDown/blob/main/NOTICE.md)

@@ -1,74 +1,146 @@
-//! Build-time channel and `craft-nightly` profile specification for Craft Anything.
+//! Build-time channel and standalone startup profile parsing for BreakItDown.
 
-use craft_nightly::AppProfileSpec;
-pub use craft_nightly::BuildFlavor;
-use std::path::PathBuf;
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
 
-pub const APP_ID: &str = "craft-anything";
+pub const APP_ID: &str = "breakitdown";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BuildFlavor {
+    Stable,
+    NightlyV1,
+}
 
 pub const COMPILED: BuildFlavor = if cfg!(craft_anything_nightly_v1) { BuildFlavor::NightlyV1 } else { BuildFlavor::Stable };
 
-pub fn profile_spec() -> AppProfileSpec {
-    AppProfileSpec {
-        app_id: APP_ID,
-        display_name: "Craft Anything",
-        stable_dir_names: &["craft-anything"],
-        stable_package_id: "ai.storyteller.craft-anything",
-        nightly_package_id: "ai.storyteller.craft-anything.nightly",
-        profile_root_env: None,
-        forbidden_env_vars: &["CRAFT_ANYTHING_CONFIG_DIR"],
-        portable_markers: &["portable.txt"],
-        folder_only_entries: &["logs", "engines"],
-        extra_forbidden_roots: extra_forbidden_roots(),
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Profile {
+    Stable,
+    NightlyV1(PathBuf),
+}
+
+impl Profile {
+    pub fn is_nightly(&self) -> bool {
+        matches!(self, Profile::NightlyV1(_))
+    }
+
+    pub fn root(&self) -> Option<&Path> {
+        match self {
+            Profile::Stable => None,
+            Profile::NightlyV1(path) => Some(path.as_path()),
+        }
     }
 }
 
-fn extra_forbidden_roots() -> Vec<PathBuf> {
-    #[cfg(target_os = "windows")]
-    {
-        let mut roots = Vec::new();
-        for key in ["ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"] {
-            if let Some(base) = std::env::var_os(key).filter(|v| !v.is_empty()) {
-                let path = PathBuf::from(base);
-                if path.is_absolute() {
-                    roots.push(path.join("ArtCraft").join("Craft Anything"));
-                }
-            }
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ProfileError {
+    NightlyFlagsInStableBuild,
+    MissingValue(&'static str),
+    UnknownProfile(String),
+    NotADirectory(PathBuf),
+    Io(String),
+}
+
+impl std::fmt::Display for ProfileError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ProfileError::NightlyFlagsInStableBuild => write!(f, "nightly launch flags are not accepted by a stable build"),
+            ProfileError::MissingValue(flag) => write!(f, "missing value for {flag}"),
+            ProfileError::UnknownProfile(value) => write!(f, "unknown launch profile {value:?}"),
+            ProfileError::NotADirectory(path) => write!(f, "profile root is not a directory: {}", path.display()),
+            ProfileError::Io(message) => write!(f, "{message}"),
         }
-        roots
+    }
+}
+
+impl std::error::Error for ProfileError {}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Launch {
+    pub profile: Profile,
+    pub config_dir: Option<PathBuf>,
+    pub passthrough_args: Vec<OsString>,
+    version_query: bool,
+}
+
+impl Launch {
+    pub fn is_version_query(&self) -> bool {
+        self.version_query
     }
 
-    #[cfg(target_os = "linux")]
-    {
-        let mut roots: Vec<PathBuf> = ["/usr/bin/craft-anything", "/usr/local/bin/craft-anything", "/opt/craft-anything"].map(PathBuf::from).into();
-        if let Some(home) = std::env::var_os("HOME").filter(|v| !v.is_empty()) {
-            let path = PathBuf::from(home);
-            if path.is_absolute() {
-                roots.push(path.join(".var/app/ai.storyteller.craft-anything"));
-            }
+    pub fn override_dir(&self) -> Option<&Path> {
+        self.config_dir.as_deref().or_else(|| self.profile.root())
+    }
+}
+
+pub fn parse_startup(flavor: BuildFlavor, argv: Vec<OsString>) -> Result<Launch, ProfileError> {
+    let mut iter = argv.into_iter();
+    let mut passthrough_args = Vec::new();
+    let mut config_dir: Option<PathBuf> = None;
+    let mut profile_root: Option<PathBuf> = None;
+    let mut literal = false;
+
+    while let Some(arg) = iter.next() {
+        if literal {
+            passthrough_args.push(arg);
+            continue;
         }
-        roots
+        if arg == "--" {
+            literal = true;
+            continue;
+        }
+        if arg == "--config-dir" {
+            let value = iter.next().ok_or(ProfileError::MissingValue("--config-dir"))?;
+            config_dir = Some(PathBuf::from(value));
+            continue;
+        }
+        if arg == "--launch-profile" {
+            let value = iter.next().ok_or(ProfileError::MissingValue("--launch-profile"))?;
+            let text = value.to_string_lossy();
+            if text != "nightly-v1" {
+                return Err(ProfileError::UnknownProfile(text.into_owned()));
+            }
+            if flavor != BuildFlavor::NightlyV1 {
+                return Err(ProfileError::NightlyFlagsInStableBuild);
+            }
+            continue;
+        }
+        if arg == "--profile-root" {
+            let value = iter.next().ok_or(ProfileError::MissingValue("--profile-root"))?;
+            if flavor != BuildFlavor::NightlyV1 {
+                return Err(ProfileError::NightlyFlagsInStableBuild);
+            }
+            profile_root = Some(PathBuf::from(value));
+            continue;
+        }
+        passthrough_args.push(arg);
     }
 
-    #[cfg(target_os = "macos")]
-    {
-        let mut roots = vec![PathBuf::from("/Applications/Craft Anything.app")];
-        if let Some(home) = std::env::var_os("HOME").filter(|v| !v.is_empty()) {
-            let path = PathBuf::from(home);
-            if path.is_absolute() {
-                let library = path.join("Library");
-                roots.push(library.join("Preferences/ai.storyteller.craft-anything.plist"));
-                roots.push(library.join("Saved Application State/ai.storyteller.craft-anything.savedState"));
-                roots.push(path.join("Applications/Craft Anything.app"));
-            }
-        }
-        roots
-    }
+    let version_query = passthrough_args.len() == 1 && passthrough_args.first().is_some_and(|a| a == "--version" || a == "-V");
+    let profile = match flavor {
+        BuildFlavor::Stable => Profile::Stable,
+        BuildFlavor::NightlyV1 => Profile::NightlyV1(profile_root.unwrap_or_else(default_nightly_root)),
+    };
 
-    #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
+    Ok(Launch { profile, config_dir, passthrough_args, version_query })
+}
+
+pub fn prepare_launch(flavor: BuildFlavor, argv: Vec<OsString>) -> Result<Launch, ProfileError> {
+    let launch = parse_startup(flavor, argv)?;
+    if !launch.is_version_query()
+        && let Some(dir) = launch.override_dir()
     {
-        Vec::new()
+        if dir.exists() && !dir.is_dir() {
+            return Err(ProfileError::NotADirectory(dir.to_path_buf()));
+        }
+        std::fs::create_dir_all(dir).map_err(|e| ProfileError::Io(format!("cannot create directory {}: {e}", dir.display())))?;
     }
+    Ok(launch)
+}
+
+fn default_nightly_root() -> PathBuf {
+    let base = std::env::var_os("LOCALAPPDATA").or_else(|| std::env::var_os("XDG_DATA_HOME")).map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    base.join(APP_ID).join("nightly-v1")
 }
 
 pub fn needs_native_error(flavor: BuildFlavor, desktop_session: bool) -> bool {
@@ -85,15 +157,13 @@ pub fn version(flavor: BuildFlavor, stable: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use craft_nightly::{Profile, ProfileError, StartupOptions, canonical_profile_root, nightly_flatpak_id, parse_startup, validate_and_prepare_root};
-    use std::ffi::OsString;
 
     fn args(values: &[&str]) -> Vec<OsString> {
         values.iter().map(OsString::from).collect()
     }
 
-    fn absolute() -> &'static str {
-        if cfg!(windows) { r"C:\NightlyData\profiles\craft-anything" } else { "/nightly-data/profiles/craft-anything" }
+    fn sample_dir() -> PathBuf {
+        if cfg!(windows) { PathBuf::from(r"C:\Temp\breakitdown-profile") } else { PathBuf::from("/tmp/breakitdown-profile") }
     }
 
     #[test]
@@ -105,104 +175,51 @@ mod tests {
     }
 
     #[test]
-    fn direct_nightly_launch_self_isolates_into_canonical_profile_root() {
-        let spec = profile_spec();
-        let expected_root = canonical_profile_root(APP_ID).unwrap();
-        let launch = parse_startup(BuildFlavor::NightlyV1, &spec, args(&["sample.bin"]), &StartupOptions::new()).unwrap();
-        assert_eq!(launch.profile, Profile::NightlyV1(expected_root));
-        assert!(launch.profile.is_nightly());
+    fn stable_build_supports_config_dir_and_rejects_nightly_flags() {
+        let dir = sample_dir();
+        let dir_s = dir.to_string_lossy().into_owned();
+        let launch = parse_startup(BuildFlavor::Stable, args(&["--config-dir", &dir_s, "sample.bin"])).unwrap();
+        assert_eq!(launch.profile, Profile::Stable);
+        assert!(!launch.profile.is_nightly());
+        assert_eq!(launch.override_dir(), Some(dir.as_path()));
         assert_eq!(launch.passthrough_args, args(&["sample.bin"]));
-    }
 
-    #[test]
-    fn explicit_launcher_flags_override_canonical_root_and_strip_separator() {
-        let spec = profile_spec();
-        let argv = args(&["--launch-profile", "nightly-v1", "--profile-root", absolute(), "--", "--profile-root", "target with spaces.bin"]);
-        let launch = parse_startup(BuildFlavor::NightlyV1, &spec, argv, &StartupOptions::new()).unwrap();
-        assert_eq!(launch.profile, Profile::NightlyV1(PathBuf::from(absolute())));
-        assert_eq!(launch.passthrough_args, args(&["--profile-root", "target with spaces.bin"]));
-    }
-
-    #[test]
-    fn stable_build_keeps_stable_profile_and_rejects_nightly_flags() {
-        let spec = profile_spec();
-        let normal = parse_startup(BuildFlavor::Stable, &spec, args(&["sample.bin"]), &StartupOptions::new()).unwrap();
-        assert_eq!(normal.profile, Profile::Stable);
-        assert!(!normal.profile.is_nightly());
-        assert_eq!(normal.passthrough_args, args(&["sample.bin"]));
-
-        let nightly_flags = args(&["--launch-profile", "nightly-v1", "--profile-root", absolute(), "--"]);
-        let err = parse_startup(BuildFlavor::Stable, &spec, nightly_flags, &StartupOptions::new());
+        let err = parse_startup(BuildFlavor::Stable, args(&["--launch-profile", "nightly-v1"]));
         assert!(matches!(err, Err(ProfileError::NightlyFlagsInStableBuild)));
     }
 
     #[test]
-    fn nightly_version_query_is_recognized_plain_and_via_launcher() {
-        let spec = profile_spec();
-        assert_eq!(version(BuildFlavor::Stable, "0.6.1"), "0.6.1");
-        assert_eq!(version(BuildFlavor::NightlyV1, "0.6.1-nightly.20261128.1.1.gabcdef012345"), "0.6.1-nightly.20261128.1.1.gabcdef012345 (nightly-v1)");
+    fn explicit_delimiter_preserves_option_looking_targets() {
+        let dir = sample_dir();
+        let dir_s = dir.to_string_lossy().into_owned();
+        let launch =
+            parse_startup(BuildFlavor::NightlyV1, args(&["--launch-profile", "nightly-v1", "--profile-root", &dir_s, "--", "--profile-root", "target.bin"]))
+                .unwrap();
+        assert_eq!(launch.profile, Profile::NightlyV1(dir));
+        assert_eq!(launch.passthrough_args, args(&["--profile-root", "target.bin"]));
+    }
 
-        for argv in [
-            args(&["--version"]),
-            args(&["-V"]),
-            args(&["--launch-profile", "nightly-v1", "--profile-root", absolute(), "--version"]),
-            args(&["--profile-root", absolute(), "--launch-profile", "nightly-v1", "-V"]),
-            args(&["--launch-profile", "nightly-v1", "--profile-root", absolute(), "--", "--version"]),
-        ] {
-            let launch = parse_startup(BuildFlavor::NightlyV1, &spec, argv.clone(), &StartupOptions::new()).unwrap();
+    #[test]
+    fn version_queries_are_recognized_cleanly() {
+        assert_eq!(version(BuildFlavor::Stable, "0.8.0"), "0.8.0");
+        assert_eq!(version(BuildFlavor::NightlyV1, "0.8.0-nightly.1"), "0.8.0-nightly.1 (nightly-v1)");
+        for argv in [args(&["--version"]), args(&["-V"]), args(&["--config-dir", "custom", "--version"]), args(&["--launch-profile", "nightly-v1", "--", "-V"])]
+        {
+            let launch = parse_startup(BuildFlavor::NightlyV1, argv.clone()).unwrap();
             assert!(launch.is_version_query(), "{argv:?}");
         }
-
-        let extra = parse_startup(BuildFlavor::NightlyV1, &spec, args(&["--version", "extra"]), &StartupOptions::new()).unwrap();
+        let extra = parse_startup(BuildFlavor::Stable, args(&["--version", "extra"])).unwrap();
         assert!(!extra.is_version_query());
-        let empty = parse_startup(BuildFlavor::NightlyV1, &spec, Vec::new(), &StartupOptions::new()).unwrap();
-        assert!(!empty.is_version_query());
     }
 
     #[test]
-    fn a_non_directory_profile_stops_startup_without_installing_a_profile() {
+    fn a_non_directory_profile_root_is_refused() {
         let temp = tempfile::tempdir().unwrap();
-        let root = std::fs::canonicalize(temp.path()).unwrap().join("ordinary-file");
-        std::fs::write(&root, b"existing file").unwrap();
-        let argv = craft_nightly::launch_arguments(&root, &[]);
-        assert!(craft_nightly::current().is_none());
-        let result = craft_nightly::prepare_launch(BuildFlavor::NightlyV1, &profile_spec(), argv, &StartupOptions::new());
-        assert!(matches!(result, Err(ProfileError::NotADirectory(_))));
-        assert!(craft_nightly::current().is_none());
-        assert_eq!(std::fs::read(root).unwrap(), b"existing file");
-    }
-
-    #[test]
-    fn profile_spec_preserves_craft_anything_fences() {
-        let spec = profile_spec();
-        assert_eq!(nightly_flatpak_id(spec.app_id), "ai.storyteller.craft_anything.nightly");
-        assert!(spec.forbidden_env_vars.contains(&"CRAFT_ANYTHING_CONFIG_DIR"));
-        assert!(spec.portable_markers.contains(&"portable.txt"));
-        assert!(spec.stable_dir_names.contains(&"craft-anything"));
-
-        let tmp = tempfile::tempdir().unwrap();
-        let root = std::fs::canonicalize(tmp.path()).unwrap();
-        let private = root.join("nightly-profile");
-        assert_eq!(validate_and_prepare_root(&private, &spec).unwrap(), private);
-
-        for name in ["app.ron", "config.toml", "desktop.log", "starting"] {
-            std::fs::write(private.join(name), b"saved profile data").unwrap();
-        }
-        for name in ["logs", "engines"] {
-            std::fs::create_dir(private.join(name)).unwrap();
-        }
-        assert_eq!(validate_and_prepare_root(&private, &spec).unwrap(), private);
-        for name in ["app.ron", "config.toml", "desktop.log", "starting"] {
-            assert_eq!(std::fs::read(private.join(name)).unwrap(), b"saved profile data", "{name} changed when reopening");
-        }
-
-        for name in ["logs", "engines"] {
-            let path = private.join(name);
-            std::fs::remove_dir(&path).unwrap();
-            std::fs::write(&path, b"not a directory").unwrap();
-            assert!(matches!(validate_and_prepare_root(&private, &spec), Err(ProfileError::ExpectedDirectoryEntry(_))), "{name} must stay a directory");
-            std::fs::remove_file(&path).unwrap();
-            std::fs::create_dir(&path).unwrap();
-        }
+        let file = temp.path().join("ordinary-file");
+        std::fs::write(&file, b"existing file").unwrap();
+        let file_s = file.to_string_lossy().into_owned();
+        let err = prepare_launch(BuildFlavor::Stable, args(&["--config-dir", &file_s, "sample.bin"]));
+        assert!(matches!(err, Err(ProfileError::NotADirectory(_))));
+        assert_eq!(std::fs::read(file).unwrap(), b"existing file");
     }
 }
