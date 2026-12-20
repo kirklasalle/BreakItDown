@@ -15,7 +15,7 @@ See [NOTICE.md](../NOTICE.md) for upstream attribution and license provenance.
 |---|---|---|---|---|
 | Craft Anything | `v0.7.0` (`147ae6fe`) | `MIT OR Apache-2.0` | Native Rust engine, desktop UI, CLI, MCP server, rebuild loop | **338** built-in engine tools (incl. S3 analyzers, S4 `graph_*`, S5 `spec_*`, S6 `verify_*` & `plugins_capability_registry_show`) |
 | REA (`rea-agents`) | `7.2.0` | `MIT` | External local MCP stdio provider (`rea --mcp`) | **289** audited entries (`288` live full-profile + `1` hot-cold `discover_tools` meta-tool) |
-| **Combined default catalog** | — | — | Single deduplicated UI/CLI/MCP registry | **400** exposed tools (`338` built-in + `49` unique REA + `13` distinct REA; `227` 1:1 overlaps suppressed) |
+| **Combined default catalog** | — | — | Single deduplicated UI/CLI/MCP registry | **400** exposed engine tools (`338` built-in + `49` unique REA + `13` distinct REA; `227` 1:1 overlaps suppressed) + Stage S7 `ai_specialist_*` orchestration tools in `breakitdown-ai` |
 
 ### Host Prerequisites
 

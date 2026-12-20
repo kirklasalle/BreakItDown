@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 /// The first word of a tool id (docs/tool-ids.md).
 pub const AREAS: &[&str] = &[
     "core", "native", "managed", "java", "android", "apple", "harmony", "js", "web", "app", "firmware", "formats", "radio", "packets", "db", "assets", "game",
-    "project", "rebuild", "build", "runtime", "api", "mobile", "security", "graph", "spec", "verify", "adb", "frida", "engines", "settings", "plugins",
+    "project", "rebuild", "build", "runtime", "api", "mobile", "security", "graph", "spec", "verify", "ai", "adb", "frida", "engines", "settings", "plugins",
     "setup",
 ];
 

@@ -359,6 +359,7 @@ fn schemas(root: &Path, check: bool) -> bool {
         ("clean-room-provenance.schema.json", breakitdown_engine::tools::spec_tools::clean_room_provenance_schema()),
         ("differential-verification.schema.json", breakitdown_engine::tools::verifier_tools::differential_verification_schema()),
         ("verifier-suite.schema.json", breakitdown_engine::tools::verifier_tools::verifier_suite_schema()),
+        ("specialist-orchestration.schema.json", breakitdown_engine::orchestration_schema::specialist_orchestration_schema()),
     ];
     let mut ok = true;
     for (name, schema) in files {

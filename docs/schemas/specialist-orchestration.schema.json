@@ -1,0 +1,657 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OrchestrationReport",
+  "description": "Versioned, content-addressed orchestration report persisted to `checks/specialist-orchestration.json`.",
+  "type": "object",
+  "properties": {
+    "clean_room": {
+      "type": "boolean"
+    },
+    "domains": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/TargetDomain"
+      }
+    },
+    "final_grade": {
+      "$ref": "#/$defs/VerificationGrade"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "policy": {
+      "$ref": "#/$defs/RefinementBudgetPolicy"
+    },
+    "report_id": {
+      "description": "Content-addressed `so_<64 hex>` digest over the canonical report payload.",
+      "type": "string"
+    },
+    "rounds": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/RoundObservation"
+      }
+    },
+    "stages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/StageExecutionRecord"
+      }
+    },
+    "stop_decision": {
+      "$ref": "#/$defs/StopDecision"
+    },
+    "total_cost_usd": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "format": "double"
+    },
+    "total_input_tokens": {
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "total_output_tokens": {
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "two_room_sealed": {
+      "type": "boolean"
+    },
+    "version": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "version",
+    "report_id",
+    "clean_room",
+    "two_room_sealed",
+    "domains",
+    "policy",
+    "final_grade",
+    "stop_decision",
+    "stages",
+    "rounds",
+    "total_input_tokens",
+    "total_output_tokens"
+  ],
+  "$defs": {
+    "ConsentRoundPolicy": {
+      "description": "Consent policy controlling whether the refinement governor may advance into another round.",
+      "type": "string",
+      "enum": [
+        "auto_continue",
+        "ask_each_round",
+        "refuse_additional"
+      ]
+    },
+    "ContextBudgetTier": {
+      "description": "Context-budget tier controlling tool-list caps and graph-slice byte budgets.",
+      "oneOf": [
+        {
+          "description": "Local models with `<= 16_384` input-token budget (e.g. Ollama 8k-16k windows).",
+          "type": "string",
+          "const": "compact_local"
+        },
+        {
+          "description": "Local or medium-context models between `16_385` and `49_151` tokens.",
+          "type": "string",
+          "const": "standard_local"
+        },
+        {
+          "description": "Extended/cloud models at or above `49_152` tokens (`FULL_TOOLS_BUDGET`).",
+          "type": "string",
+          "const": "extended"
+        }
+      ]
+    },
+    "RefinementBudgetPolicy": {
+      "description": "Bounded budget and stuck-loop policy enforced by the `RefinementGovernor`.",
+      "type": "object",
+      "properties": {
+        "consent_policy": {
+          "$ref": "#/$defs/ConsentRoundPolicy",
+          "default": "auto_continue"
+        },
+        "max_no_edit_rounds": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "max_repeated_failures": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "max_round_cost_usd": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "max_rounds": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "max_total_cost_usd": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "max_total_tokens": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
+        "min_score_delta": {
+          "type": "number",
+          "format": "double"
+        },
+        "plateau_rounds": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "max_rounds",
+        "plateau_rounds",
+        "max_repeated_failures",
+        "max_no_edit_rounds",
+        "min_score_delta"
+      ]
+    },
+    "RoleSliceSummary": {
+      "description": "Serializable summary of a [`RoleSlicePlan`] stored inside [`OrchestrationReport`].",
+      "type": "object",
+      "properties": {
+        "available_tool_count": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "clean_room": {
+          "type": "boolean"
+        },
+        "context_budget_tokens": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "estimated_overhead_tokens": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "graph_slice_bytes": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "graph_source": {
+          "type": "string"
+        },
+        "role": {
+          "$ref": "#/$defs/SpecialistRole"
+        },
+        "selected_tool_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tier": {
+          "$ref": "#/$defs/ContextBudgetTier"
+        },
+        "tool_count": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "two_room_sealed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "role",
+        "tier",
+        "context_budget_tokens",
+        "selected_tool_ids",
+        "tool_count",
+        "available_tool_count",
+        "estimated_overhead_tokens",
+        "graph_source",
+        "graph_slice_bytes",
+        "clean_room",
+        "two_room_sealed"
+      ]
+    },
+    "RoundObservation": {
+      "description": "One completed refinement round observed by the `RefinementGovernor`.",
+      "type": "object",
+      "properties": {
+        "consent_granted": {
+          "description": "`Some(false)` means consent was explicitly refused; `None` means consent was not yet asked.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "cost_usd": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "failure_signature": {
+          "type": "string"
+        },
+        "grade": {
+          "$ref": "#/$defs/VerificationGrade"
+        },
+        "oracle_verified": {
+          "description": "True only when an executable differential verifier oracle actually ran and verified the build.",
+          "type": "boolean"
+        },
+        "round": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "score": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "tokens_used": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "workspace_hash": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "round",
+        "grade",
+        "failure_signature",
+        "workspace_hash",
+        "tokens_used",
+        "oracle_verified"
+      ]
+    },
+    "SpecialistRole": {
+      "description": "Specialist role in the graph-guided orchestration pipeline.\n\nSeparation of duties is enforced across rooms:\n- Room 1 (`Study`): [`SpecialistRole::Analyst`], [`SpecialistRole::SpecArchitect`].\n- Room 2 (`Clean-Room Build & Verify`): [`SpecialistRole::Builder`], [`SpecialistRole::DifferentialVerifier`].",
+      "type": "string",
+      "enum": [
+        "analyst",
+        "spec_architect",
+        "builder",
+        "differential_verifier"
+      ]
+    },
+    "StageExecutionRecord": {
+      "description": "Execution telemetry for one specialist stage invocation.",
+      "type": "object",
+      "properties": {
+        "backend": {
+          "type": "string"
+        },
+        "backend_kind": {
+          "type": "string"
+        },
+        "cost_usd": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "duration_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "input_tokens": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "output_tokens": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "role": {
+          "$ref": "#/$defs/SpecialistRole"
+        },
+        "round": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "slice": {
+          "$ref": "#/$defs/RoleSliceSummary"
+        },
+        "succeeded": {
+          "type": "boolean"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "tool_calls": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "role",
+        "round",
+        "backend",
+        "backend_kind",
+        "slice",
+        "tool_calls",
+        "input_tokens",
+        "output_tokens",
+        "succeeded",
+        "duration_ms",
+        "summary"
+      ]
+    },
+    "StopDecision": {
+      "description": "Deterministic decision emitted by `RefinementGovernor`.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "continue"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "converged_verified_pass"
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "reason"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "halted_unverified_oracle"
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "reason"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "stuck_score_plateau"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "rounds": {
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "kind",
+            "rounds",
+            "reason"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "count": {
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0
+            },
+            "kind": {
+              "type": "string",
+              "const": "stuck_repeated_failures"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "signature": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "signature",
+            "count",
+            "reason"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "stuck_no_workspace_edits"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "rounds": {
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "kind",
+            "rounds",
+            "reason"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "cost_budget_exhausted"
+            },
+            "limit_millicents": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "reason": {
+              "type": "string"
+            },
+            "spent_millicents": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "kind",
+            "spent_millicents",
+            "limit_millicents",
+            "reason"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "round_cost_exceeded"
+            },
+            "limit_millicents": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "reason": {
+              "type": "string"
+            },
+            "round_millicents": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "kind",
+            "round_millicents",
+            "limit_millicents",
+            "reason"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "token_budget_exhausted"
+            },
+            "limit_tokens": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            },
+            "reason": {
+              "type": "string"
+            },
+            "used_tokens": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "kind",
+            "used_tokens",
+            "limit_tokens",
+            "reason"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "consent_refused"
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "reason"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "max_rounds_reached"
+            },
+            "max_rounds": {
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "max_rounds",
+            "reason"
+          ]
+        }
+      ]
+    },
+    "TargetDomain": {
+      "description": "Inferred target family used to rank domain-relevant tools during slicing.",
+      "type": "string",
+      "enum": [
+        "web",
+        "cli",
+        "desktop",
+        "http_api",
+        "format",
+        "native_binary",
+        "managed",
+        "mobile",
+        "firmware",
+        "database",
+        "general"
+      ]
+    },
+    "VerificationGrade": {
+      "description": "Honest aggregate verdict for a [`VerificationReport`].\n\nUnverified or partial cases never promote to [`VerificationGrade::VerifiedPass`].",
+      "type": "string",
+      "enum": [
+        "verified_pass",
+        "verified_fail",
+        "partial",
+        "unverified"
+      ]
+    }
+  }
+}

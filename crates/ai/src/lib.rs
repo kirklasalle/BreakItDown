@@ -22,6 +22,7 @@ pub mod model;
 pub mod model_options;
 pub mod model_tools;
 pub mod openai;
+pub mod orchestration;
 mod pace;
 pub mod price;
 pub mod prompt;
@@ -629,6 +630,7 @@ pub fn tools() -> Vec<breakitdown_engine::ToolSpec> {
     v.extend(key_tools::specs());
     v.extend(model_tools::specs());
     v.extend(model_options::specs());
+    v.extend(orchestration::tools::specs());
     v
 }
 

@@ -15,7 +15,7 @@ in `crates/engine/src/capability_registry.rs` with live-captured schemas in
 | **`exposed_unique` (REA)** | **49** | No built-in equivalent; exposed in `rea` toolset with status badge |
 | **`retained_distinct` (REA)** | **13** | Distinct format or session mechanics; labelled `[Distinct from <built-in>: …]` |
 | **`suppressed_duplicate` (REA)** | **227** | 1:1 overlap with a built-in tool; suppressed by default |
-| **Total default catalog** | **400** | Single deduplicated UI/CLI/MCP registry |
+| **Total default engine catalog** | **400** | Single deduplicated UI/CLI/MCP registry (plus **3** Stage S7 `ai_specialist_*` orchestration tools) |
 
 ## Protocol, Evidence & Error Bridging
 

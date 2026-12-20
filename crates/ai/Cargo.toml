@@ -12,6 +12,7 @@ workspace = true
 [dependencies]
 schemars = { workspace = true }
 breakitdown-evidence = { workspace = true }
+breakitdown-evidence-graph = { workspace = true }
 breakitdown-engine = { workspace = true }
 breakitdown-spec = { workspace = true }
 breakitdown-engines = { workspace = true }

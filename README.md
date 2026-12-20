@@ -10,8 +10,10 @@
 > [REA](https://github.com/morluto/rea) (`rea-agents@7.2.0`, `MIT`) baselines.
 > All **289** REA tools are audited in the canonical capability registry (`plugins_capability_registry_show`):
 > **49** unique and **13** materially distinct REA tools are exposed alongside **338** built-in Rust
-> tools (**400** deduplicated tools total), while **227** 1:1 overlaps route to one canonical built-in
-> provider (Stages S1–S6 completed in `v0.8.0`–`v0.13.0`: native analyzers, evidence graph, Two-Room Clean-Room `spec.bid.json` & universal differential verifiers). See [docs/standalone-roadmap.md](docs/standalone-roadmap.md),
+> tools (**400** deduplicated engine tools total), while **227** 1:1 overlaps route to one canonical built-in
+> provider. All roadmap Stages **S1–S7** are completed (`v0.8.0`–`v0.14.0`: standalone identity, native analyzers,
+> evidence graph, Two-Room Clean-Room `spec.bid.json`, universal differential verifiers, and graph-guided
+> specialist & local-model orchestration via `ai_specialist_*`). See [docs/standalone-roadmap.md](docs/standalone-roadmap.md),
 > [docs/breakitdown-architecture.md](docs/breakitdown-architecture.md), and
 > [NOTICE.md](NOTICE.md).
 

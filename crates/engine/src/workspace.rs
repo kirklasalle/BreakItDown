@@ -43,6 +43,8 @@ pub const PROVENANCE_FILE: &str = "clean-room-provenance.json";
 pub const VERIFIER_SUITE_FILE: &str = "verifier-suite.json";
 /// Differential verification report written under `checks/round-N/`.
 pub const DIFFERENTIAL_REPORT_FILE: &str = "differential-verification.json";
+/// Graph-guided specialist orchestration report written under `checks/`.
+pub const ORCHESTRATION_REPORT_FILE: &str = "specialist-orchestration.json";
 
 /// The manifest file path to read or write for `root`: `breakitdown.json` when present,
 /// else legacy `craft.json` when present, else `breakitdown.json` for new workspaces.

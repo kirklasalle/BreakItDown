@@ -1570,3 +1570,6 @@ Verify HTTP & protocol replay	Verify HTTP & protocol replay
 Verify desktop UI & accessibility	Verify desktop UI & accessibility
 Verify format & codec corpus	Verify format & codec corpus
 Verify blueprint acceptance suite	Verify blueprint acceptance suite
+Preview specialist tool slice	Preview specialist tool slice
+Evaluate refinement budget	Evaluate refinement budget
+Run specialist orchestration	Run specialist orchestration

@@ -63,6 +63,9 @@ pub const TOOLS: &[&str] = &[
     "assets_key_status",
     "ai_model_options_show",
     "ai_model_options_set",
+    "ai_specialist_slice_preview",
+    "ai_specialist_budget_evaluate",
+    "ai_specialist_pipeline_run",
     // Projects and the rebuild run.
     "project_list",
     "project_show",

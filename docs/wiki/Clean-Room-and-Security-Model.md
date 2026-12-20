@@ -15,7 +15,11 @@
    quarantined to `spec.bid.json`, `app/`, and `checks/` (blocking Room 1 folders, target paths, and
    blueprint edits) with cryptographic provenance recorded in `clean-room-provenance.json`. Stage S6
    extends this quarantine to all differential verifiers (`verify_*` and `DifferentialVerifierCheck`),
-   refusing Room 1 baselines in Clean Room and enforcing loopback-only HTTP replay against SSRF.
+   refusing Room 1 baselines in Clean Room and enforcing loopback-only HTTP replay against SSRF. Stage S7
+   enforces Two-Room isolation inside the specialist orchestrator: Room 1 (`Analyst`, `SpecArchitect`) and
+   Room 2 (`Builder`, `DifferentialVerifier`) execute in separate engine sessions, Room 2 never receives the
+   Room 1 evidence graph or internals tools when `spec.bid.json` is sealed, and `RoleScopedHost` rejects
+   out-of-slice tool calls with `ErrorCode::NoPermission`.
 3. **External tool approvals (`other_tools`):** Every REA tool requires consent (`consent = true`).
    - API-backed rebuilds route `ConsentNeeded` events through `Worker::approve_tool` and Inbox
      permission cards with real `ToolStarted` arguments (never `null`).

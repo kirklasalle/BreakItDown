@@ -15,9 +15,12 @@ cargo run --release -p breakitdown
 # CLI tool
 cargo build --release -p breakitdown-cli
 
-# Inspect combined capability registry (400 deduplicated tools)
+# Inspect combined capability registry (400 deduplicated engine tools)
 ./target/release/breakitdown-cli plugins-capability-registry-show
 ./target/release/breakitdown-cli plugins-capability-registry-show --family uefi
+
+# Preview a compact local-model specialist tool slice (Stage S7)
+./target/release/breakitdown-cli ai-specialist-slice-preview --role builder --context-budget-tokens 12000
 ```
 
 ## Optional: Install the Pinned REA Provider

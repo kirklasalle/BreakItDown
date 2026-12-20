@@ -65,7 +65,7 @@ pub trait ToolHost: Send + Sync {
 pub struct EngineHost(pub Arc<Engine>);
 
 /// Remove keys model APIs dislike at the schema root, and write boolean sub-schemas as objects.
-fn clean_schema(mut s: Value) -> Value {
+pub(crate) fn clean_schema(mut s: Value) -> Value {
     if let Some(o) = s.as_object_mut() {
         o.remove("$schema");
         o.remove("title");
@@ -314,6 +314,11 @@ pub struct LoopConfig {
     pub detach_workspace_investigation: bool,
     /// Request records go to this project instead of the host's.
     pub project: Option<std::path::PathBuf>,
+    /// Stage S7: override the offered tool definitions with a pre-sliced specialist set.
+    /// When `Some`, `list_toolsets` and `enable_toolset` are omitted to preserve strict budget caps.
+    pub fixed_tools: Option<Vec<ToolDef>>,
+    /// Stage S7: override the generated system prompt with a role-focused specialist prompt.
+    pub custom_system_prompt: Option<String>,
 }
 
 impl Default for LoopConfig {
@@ -330,6 +335,8 @@ impl Default for LoopConfig {
             notes: None,
             detach_workspace_investigation: false,
             project: None,
+            fixed_tools: None,
+            custom_system_prompt: None,
         }
     }
 }
@@ -494,6 +501,13 @@ impl AgentLoop {
     /// its memory steps follow the list, and Auto's choice can change once the server says how
     /// large its window is (Ollama and LM Studio say so only after the first turn).
     fn fit_system(&mut self) {
+        if let Some(custom) = &self.cfg.custom_system_prompt {
+            if self.system.is_none() {
+                self.system = Some(custom.clone());
+                self.system_lean = self.lean();
+            }
+            return;
+        }
         let lean = self.lean();
         if self.system.is_some() && self.system_lean == lean {
             return;
@@ -518,6 +532,9 @@ impl AgentLoop {
     }
 
     fn tool_defs(&self) -> Vec<ToolDef> {
+        if let Some(fixed) = &self.cfg.fixed_tools {
+            return crate::anthropic::sorted(fixed.clone());
+        }
         let mut tools = self.host.tools(&self.enabled);
         if self.lean() {
             tools = lean_for_local(tools, self.host.as_ref());

@@ -808,7 +808,7 @@ dependencies = [
 
 [[package]]
 name = "breakitdown"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "breakitdown-ai",
  "breakitdown-engine",
@@ -824,12 +824,13 @@ dependencies = [
 
 [[package]]
 name = "breakitdown-ai"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "base64 0.22.1",
  "breakitdown-engine",
  "breakitdown-engines",
  "breakitdown-evidence",
+ "breakitdown-evidence-graph",
  "breakitdown-formats",
  "breakitdown-platform",
  "breakitdown-spec",
@@ -851,7 +852,7 @@ dependencies = [
 
 [[package]]
 name = "breakitdown-analysis"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "breakitdown-disasm",
  "breakitdown-evidence",
@@ -864,7 +865,7 @@ dependencies = [
 
 [[package]]
 name = "breakitdown-cli"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "breakitdown-ai",
  "breakitdown-engine",
@@ -884,7 +885,7 @@ dependencies = [
 
 [[package]]
 name = "breakitdown-disasm"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "breakitdown-formats",
  "breakitdown-testkit",
@@ -899,7 +900,7 @@ dependencies = [
 
 [[package]]
 name = "breakitdown-engine"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "base64 0.22.1",
  "bitflags 2.13.2",
@@ -935,7 +936,7 @@ dependencies = [
 
 [[package]]
 name = "breakitdown-engines"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "base64 0.22.1",
  "breakitdown-evidence",
@@ -960,7 +961,7 @@ dependencies = [
 
 [[package]]
 name = "breakitdown-evidence"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "hex",
  "serde",
@@ -971,7 +972,7 @@ dependencies = [
 
 [[package]]
 name = "breakitdown-evidence-graph"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "breakitdown-evidence",
  "schemars",
@@ -981,7 +982,7 @@ dependencies = [
 
 [[package]]
 name = "breakitdown-formats"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "breakitdown-testkit",
  "bzip2-rs",
@@ -1026,7 +1027,7 @@ dependencies = [
 
 [[package]]
 name = "breakitdown-js"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "breakitdown-formats",
  "breakitdown-testkit",
@@ -1047,7 +1048,7 @@ dependencies = [
 
 [[package]]
 name = "breakitdown-mcp"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "breakitdown-engine",
  "breakitdown-evidence",
@@ -1062,7 +1063,7 @@ dependencies = [
 
 [[package]]
 name = "breakitdown-platform"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "base64 0.22.1",
  "breakitdown-evidence",
@@ -1086,7 +1087,7 @@ dependencies = [
 
 [[package]]
 name = "breakitdown-setup"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "breakitdown-engine",
  "breakitdown-engines",
@@ -1105,7 +1106,7 @@ dependencies = [
 
 [[package]]
 name = "breakitdown-spec"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "breakitdown-evidence",
  "breakitdown-evidence-graph",
@@ -1116,7 +1117,7 @@ dependencies = [
 
 [[package]]
 name = "breakitdown-testkit"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "miniz_oxide 0.8.9",
  "p256 0.13.2",
@@ -1129,7 +1130,7 @@ dependencies = [
 
 [[package]]
 name = "breakitdown-ui-egui"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "arboard",
  "breakitdown-ai",
@@ -1155,7 +1156,7 @@ dependencies = [
 
 [[package]]
 name = "breakitdown-verifier"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "base64 0.22.1",
  "breakitdown-evidence",
@@ -1176,7 +1177,7 @@ dependencies = [
 
 [[package]]
 name = "breakitdown-web"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "breakitdown-analysis",
  "breakitdown-evidence",
@@ -9305,7 +9306,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xtask"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "breakitdown-engine",
  "proc-macro2",

@@ -230,16 +230,19 @@ verifier harnesses:
 4. **Format & Codec Differential Corpus Verifier:** round-trip fidelity and boundary/hostile input
    equivalence between original and rebuilt implementations.
 
-## 9. Stage S7 — Graph-Guided Specialist & Local-Model Orchestration (`crates/ai`, `L5`)
+## 9. Stage S7 — Graph-Guided Specialist & Local-Model Orchestration (`crates/ai`, `L5`) *(Completed in `v0.14.0`)*
 
-Replace monolithic 397-tool prompts with role-specialized pipelines:
-
-- **Roles:** `Analyst` → `Spec Architect` → `Builder` → `Differential Verifier`.
-- **Context slicing:** Each role receives compact, target-relevant tool subsets and subgraphs from
-  `EvidenceGraph`, preventing context overflow on local models (Ollama, llama.cpp, OpenAI-compatible
-  endpoints) while keeping full capability with Claude Code, Codex, Copilot, and Gemini CLI.
-- **Bounded refinement budgets:** Stop conditions driven by typed verifier score deltas, stuck-loop
-  detection, and explicit per-round consent/cost policies.
+Status: **Completed (`v0.14.0`)** — `breakitdown_engine::orchestration_schema` (`L4`) defines the
+persisted `OrchestrationReport` contract and published Draft 2020-12 schema
+([`specialist-orchestration.schema.json`](schemas/specialist-orchestration.schema.json)).
+`crates/ai/src/orchestration/` (`L5`) implements role separation of duties (`Analyst` →
+`SpecArchitect` → `Builder` ↔ `DifferentialVerifier`), context-budgeted graph & tool slicing
+(`CompactLocal` ≤16 tools / 2 KiB, `StandardLocal` ≤28 tools / 6 KiB, `Extended` ≤96 tools / 16 KiB)
+with strict Two-Room Clean-Room isolation, `RoleScopedHost` runtime allowlist enforcement,
+`RefinementGovernor` stuck-loop/plateau/cost/token/consent/oracle stopping rules, and three
+headless tools (`ai_specialist_slice_preview`, `ai_specialist_budget_evaluate`,
+`ai_specialist_pipeline_run`) supporting both local/API (`OpenaiCompatible`, etc.) and `AgentCli`
+backends.
 
 ## 10. Milestone Acceptance & Verification Matrix
 
