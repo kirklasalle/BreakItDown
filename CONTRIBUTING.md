@@ -1,42 +1,42 @@
 # Contributing
 
-Thanks for helping. The rules every change follows (people and AI agents alike) are in
-[AGENTS.md](AGENTS.md); the mistakes they come from are in [docs/pitfalls.md](docs/pitfalls.md).
-In short:
+Thank you for contributing to BreakItDown. Every change follows the engineering charter and
+security boundaries in [AGENTS.md](AGENTS.md).
 
-- **Pick work from [docs/ROADMAP.md](docs/ROADMAP.md)** (`cargo xtask pending` lists what's open).
-  Claim it first as [claims.md](https://github.com/storytold/craft-contrib/blob/main/standards/claims.md)
-  describes, with a comment on its issue, so nobody else does the same work.
-- **One change per PR**, on a branch named `feature/`, `bugfix/`, `docs/`, `test/`, `refactor/` or
-  `chore/` plus the roadmap id (`feature/r1.4-provider-key-ui`). PRs are squash-merged, so the
-  title is the commit message: plain English, what changed for the person or developer.
-- **Where things go:** [docs/extending.md](docs/extending.md) (tools, target kinds, checks, coding
-  agents, engines, plugins).
-- **Never crash, safe Rust only, every external program through `craft_anything_platform::process`,
-  no secrets or personal data anywhere.** Everything is our own work: no code, names or wording copied from other projects.
+## Guidelines
 
-**Wide pull requests.** A PR with no roadmap line that changes several areas at once, or bundles a
-file format, a policy or a removed tool with a feature, isn't merged as it is. Maintainers work out
-what it sets out to do, add those goals to the roadmap as separate lines, and reply with what would
-make it mergeable: usually one PR per line, on current `main`. Its author may claim those lines
-first. When the work is picked up, a commit from the PR that reviews clean may be cherry-picked,
-with its author credited (`Co-authored-by`).
+- **Scope & architecture:** Follow the layered crate architecture (`L0`–`L6`, enforced by
+  `cargo xtask layers`). Keep `L0`–`L2` crates `wasm32-unknown-unknown` compatible
+  (`cargo xtask wasm`) and `unsafe_code = "forbid"` workspace-wide.
+- **Process & lock discipline:** Run external programs only through `breakitdown_platform::process`
+  and use `breakitdown_platform::sync::Mutex` (enforced by `cargo xtask locks`).
+- **Headless parity & evidence integrity:** New user-visible capabilities belong behind a
+  registered `ToolSpec` reachable via UI, CLI, MCP, and AI orchestration. Return content-addressed
+  `Evidence` + `Unknown` records and tag target-derived output with
+  `Effects::CARRIES_TARGET_CONTENT`.
+- **Clean room & licensing:** Do not copy proprietary code, assets, trademarks, or wording, and do
+  not read GPL/LGPL/AGPL source. Keep upstream notices intact in [NOTICE.md](NOTICE.md),
+  [NOTICE](NOTICE), [ATTRIBUTION.md](ATTRIBUTION.md), and `vendor/craft-libs/PROVENANCE.md`.
+- **Where things go:** See [docs/extending.md](docs/extending.md) and
+  [docs/standalone-roadmap.md](docs/standalone-roadmap.md).
 
-Before you ask for review:
+## Before Submitting Changes
 
 ```sh
-cargo xtask fmt                     # this workspace's targets, as cargo fmt --all, in batches Windows takes
-cargo test -p <crates you touched>
-cargo clippy -p <crates> --all-targets -- -D warnings
+cargo xtask fmt --check
 cargo xtask layers
+cargo xtask locks
+cargo xtask status
+cargo xtask i18n-coverage
+cargo xtask tools --check
+cargo xtask schemas --check
 cargo xtask secrets
-cargo xtask changes --check origin/main   # when you change a default people will notice
+cargo xtask wasm
+cargo clippy -p <crates> --all-targets -- -D warnings
+cargo test -p <crates>
 ```
-
-A change people already using the app will notice (a default, a limit) adds a short note in
-[docs/changes/](docs/changes/README.md) saying what changed, why and how to change it back.
 
 Enable the secret-scan hook once per clone: `git config core.hooksPath .githooks`.
 
-Code is dual-licensed under MIT or Apache-2.0 ([LICENSE-MIT](LICENSE-MIT),
+Code is dual-licensed under **MIT** or **Apache-2.0** ([LICENSE-MIT](LICENSE-MIT),
 [LICENSE-APACHE](LICENSE-APACHE)); by contributing you agree your work is licensed the same way.

@@ -1,6 +1,6 @@
 [package]
 name = "breakitdown-platform"
-description = "Native platform services for Craft Anything: owned processes, capture, sandbox, engine store"
+description = "Platform services for BreakItDown: owned processes, sync primitives, capture, sandbox, and engine store"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

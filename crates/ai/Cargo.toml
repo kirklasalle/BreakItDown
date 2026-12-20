@@ -1,6 +1,6 @@
 [package]
 name = "breakitdown-ai"
-description = "AI backends, the agent loop and crews for Craft Anything"
+description = "AI backends, agent loop, rebuild workflows, and graph-guided specialist orchestration for BreakItDown"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

@@ -1,6 +1,6 @@
 [package]
 name = "breakitdown-mcp"
-description = "The Craft Anything MCP server"
+description = "Confined stdio MCP server for BreakItDown"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

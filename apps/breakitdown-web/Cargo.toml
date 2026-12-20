@@ -1,6 +1,6 @@
 [package]
 name = "breakitdown-web"
-description = "Craft Anything in the browser: drop a file to see what it is (eframe web runner, WebGPU with WebGL2 fallback)"
+description = "BreakItDown in the browser: local WebAssembly file & binary inspector"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

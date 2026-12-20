@@ -1,6 +1,6 @@
 [package]
 name = "breakitdown-cli"
-description = "Craft Anything on the command line: every tool, the MCP server, setup and doctor"
+description = "BreakItDown on the command line: every tool, confined MCP server, setup, doctor, and orchestration"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

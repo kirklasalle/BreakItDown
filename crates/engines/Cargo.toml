@@ -1,6 +1,6 @@
 [package]
 name = "breakitdown-engines"
-description = "Adapters for optional external engines (Ghidra, adb, Chromium, Frida, JADX…) used by Craft Anything"
+description = "Adapters for optional external engines (REA MCP, Ghidra, adb, Chromium, Frida, JADX) used by BreakItDown"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

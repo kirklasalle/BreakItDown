@@ -1,6 +1,6 @@
 [package]
 name = "breakitdown-formats"
-description = "Pure, standalone file-format parsers for Craft Anything (no workspace dependencies)"
+description = "Pure-Rust, WASM-safe file and binary format parsers for BreakItDown"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

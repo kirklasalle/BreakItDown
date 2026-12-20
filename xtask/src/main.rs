@@ -477,6 +477,29 @@ mod tests {
         let status = status.split("\n**Responsible use.**").next().unwrap().replace("\n> ", " ");
         assert!(!status.contains("**Next:** the first public release"), "{status}");
     }
+
+    #[test]
+    fn readme_is_standalone_breakitdown_with_proper_attribution() {
+        let root = workspace_root();
+        assert!(!root.join("docs/images").exists(), "upstream docs/images/ screenshots must stay removed");
+        assert!(!root.join("language").exists(), "upstream language/ marketing READMEs must stay removed");
+        let readme = std::fs::read_to_string(root.join("README.md")).unwrap();
+        for forbidden in [
+            "getartcraft.com",
+            "discord.gg/artcraft",
+            "docs/images/",
+            "language/README.",
+            "The Craft App Suite",
+            "Download Craft Anything",
+            "git clone https://github.com/storytold/craft-anything",
+        ] {
+            assert!(!readme.contains(forbidden), "README.md must not carry upstream branding/asset ref: {forbidden}");
+        }
+        assert!(readme.contains("<h1 align=\"center\">BreakItDown</h1>") || readme.contains("# BreakItDown"));
+        assert!(readme.contains("Craft Anything") && readme.contains("v0.7.0"), "README.md must credit Craft Anything v0.7.0");
+        assert!(readme.contains("rea-agents@7.2.0") && readme.contains("REA"), "README.md must credit REA");
+        assert!(readme.contains("NOTICE.md") && readme.contains("ATTRIBUTION.md"), "README.md must link NOTICE.md and ATTRIBUTION.md");
+    }
 }
 
 #[cfg(test)]

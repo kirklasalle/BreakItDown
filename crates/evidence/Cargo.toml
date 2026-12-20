@@ -1,6 +1,6 @@
 [package]
 name = "breakitdown-evidence"
-description = "Evidence records, canonical ids, confidence, unknowns and the error contract for Craft Anything"
+description = "Content-addressed Evidence records, canonical IDs, confidence, Unknowns, and error contracts for BreakItDown"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

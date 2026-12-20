@@ -1,6 +1,6 @@
 [package]
 name = "breakitdown-ui-egui"
-description = "The Craft Anything egui interface: Beginner and Experienced modes"
+description = "BreakItDown desktop egui interface: Beginner and Experienced workbench modes"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

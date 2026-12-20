@@ -1,11 +1,19 @@
+BreakItDown
+Copyright (c) 2026 Kirk LaSalle and BreakItDown contributors.
+Licensed under the MIT License or the Apache License, Version 2.0, at your option
+(LICENSE-MIT, LICENSE-APACHE).
+
+Upstream foundation notice (preserved per MIT OR Apache-2.0):
+
 Craft Anything
 Copyright (c) 2026 ArtCraft Team and the Craft Anything contributors.
 Licensed under the MIT License or the Apache License, Version 2.0, at your option
 (LICENSE-MIT, LICENSE-APACHE).
 
-The ArtCraft name, wordmark and logos in docs/brand/ are trademarks of the ArtCraft Team. They are
-not open source and are not covered by the license above; their terms are in
-docs/brand/LICENSE-brand.txt.
+Note: Upstream ArtCraft names, wordmarks, raven icons, and logos (`docs/brand/`) are not covered by
+the MIT OR Apache-2.0 license and were removed in Stage S2. See NOTICE.md and ATTRIBUTION.md for
+BreakItDown's original icon suite, vendored `craft-libs`, and external REA (`rea-agents@7.2.0`, MIT)
+attribution.
 
 Third-party material
 

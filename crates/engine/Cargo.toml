@@ -1,6 +1,6 @@
 [package]
 name = "breakitdown-engine"
-description = "Craft Anything engine: session, projects, the tool registry every surface dispatches through, settings and jobs"
+description = "BreakItDown core engine: session, projects, capability registry, clean-room boundaries, and tools"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
