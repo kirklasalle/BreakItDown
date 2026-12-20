@@ -233,7 +233,7 @@ pub struct AiRequestsParams {
 fn project_ai_requests_show(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, ToolError> {
     let p: AiRequestsParams = parse_params(params)?;
     let root = ctx.session.project.as_ref().map(|pr| pr.root.clone()).ok_or_else(|| {
-        ToolError::unavailable("Request records are kept per project, and no project is open.").with_remediation("Open or create a project (.cany) first.")
+        ToolError::unavailable("Request records are kept per project, and no project is open.").with_remediation("Open or create a project (.bid) first.")
     })?;
     if p.day.as_deref().is_some_and(|day| !journal::is_day(day)) {
         return Err(ToolError::invalid("`day` is a journal day, written as YYYY-MM-DD."));

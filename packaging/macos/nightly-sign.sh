@@ -46,7 +46,7 @@ mac_nightly_require_secrets
 [[ "$(uname -s)" == Darwin ]] || mac_nightly_die 'signing needs macOS (codesign, notarytool, stapler)'
 
 BASE="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
-WORK="$(mktemp -d "${BASE%/}/craft-anything-nightly-sign.XXXXXX")"
+WORK="$(mktemp -d "${BASE%/}/breakitdown-nightly-sign.XXXXXX")"
 KEYCHAIN="$WORK/craft-anything-signing.keychain-db"
 cleanup() {
   if [[ -e "$KEYCHAIN" ]]; then security delete-keychain "$KEYCHAIN" >/dev/null 2>&1 || rm -f -- "$KEYCHAIN"; fi

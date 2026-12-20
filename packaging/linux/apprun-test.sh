@@ -8,7 +8,7 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
-APP_ID=ai.storyteller.craft-anything
+APP_ID=dev.breakitdown.app
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT

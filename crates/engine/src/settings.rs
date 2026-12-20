@@ -370,21 +370,33 @@ pub fn set_config_dir_override(dir: PathBuf) -> Result<(), PathBuf> {
 }
 
 /// Where settings, logs and the engine store live: a process-locked override (Nightly profile),
-/// `CRAFT_ANYTHING_CONFIG_DIR`, then a portable `portable.txt` marker next to the executable,
-/// then the platform config dir.
+/// `BREAKITDOWN_CONFIG_DIR` (fallback: `CRAFT_ANYTHING_CONFIG_DIR`), then a portable
+/// `portable.txt` marker next to the executable, then the platform config dir.
 pub fn config_dir() -> PathBuf {
     if let Some(dir) = CONFIG_DIR_OVERRIDE.get() {
         return dir.clone();
     }
-    if let Some(dir) = std::env::var_os("CRAFT_ANYTHING_CONFIG_DIR") {
+    if let Some(dir) = std::env::var_os("BREAKITDOWN_CONFIG_DIR").filter(|v| !v.is_empty()).or_else(|| std::env::var_os("CRAFT_ANYTHING_CONFIG_DIR").filter(|v| !v.is_empty())) {
         return PathBuf::from(dir);
     }
     if let Some(exe_dir) = std::env::current_exe().ok().and_then(|p| p.parent().map(Path::to_path_buf))
         && exe_dir.join("portable.txt").exists()
     {
-        return exe_dir.join("CraftAnythingData");
+        let primary = exe_dir.join("BreakItDownData");
+        let legacy = exe_dir.join("CraftAnythingData");
+        return if !primary.exists() && legacy.exists() { legacy } else { primary };
     }
-    dirs::config_dir().map(|d| d.join("craft-anything")).unwrap_or_else(|| PathBuf::from(".craft-anything"))
+    if let Some(d) = dirs::config_dir() {
+        let primary = d.join("breakitdown");
+        let legacy = d.join("craft-anything");
+        if !primary.exists() && legacy.exists() {
+            return legacy;
+        }
+        return primary;
+    }
+    let legacy = PathBuf::from(".craft-anything");
+    let primary = PathBuf::from(".breakitdown");
+    if !primary.exists() && legacy.exists() { legacy } else { primary }
 }
 
 impl Settings {

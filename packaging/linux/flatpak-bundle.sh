@@ -12,17 +12,17 @@
 # installed per-user from Flathub. Unless --no-test, the bundle is then installed per-user and
 # `craft-anything-cli --version` (or `craft-anything --version` without the CLI) is run inside the sandbox
 # as a smoke test.
-# Manifest: packaging/linux/flatpak/ai.storyteller.craft-anything.bundle.yml.
+# Manifest: packaging/linux/flatpak/dev.breakitdown.app.bundle.yml.
 set -euo pipefail
 # shellcheck source=../env.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../env.sh"
 HERE="$ROOT/packaging/linux"
-APP_ID=ai.storyteller.craft-anything
+APP_ID=dev.breakitdown.app
 FLATPAK_ID="$APP_ID"
 FLATPAK_BRANCH=stable
 if [[ "${CRAFT_ANYTHING_BUILD_CHANNEL:-}" == nightly-v1 || "$VERSION" == *-nightly* ]]; then
   # D-Bus / Flatpak allows hyphens only in the final segment of an application ID.
-  FLATPAK_ID="ai.storyteller.craft_anything.nightly"
+  FLATPAK_ID="dev.breakitdown.app.nightly"
 fi
 FLATHUB=https://dl.flathub.org/repo/flathub.flatpakrepo
 
@@ -71,14 +71,14 @@ case "${1-}" in
   # plain version query answers without touching any profile.
   --launch-profile | --version | -V) exec /app/libexec/craft-anything "$@" ;;
 esac
-profile_base="${XDG_DATA_HOME:-${HOME:?HOME is required}/.var/app/ai.storyteller.craft_anything.nightly/data}"
+profile_base="${XDG_DATA_HOME:-${HOME:?HOME is required}/.var/app/dev.breakitdown.app.nightly/data}"
 exec /app/libexec/craft-anything \
-  --launch-profile nightly-v1 --profile-root "$profile_base/craft-anything-nightly" -- "$@"
+  --launch-profile nightly-v1 --profile-root "$profile_base/breakitdown-nightly" -- "$@"
 WRAPPER
   chmod 755 "$WORK/stage/bin/craft-anything"
   sed -e "s|^Icon=$APP_ID$|Icon=$FLATPAK_ID|" \
       -e "s|^Name=Craft Anything$|Name=Craft Anything Nightly|" \
-      -e 's|^StartupWMClass=.*|StartupWMClass=ai.storyteller.craft-anything.nightly-v1|' \
+      -e 's|^StartupWMClass=.*|StartupWMClass=dev.breakitdown.app.nightly-v1|' \
       -e '/^MimeType=/d' \
       "$WORK/stage/share/applications/$APP_ID.desktop" >"$WORK/stage/share/applications/$FLATPAK_ID.desktop"
   rm -f "$WORK/stage/share/applications/$APP_ID.desktop"
@@ -89,7 +89,7 @@ WRAPPER
       "$WORK/stage/share/metainfo/$APP_ID.metainfo.xml" >"$WORK/stage/share/metainfo/$FLATPAK_ID.metainfo.xml"
   rm -f "$WORK/stage/share/metainfo/$APP_ID.metainfo.xml"
   rm -rf "$WORK/stage/share/icons/hicolor"
-  NIGHTLY_ICON="$ROOT/assets/app-icon/craft-anything-nightly.png"
+  NIGHTLY_ICON="$ROOT/assets/app-icon/breakitdown-nightly.png"
   [[ -f "$NIGHTLY_ICON" ]] || NIGHTLY_ICON="$ROOT/assets/app-icon/hicolor/256x256/apps/$APP_ID.png"
   install -Dm644 "$NIGHTLY_ICON" \
     "$WORK/stage/share/icons/hicolor/256x256/apps/$FLATPAK_ID.png"

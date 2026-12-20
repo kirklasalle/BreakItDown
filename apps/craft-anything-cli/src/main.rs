@@ -37,7 +37,7 @@ pub struct Cli {
     /// Shorthand for --format json.
     #[arg(long, global = true)]
     pub json: bool,
-    /// A project folder (`*.cany`): evidence, memory and the journal are kept there. Created if missing.
+    /// A project folder (`*.bid` or legacy `*.cany`): evidence, memory and the journal are kept there. Created if missing.
     #[arg(long, global = true)]
     pub project: Option<PathBuf>,
     /// Allow tools that run code or change a device without asking.
@@ -214,7 +214,8 @@ fn usage(msg: &str) -> u8 {
 pub fn make_engine(project: Option<&Path>, deep_for_run: Option<bool>) -> Result<Arc<Engine>, ToolError> {
     craft_anything_platform::sync::start_watchdog(craft_anything_engine::settings::config_dir().join("logs"));
     let mut session = Session::new(Settings::load());
-    let mode = craft_anything_engine::cli_run_mode(std::env::var_os(craft_anything_engine::AGENT_ENV).as_deref(), deep_for_run);
+    let agent_env = std::env::var_os(craft_anything_engine::AGENT_ENV).or_else(|| std::env::var_os(craft_anything_engine::LEGACY_AGENT_ENV));
+    let mode = craft_anything_engine::cli_run_mode(agent_env.as_deref(), deep_for_run);
     if mode.deep_refused && !DEEP_REFUSAL_SAID.swap(true, Ordering::SeqCst) {
         eprintln!(
             "craft-anything-cli: --deep is ignored: a coding agent started by Craft Anything is running this command in a Clean room run, so it stays in Clean room. The person can start a Deep run in the app."
@@ -247,7 +248,11 @@ pub fn call_options(cli: &Cli, cancel: &CancelToken) -> CallOptions<'static> {
 /// The person, unless a coding agent Craft Anything started is running this CLI (it then calls
 /// tools as an agent, which can't loosen a project's approvals).
 fn caller() -> Caller {
-    if std::env::var_os(craft_anything_engine::AGENT_ENV).is_some() { Caller::Agent } else { Caller::Cli }
+    if std::env::var_os(craft_anything_engine::AGENT_ENV).is_some() || std::env::var_os(craft_anything_engine::LEGACY_AGENT_ENV).is_some() {
+        Caller::Agent
+    } else {
+        Caller::Cli
+    }
 }
 
 /// Whether `--allow-run`, when `asked` for, holds for `caller`. It is the person's OK for tools

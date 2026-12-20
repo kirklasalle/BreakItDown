@@ -1,14 +1,5 @@
 <p align="center">
-  <a href="https://getartcraft.com/">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="../docs/brand/artcraft-logo-white.svg">
-      <img alt="ArtCraft" src="../docs/brand/artcraft-logo.svg" width="200">
-    </picture>
-  </a>
-</p>
-
-<p align="center">
-  <img src="../assets/app-icon/hicolor/256x256/apps/ai.storyteller.craft-anything.png" width="128" height="128" alt="Craft Anything のアイコン: 青いタイルに刻まれたワタリガラス">
+  <img src="../assets/app-icon/hicolor/256x256/apps/dev.breakitdown.app.png" width="128" height="128" alt="BreakItDown app icon">
 </p>
 
 <h1 align="center">Craft Anything</h1>
@@ -31,10 +22,6 @@
 </p>
 
 <p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="ArtCraft コミュニティの Discord に参加する" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
-</p>
-
-<p align="center">
   <a href="#downloads"><b>Craft Anything をダウンロード</b></a> ·
   <a href="https://getartcraft.com/">ArtCraft</a> ·
   <a href="https://getartcraft.com/apps">すべての Crafting Apps</a>
@@ -47,11 +34,6 @@
   <br>
   <sub>Web サイトプロジェクト: 各チェックは、ビルドが元のソフトにどれくらい似ているかを示し、ルールから外れるものはあなたが承認し、プランは残りの作業を示します。</sub>
 </p>
-
-> [!NOTE]
-> **ArtCraft は、あらゆる分野の作り手が集まるコミュニティです。** 画家、写真家、映像作家、
-> イラストレーター、デザイナー、アニメーター、趣味で作っている人、先週ペンを持ったばかりの人。
-> 何かを作っているなら、あなたも仲間です。**[Discord で気軽に声をかけてください](https://discord.gg/artcraft)。**
 
 <p align="center">
   <a href="#how-it-works">仕組み</a> ·
@@ -311,10 +293,6 @@ RISC-V (riscv64): `craft-anything-<ver>-linux-riscv64.tar.gz`、tarball のみ�
 
 <br>
 
-<p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="ArtCraft コミュニティの Discord に参加する" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
-</p>
-
 <h3 align="center">一緒にものづくりを</h3>
 
 <p align="center">
@@ -323,13 +301,6 @@ RISC-V (riscv64): `craft-anything-<ver>-linux-riscv64.tar.gz`、tarball のみ�
   模索している人。いま取り組んでいることを共有したり、助けを求めたり、不具合を
   教えたり、これらのツールでこうだったらいいのにと思うことを話したりしてください。
   どんな表現手段を使っていても、経験の長さにかかわらず、ここでは誰でも歓迎します。
-</p>
-
-<p align="center">
-  <a href="https://discord.gg/artcraft"><b>discord.gg/artcraft</b></a> ·
-  <a href="https://getartcraft.com/">getartcraft.com</a> ·
-  <a href="https://getartcraft.com/apps">すべての Crafting Apps</a> ·
-  <a href="https://github.com/storytold/craft-anything">Craft Anything</a>
 </p>
 
 ---
@@ -364,12 +335,7 @@ Craft Anything は [MIT](../LICENSE-MIT) または [Apache-2.0](../LICENSE-APACH
 
 スクリーンショットに写っているのは、そのために作られたサンプルプロジェクトです: example.com、スネークゲーム、小さな電卓プログラム。
 
-[`docs/brand/`](../docs/brand/) にある ArtCraft の名称、ワードマーク、ロゴは ArtCraft Team の商標で、このライセンスの対象外です。無改変のまま、このリポジトリと Craft Anything の一部としてのみ、[`docs/brand/LICENSE-brand.txt`](../docs/brand/LICENSE-brand.txt) に従って使用できます。フォークや改変版では、これらを削除しなければなりません。
 
-<p align="center">
-  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="../docs/brand/artcraft-mark.svg" width="28"></a><br>
-  <sub><a href="https://getartcraft.com/">ArtCraft</a> チームとコミュニティによる制作。</sub>
-</p>
 
 ---
 

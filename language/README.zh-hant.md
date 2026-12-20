@@ -1,14 +1,5 @@
 <p align="center">
-  <a href="https://getartcraft.com/">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="../docs/brand/artcraft-logo-white.svg">
-      <img alt="ArtCraft" src="../docs/brand/artcraft-logo.svg" width="200">
-    </picture>
-  </a>
-</p>
-
-<p align="center">
-  <img src="../assets/app-icon/hicolor/256x256/apps/ai.storyteller.craft-anything.png" width="128" height="128" alt="Craft Anything 圖示：藍色方塊上一隻版畫風格的渡鴉">
+  <img src="../assets/app-icon/hicolor/256x256/apps/dev.breakitdown.app.png" width="128" height="128" alt="BreakItDown app icon">
 </p>
 
 <h1 align="center">Craft Anything</h1>
@@ -31,10 +22,6 @@
 </p>
 
 <p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="到 Discord 加入 ArtCraft 社群" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
-</p>
-
-<p align="center">
   <a href="#downloads"><b>下載 Craft Anything</b></a> ·
   <a href="https://getartcraft.com/">ArtCraft</a> ·
   <a href="https://getartcraft.com/apps">所有 Crafting Apps</a>
@@ -47,11 +34,6 @@
   <br>
   <sub>網站專案：每次檢查都會說明成果有多相似，規則以外的動作都要經過你核准，計畫則顯示還剩下什麼。</sub>
 </p>
-
-> [!NOTE]
-> **ArtCraft 是由各行各業的藝術創作者組成的社群。** 畫家、攝影師、
-> 電影工作者、插畫家、設計師、動畫師、業餘愛好者，還有上週才剛拿起鉛筆的人。
-> 只要你在創作，你就是我們的一員。**[來 Discord 打聲招呼吧](https://discord.gg/artcraft)。**
 
 <p align="center">
   <a href="#how-it-works">運作方式</a> ·
@@ -354,10 +336,6 @@ AppImage 也內含 CLI：執行 `<AppImage> --cli <command>`（例如 MCP 用戶
 
 <br>
 
-<p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="到 Discord 加入 ArtCraft 社群" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
-</p>
-
 <h3 align="center">一起來創作吧</h3>
 
 <p align="center">
@@ -365,13 +343,6 @@ AppImage 也內含 CLI：執行 `<AppImage> --cli <command>`（例如 MCP 用戶
   做排版的，還有仍在摸索自己喜歡做什麼的人。分享你正在做的作品、
   尋求協助、告訴我們哪裡壞了，或告訴我們你希望這些工具能做到什麼。
   不論你用什麼媒材、創作了多久，這裡都歡迎你。
-</p>
-
-<p align="center">
-  <a href="https://discord.gg/artcraft"><b>discord.gg/artcraft</b></a> ·
-  <a href="https://getartcraft.com/">getartcraft.com</a> ·
-  <a href="https://getartcraft.com/apps">Crafting Apps</a> ·
-  <a href="https://github.com/storytold/craft-anything">Craft Anything</a>
 </p>
 
 ---
@@ -408,15 +379,7 @@ Copyright (c) 2026 ArtCraft Team and the Craft Anything contributors. 必要的�
 
 截圖中展示的是為截圖製作的範例專案：example.com、一個貪食蛇遊戲，以及一個小型計算機程式。
 
-[`docs/brand/`](../docs/brand/) 中的 ArtCraft 名稱、文字標誌與標誌圖案是 ArtCraft Team 的商標，
-不在本授權範圍內。它們只能在未經修改的情況下，作為本儲存庫與 Craft Anything 的一部分使用，
-並須遵守 [`docs/brand/LICENSE-brand.txt`](../docs/brand/LICENSE-brand.txt)。
-分支（fork）與修改版本必須移除它們。
 
-<p align="center">
-  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="../docs/brand/artcraft-mark.svg" width="28"></a><br>
-  <sub>由 <a href="https://getartcraft.com/">ArtCraft</a> 團隊與社群製作。</sub>
-</p>
 
 ---
 

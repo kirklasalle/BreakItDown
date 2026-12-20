@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 fn find_local_rea() -> Option<PathBuf> {
-    if let Some(p) = std::env::var_os("CRAFT_ANYTHING_TEST_REA") {
+    if let Some(p) = std::env::var_os("BREAKITDOWN_TEST_REA").or_else(|| std::env::var_os("CRAFT_ANYTHING_TEST_REA")) {
         let path = PathBuf::from(p);
         if path.is_file() {
             return Some(path);

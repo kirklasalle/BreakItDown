@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerate every app icon from assets/app-icon/craft-anything.svg (the canonical artwork).
+# Regenerate every app icon from assets/app-icon/breakitdown.svg (the canonical artwork).
 #
 # Needs: resvg (brew install resvg / cargo install resvg). On macOS, iconutil also writes the
 # .icns. The outputs are committed, so building and packaging never need these tools.
@@ -9,7 +9,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIR="$ROOT/assets/app-icon"
 SVG="$DIR/craft-anything.svg"
-ID="ai.storyteller.craft-anything"
+ID="dev.breakitdown.app"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 

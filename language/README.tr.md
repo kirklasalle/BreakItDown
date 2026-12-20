@@ -1,14 +1,5 @@
 <p align="center">
-  <a href="https://getartcraft.com/">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="../docs/brand/artcraft-logo-white.svg">
-      <img alt="ArtCraft" src="../docs/brand/artcraft-logo.svg" width="200">
-    </picture>
-  </a>
-</p>
-
-<p align="center">
-  <img src="../assets/app-icon/hicolor/256x256/apps/ai.storyteller.craft-anything.png" width="128" height="128" alt="Craft Anything simgesi: mavi bir karo üzerinde kazınmış bir kuzgun">
+  <img src="../assets/app-icon/hicolor/256x256/apps/dev.breakitdown.app.png" width="128" height="128" alt="BreakItDown app icon">
 </p>
 
 <h1 align="center">Craft Anything</h1>
@@ -29,12 +20,6 @@
   <img alt="Lisans: MIT VEYA Apache-2.0" src="https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-3a3a3a?style=flat-square">
   <img alt="Durum: erken alfa" src="https://img.shields.io/badge/status-early%20alpha-d69e2e?style=flat-square">
   <br>
-  <a href="https://sonarcloud.io/project/overview?id=storytold_craft-anything"><img alt="SonarCloud ile tarandı" src="https://img.shields.io/badge/Scanned_by-SonarCloud-4b9fd5?style=flat-square&logo=sonarqubecloud&logoColor=white"></a>
-  <a href="https://coderabbit.ai"><img alt="CodeRabbit ile incelendi" src="https://img.shields.io/coderabbit/prs/github/storytold/craft-anything?style=flat-square&label=Reviewed%20by%20CodeRabbit&logo=coderabbit"></a>
-</p>
-
-<p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="Discord'da ArtCraft topluluğuna katıl" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
 </p>
 
 <p align="center">
@@ -50,11 +35,6 @@
   <br>
   <sub>Bir web sitesi projesi: her kontrol, yapılan sürümün ne kadar benzediğini söyler; kuralların dışındaki her şeyi sen onaylarsın ve plan geriye ne kaldığını gösterir.</sub>
 </p>
-
-> [!NOTE]
-> **ArtCraft, hayatın her kesiminden sanatçıların oluşturduğu bir topluluktur.** Ressamlar, fotoğrafçılar,
-> film yapımcıları, illüstratörler, tasarımcılar, animatörler, hobiciler ve geçen hafta eline kalem alanlar.
-> Bir şeyler üretiyorsan, sen de bizdensin. **[Discord'a gel, merhaba de](https://discord.gg/artcraft).**
 
 <p align="center">
   <a href="#nasıl-çalışır">Nasıl çalışır</a> ·
@@ -363,10 +343,6 @@ AppImage CLI'ı da içerir: `<AppImage> --cli <komut>` çalıştır (örneğin b
 
 <br>
 
-<p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="Discord'da ArtCraft topluluğuna katıl" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
-</p>
-
 <h3 align="center">Gel, birlikte bir şeyler yapalım</h3>
 
 <p align="center">
@@ -374,13 +350,6 @@ AppImage CLI'ı da içerir: `<AppImage> --cli <komut>` çalıştır (örneğin b
   dizgi yapanlar ve neyi üretmeyi sevdiğini hâlâ keşfedenler. Üzerinde çalıştığın şeyi paylaş,
   yardım iste, neyin bozuk olduğunu ya da bu araçların neler yapabilmesini istediğini anlat.
   Hangi alanda olursan ol, ne kadar zamandır uğraşıyor olursan ol, burada hoş karşılanırsın.
-</p>
-
-<p align="center">
-  <a href="https://discord.gg/artcraft"><b>discord.gg/artcraft</b></a> ·
-  <a href="https://getartcraft.com/">getartcraft.com</a> ·
-  <a href="https://getartcraft.com/apps">Craft uygulamaları</a> ·
-  <a href="https://github.com/storytold/craft-anything">Craft Anything</a>
 </p>
 
 ---
@@ -419,12 +388,4 @@ yazarı, kaynağı ve lisansıyla [ATTRIBUTION.md](../ATTRIBUTION.md) dosyasınd
 Ekran görüntüleri bunlar için yapılmış örnek projeleri gösterir: example.com, bir yılan oyunu ve küçük bir
 hesap makinesi programı.
 
-[`docs/brand/`](../docs/brand/) içindeki ArtCraft adı, yazı logosu ve logolar ArtCraft Team'in ticari markalarıdır
-ve bu lisansın kapsamında değildir. Yalnızca değiştirilmeden, yalnızca bu deponun ve Craft Anything'in bir parçası
-olarak, [`docs/brand/LICENSE-brand.txt`](../docs/brand/LICENSE-brand.txt) koşullarıyla kullanılabilirler.
-Fork'lar ve değiştirilmiş sürümler bunları kaldırmalıdır.
 
-<p align="center">
-  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="../docs/brand/artcraft-mark.svg" width="28"></a><br>
-  <sub><a href="https://getartcraft.com/">ArtCraft</a> ekibi ve topluluğu tarafından yapıldı.</sub>
-</p>

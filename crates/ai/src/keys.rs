@@ -10,13 +10,17 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 /// Service name in the OS keychain.
-pub const SERVICE: &str = "ai.storyteller.craft-anything";
+pub const SERVICE: &str = "dev.breakitdown.app";
+/// Legacy service name checked as a read-only fallback for existing keys.
+pub const LEGACY_SERVICE: &str = "ai.storyteller.craft-anything";
 /// Set to `1` to skip the OS keychain (tests, headless servers).
-pub const NO_KEYCHAIN_ENV: &str = "CRAFT_ANYTHING_NO_KEYCHAIN";
+pub const NO_KEYCHAIN_ENV: &str = "BREAKITDOWN_NO_KEYCHAIN";
+/// Legacy env var alias for [`NO_KEYCHAIN_ENV`].
+pub const LEGACY_NO_KEYCHAIN_ENV: &str = "CRAFT_ANYTHING_NO_KEYCHAIN";
 /// The keychain can block (a locked desktop keyring); never wait longer than this.
 const KEYCHAIN_TIMEOUT: Duration = Duration::from_secs(3);
 
-const FILE_HEADER: &str = "# Craft Anything AI keys: FALLBACK STORE.\n# These keys are here because no OS keychain was available when they were saved.\n# This file is readable only by you (0600). Delete a line to forget a key.\n";
+const FILE_HEADER: &str = "# BreakItDown AI keys: FALLBACK STORE.\n# These keys are here because no OS keychain was available when they were saved.\n# This file is readable only by you (0600). Delete a line to forget a key.\n";
 
 /// Serializes every fallback-file read-modify-write, across backend names: two saves for different
 /// backends must not read the file together and overwrite each other's entry.
@@ -102,7 +106,7 @@ pub struct KeyStore {
 impl KeyStore {
     /// The default store: keychain + `<config dir>/ai-keys.toml`.
     pub fn system() -> Self {
-        let no_chain = std::env::var(NO_KEYCHAIN_ENV).is_ok_and(|v| v == "1");
+        let no_chain = std::env::var(NO_KEYCHAIN_ENV).is_ok_and(|v| v == "1") || std::env::var(LEGACY_NO_KEYCHAIN_ENV).is_ok_and(|v| v == "1");
         KeyStore { file: craft_anything_engine::settings::config_dir().join("ai-keys.toml"), use_keychain: !no_chain, use_env: true }
     }
 
@@ -244,7 +248,7 @@ fn bounded<T: Send + 'static>(f: impl FnOnce() -> Option<T> + Send + 'static) ->
 
 #[cfg(any(target_os = "linux", target_os = "macos", windows))]
 mod keychain {
-    use super::{KeychainDelete, KeychainGet, SERVICE, bounded};
+    use super::{KeychainDelete, KeychainGet, LEGACY_SERVICE, SERVICE, bounded};
 
     pub fn get(backend: &str) -> Option<String> {
         match get_result(backend) {
@@ -257,7 +261,22 @@ mod keychain {
     /// not interchangeable when a delete is being confirmed: an unavailable read may hide a key.
     pub fn get_result(backend: &str) -> KeychainGet {
         let b = backend.to_string();
-        bounded(move || match keyring::Entry::new(SERVICE, &b) {
+        let primary = bounded({
+            let b = b.clone();
+            move || match keyring::Entry::new(SERVICE, &b) {
+                Ok(entry) => Some(match entry.get_password() {
+                    Ok(key) => KeychainGet::Found(key),
+                    Err(keyring::Error::NoEntry) => KeychainGet::Missing,
+                    Err(_) => KeychainGet::Unavailable,
+                }),
+                Err(_) => Some(KeychainGet::Unavailable),
+            }
+        })
+        .unwrap_or(KeychainGet::Unavailable);
+        if primary != KeychainGet::Missing {
+            return primary;
+        }
+        bounded(move || match keyring::Entry::new(LEGACY_SERVICE, &b) {
             Ok(entry) => Some(match entry.get_password() {
                 Ok(key) => KeychainGet::Found(key),
                 Err(keyring::Error::NoEntry) => KeychainGet::Missing,
@@ -265,7 +284,7 @@ mod keychain {
             }),
             Err(_) => Some(KeychainGet::Unavailable),
         })
-        .unwrap_or(KeychainGet::Unavailable)
+        .unwrap_or(KeychainGet::Missing)
     }
 
     pub fn set(backend: &str, key: &str) -> bool {

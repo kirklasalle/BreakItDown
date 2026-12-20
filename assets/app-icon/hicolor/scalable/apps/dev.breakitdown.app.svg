@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#172554"/>
+    </linearGradient>
+    <linearGradient id="prismTop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e0f2fe"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="512" height="512" rx="110" ry="110" fill="url(#tile)"/>
+  <rect x="20" y="20" width="472" height="472" rx="94" ry="94" fill="none" stroke="#3b82f6" stroke-width="6" stroke-opacity="0.65"/>
+  <!-- Deconstructed 3-layer isometric prism (BreakItDown) -->
+  <!-- Bottom layer: raw target/artifact slab -->
+  <polygon points="256,314 396,368 256,422 116,368" fill="#1d4ed8" fill-opacity="0.92"/>
+  <polygon points="256,314 396,368 256,396 116,368" fill="#60a5fa" fill-opacity="0.35"/>
+  <!-- Middle layer: structured evidence / blueprint slice -->
+  <polygon points="256,216 396,268 256,320 116,268" fill="none" stroke="#38bdf8" stroke-width="14" stroke-linejoin="round"/>
+  <polygon points="256,228 370,268 256,308 142,268" fill="#38bdf8" fill-opacity="0.22"/>
+  <!-- Vertical decomposition guide lines -->
+  <line x1="256" y1="158" x2="256" y2="338" stroke="#e0f2fe" stroke-width="6" stroke-linecap="round" stroke-dasharray="10,12" stroke-opacity="0.75"/>
+  <line x1="176" y1="192" x2="176" y2="310" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" stroke-opacity="0.45"/>
+  <line x1="336" y1="192" x2="336" y2="310" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" stroke-opacity="0.45"/>
+  <!-- Top layer: clean-room synthesized crystal cap -->
+  <polygon points="256,92 384,146 256,200 128,146" fill="url(#prismTop)"/>
+  <polygon points="256,92 384,146 256,200" fill="#f8fafc" fill-opacity="0.18"/>
+  <!-- Center node -->
+  <circle cx="256" cy="268" r="14" fill="#f8fafc"/>
+  <circle cx="256" cy="146" r="10" fill="#0f172a"/>
+</svg>

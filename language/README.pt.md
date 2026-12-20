@@ -1,16 +1,7 @@
 <!-- Tradução do README.md para português brasileiro. Mantenha este arquivo alinhado à versão em inglês. -->
 
 <p align="center">
-  <a href="https://getartcraft.com/">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="../docs/brand/artcraft-logo-white.svg">
-      <img alt="ArtCraft" src="../docs/brand/artcraft-logo.svg" width="200">
-    </picture>
-  </a>
-</p>
-
-<p align="center">
-  <img src="../assets/app-icon/hicolor/256x256/apps/ai.storyteller.craft-anything.png" width="128" height="128" alt="Ícone do Craft Anything: um corvo gravado em uma placa azul">
+  <img src="../assets/app-icon/hicolor/256x256/apps/dev.breakitdown.app.png" width="128" height="128" alt="BreakItDown app icon">
 </p>
 
 <h1 align="center">Craft Anything</h1>
@@ -30,10 +21,6 @@
   <img alt="macOS · Windows · Linux · FreeBSD · Web" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux%20%C2%B7%20FreeBSD%20%C2%B7%20Web-native-2d81ff?style=flat-square">
   <img alt="Licença: MIT OU Apache-2.0" src="https://img.shields.io/badge/licen%C3%A7a-MIT%20%2F%20Apache--2.0-3a3a3a?style=flat-square">
   <img alt="Estado do projeto: versão alpha inicial" src="https://img.shields.io/badge/fase-alpha%20inicial-d69e2e?style=flat-square">
-</p>
-
-<p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="Participe da comunidade ArtCraft no Discord" src="https://img.shields.io/badge/Participe%20do%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
 </p>
 
 <p align="center">
@@ -387,23 +374,12 @@ A AppImage também inclui a CLI. Execute `<AppImage> --cli <comando>` — por ex
 
 <br>
 
-<p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="Participe da comunidade ArtCraft no Discord" src="https://img.shields.io/badge/Participe%20do%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
-</p>
-
 <h3 align="center">Venha criar com a gente</h3>
 
 <p align="center">
   Nosso Discord reúne pessoas das mais diversas áreas: pintura, fotografia, desenho, cinema, tipografia e quem ainda está descobrindo o que gosta de criar.
   Compartilhe seus projetos, peça ajuda, conte o que deu errado ou diga o que gostaria de fazer com estas ferramentas.
   Seja qual for sua área ou seu nível de experiência, você é bem-vindo.
-</p>
-
-<p align="center">
-  <a href="https://discord.gg/artcraft"><b>discord.gg/artcraft</b></a> ·
-  <a href="https://getartcraft.com/">getartcraft.com</a> ·
-  <a href="https://getartcraft.com/apps">Crafting Apps</a> ·
-  <a href="https://github.com/storytold/craft-anything">Craft Anything</a>
 </p>
 
 ---
@@ -447,12 +423,4 @@ O autor, a origem e a licença de cada um estão registrados em [ATTRIBUTION.md]
 As capturas de tela mostram projetos de exemplo criados para elas: example.com, um jogo da cobrinha
 e um pequeno programa de calculadora.
 
-O nome ArtCraft, o wordmark (logotipo tipográfico) e os logotipos em [`docs/brand/`](../docs/brand/) são marcas comerciais da
-equipe ArtCraft e não são abrangidos por esta licença. Seu uso é permitido apenas sem modificações
-e como parte deste repositório e do Craft Anything, nos termos de
-[`docs/brand/LICENSE-brand.txt`](../docs/brand/LICENSE-brand.txt). Forks e versões modificadas devem removê-los.
 
-<p align="center">
-  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="../docs/brand/artcraft-mark.svg" width="28"></a><br>
-  <sub>Feito pela equipe <a href="https://getartcraft.com/">ArtCraft</a> e pela comunidade.</sub>
-</p>

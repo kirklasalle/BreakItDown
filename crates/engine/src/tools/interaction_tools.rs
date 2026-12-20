@@ -766,12 +766,14 @@ fn without(c: &str, gone: &[char]) -> String {
 fn names_controls(c: &str) -> bool {
     let joined = without(c, &['"', '\'', '\\', '`']);
     let agent = crate::AGENT_ENV.to_ascii_lowercase();
-    ["approvals_set", "approvals-set", agent.as_str()].iter().any(|n| joined.contains(n))
+    let legacy_agent = crate::LEGACY_AGENT_ENV.to_ascii_lowercase();
+    ["approvals_set", "approvals-set", agent.as_str(), legacy_agent.as_str()].iter().any(|n| joined.contains(n))
 }
 
-/// The records a shell command is judged by name for: the manifest (where the approvals are kept)
-/// and the feed. The inbox is judged by its path ([`reaches_inbox`]).
-const RECORD_NAMES: &[&str] = &[crate::workspace::MANIFEST, crate::feed::FEED_FILE];
+/// The records a shell command is judged by name for: the manifest (where the approvals are kept,
+/// both `breakitdown.json` and legacy `craft.json`) and the feed. The inbox is judged by its path
+/// ([`reaches_inbox`]).
+const RECORD_NAMES: &[&str] = &[crate::workspace::MANIFEST, crate::workspace::LEGACY_MANIFEST, crate::feed::FEED_FILE];
 
 /// Whether a lower-cased command names what a builder mustn't change from the shell either: the
 /// project's manifest, its feed or its inbox (where answers are written). Read with quotes and

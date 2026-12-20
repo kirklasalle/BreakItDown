@@ -48,7 +48,7 @@ pub use registry::Registry;
 pub use session::Session;
 pub use settings::{Mode, Settings};
 pub use target::{Target, TargetKind};
-pub use tool::{AGENT_ENV, Caller, CancelToken, CliRunMode, Ctx, Effects, Progress, Requires, ToolOutput, ToolSpec, Toolset, agent_env_value, cli_run_mode};
+pub use tool::{AGENT_ENV, Caller, CancelToken, CliRunMode, Ctx, Effects, LEGACY_AGENT_ENV, Progress, Requires, ToolOutput, ToolSpec, Toolset, agent_env_value, cli_run_mode};
 
 use craft_anything_evidence::{ErrorCode, ToolError};
 use craft_anything_platform::sync::{Mutex, MutexGuard};

@@ -23,7 +23,7 @@ set -euo pipefail
 # shellcheck source=../env.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../env.sh"
 HERE="$ROOT/packaging/linux"
-APP_ID=ai.storyteller.craft-anything
+APP_ID=dev.breakitdown.app
 
 SKIP_BUILD=0
 FORMATS="appimage deb rpm tar"
@@ -76,7 +76,7 @@ for bin in "${BINS[@]}"; do
 done
 install -Dm644 "$HERE/$APP_ID.desktop" "$STAGE/usr/share/applications/$APP_ID.desktop"
 if [[ "$IS_NIGHTLY" = 1 ]]; then
-  sed -e 's|^StartupWMClass=.*|StartupWMClass=ai.storyteller.craft-anything.nightly-v1|' \
+  sed -e 's|^StartupWMClass=.*|StartupWMClass=dev.breakitdown.app.nightly-v1|' \
       "$STAGE/usr/share/applications/$APP_ID.desktop" >"$STAGE/usr/share/applications/$APP_ID.desktop.tmp"
   mv "$STAGE/usr/share/applications/$APP_ID.desktop.tmp" "$STAGE/usr/share/applications/$APP_ID.desktop"
 fi
@@ -125,13 +125,13 @@ if has deb || has rpm; then
   export NFPM_CLI="craft-anything-cli"
   if [[ "$IS_NIGHTLY" = 1 ]]; then
     NIGHTLY_DESK_ID="$APP_ID.nightly-v1"
-    export NFPM_NAME="craft-anything-nightly"
-    export NFPM_BIN="craft-anything-nightly"
-    export NFPM_CLI="craft-anything-nightly-cli"
+    export NFPM_NAME="breakitdown-nightly"
+    export NFPM_BIN="breakitdown-nightly"
+    export NFPM_CLI="breakitdown-nightly-cli"
     NFPM_STAGE="$WORK/nfpm-root"
     rm -rf "$NFPM_STAGE"
     cp -R "$STAGE" "$NFPM_STAGE"
-    install -Dm755 "$NFPM_STAGE/usr/bin/craft-anything" "$NFPM_STAGE/usr/lib/craft-anything-nightly/craft-anything"
+    install -Dm755 "$NFPM_STAGE/usr/bin/craft-anything" "$NFPM_STAGE/usr/lib/breakitdown-nightly/craft-anything"
     cat >"$NFPM_STAGE/usr/bin/$NFPM_BIN" <<'WRAPPER'
 #!/bin/sh
 # Start the Nightly GUI with this channel's own launch profile, so an installed nightly never
@@ -140,26 +140,26 @@ set -eu
 case "${1-}" in
   # The Launcher already named the profile (its version query does too); never pass it twice. A
   # plain version query answers without touching any profile.
-  --launch-profile | --version | -V) exec /usr/lib/craft-anything-nightly/craft-anything "$@" ;;
+  --launch-profile | --version | -V) exec /usr/lib/breakitdown-nightly/craft-anything "$@" ;;
 esac
 profile_base="${XDG_DATA_HOME:-${HOME:?HOME is required}/.local/share}"
-exec /usr/lib/craft-anything-nightly/craft-anything \
-  --launch-profile nightly-v1 --profile-root "$profile_base/craft-anything-nightly" -- "$@"
+exec /usr/lib/breakitdown-nightly/craft-anything \
+  --launch-profile nightly-v1 --profile-root "$profile_base/breakitdown-nightly" -- "$@"
 WRAPPER
     chmod 755 "$NFPM_STAGE/usr/bin/$NFPM_BIN"
     rm -f "$NFPM_STAGE/usr/bin/craft-anything"
     if [[ "$HAS_CLI" = 1 ]]; then
-      install -m755 "$NFPM_STAGE/usr/bin/craft-anything-cli" "$NFPM_STAGE/usr/lib/craft-anything-nightly/craft-anything-cli"
+      install -m755 "$NFPM_STAGE/usr/bin/craft-anything-cli" "$NFPM_STAGE/usr/lib/breakitdown-nightly/craft-anything-cli"
       cat >"$NFPM_STAGE/usr/bin/$NFPM_CLI" <<'CLI_WRAPPER'
 #!/bin/sh
 # The Nightly CLI keeps its settings in the same channel folder as the GUI.
 set -eu
 if [ "${CRAFT_ANYTHING_CONFIG_DIR+x}" != x ]; then
   profile_base="${XDG_DATA_HOME:-${HOME:?HOME is required}/.local/share}"
-  CRAFT_ANYTHING_CONFIG_DIR="$profile_base/craft-anything-nightly"
+  CRAFT_ANYTHING_CONFIG_DIR="$profile_base/breakitdown-nightly"
   export CRAFT_ANYTHING_CONFIG_DIR
 fi
-exec /usr/lib/craft-anything-nightly/craft-anything-cli "$@"
+exec /usr/lib/breakitdown-nightly/craft-anything-cli "$@"
 CLI_WRAPPER
       chmod 755 "$NFPM_STAGE/usr/bin/$NFPM_CLI"
       rm -f "$NFPM_STAGE/usr/bin/craft-anything-cli"
@@ -181,7 +181,7 @@ CLI_WRAPPER
         "$NFPM_STAGE/usr/share/metainfo/$APP_ID.metainfo.xml" >"$NFPM_STAGE/usr/share/metainfo/$NIGHTLY_DESK_ID.metainfo.xml"
     rm -f "$NFPM_STAGE/usr/share/metainfo/$APP_ID.metainfo.xml"
     rm -rf "$NFPM_STAGE/usr/share/icons/hicolor"
-    NIGHTLY_ICON="$ROOT/assets/app-icon/craft-anything-nightly.png"
+    NIGHTLY_ICON="$ROOT/assets/app-icon/breakitdown-nightly.png"
     [[ -f "$NIGHTLY_ICON" ]] || NIGHTLY_ICON="$ROOT/assets/app-icon/hicolor/256x256/apps/$APP_ID.png"
     install -Dm644 "$NIGHTLY_ICON" \
       "$NFPM_STAGE/usr/share/icons/hicolor/256x256/apps/$NIGHTLY_DESK_ID.png"
@@ -220,7 +220,7 @@ case "${1-}" in
 esac
 profile_base="${XDG_DATA_HOME:-${HOME:?HOME is required}/.local/share}"
 exec "$APPDIR/usr/bin/craft-anything" \
-  --launch-profile nightly-v1 --profile-root "$profile_base/craft-anything-nightly" -- "$@"
+  --launch-profile nightly-v1 --profile-root "$profile_base/breakitdown-nightly" -- "$@"
 APPRUN
     chmod 755 "$APPDIR/AppRun"
     sed -e "s|^Icon=$APP_ID$|Icon=$APPIMAGE_ID|" \
@@ -236,7 +236,7 @@ APPRUN
         "$APPDIR/usr/share/metainfo/$APP_ID.metainfo.xml" >"$APPDIR/usr/share/metainfo/$APPIMAGE_ID.metainfo.xml"
     rm -f "$APPDIR/usr/share/metainfo/$APP_ID.metainfo.xml"
     rm -rf "$APPDIR/usr/share/icons/hicolor"
-    NIGHTLY_ICON="$ROOT/assets/app-icon/craft-anything-nightly.png"
+    NIGHTLY_ICON="$ROOT/assets/app-icon/breakitdown-nightly.png"
     [[ -f "$NIGHTLY_ICON" ]] || NIGHTLY_ICON="$ROOT/assets/app-icon/hicolor/256x256/apps/$APP_ID.png"
     install -Dm644 "$NIGHTLY_ICON" \
       "$APPDIR/usr/share/icons/hicolor/256x256/apps/$APPIMAGE_ID.png"

@@ -1,14 +1,5 @@
 <p align="center">
-  <a href="https://getartcraft.com/">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="../docs/brand/artcraft-logo-white.svg">
-      <img alt="ArtCraft" src="../docs/brand/artcraft-logo.svg" width="200">
-    </picture>
-  </a>
-</p>
-
-<p align="center">
-  <img src="../assets/app-icon/hicolor/256x256/apps/ai.storyteller.craft-anything.png" width="128" height="128" alt="Icono de Craft Anything: un cuervo grabado sobre una loseta azul">
+  <img src="../assets/app-icon/hicolor/256x256/apps/dev.breakitdown.app.png" width="128" height="128" alt="BreakItDown app icon">
 </p>
 
 <h1 align="center">Craft Anything</h1>
@@ -31,10 +22,6 @@
 </p>
 
 <p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="Únete a la comunidad de ArtCraft en Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
-</p>
-
-<p align="center">
   <a href="#downloads"><b>Descargar Craft Anything</b></a> ·
   <a href="https://getartcraft.com/">ArtCraft</a> ·
   <a href="https://getartcraft.com/apps">Todas las Crafting Apps</a>
@@ -47,11 +34,6 @@
   <br>
   <sub>Un proyecto de sitio web: cada verificación dice qué tan parecido es lo construido, tú apruebas todo lo que salga de las reglas, y el plan muestra lo que falta.</sub>
 </p>
-
-> [!NOTE]
-> **ArtCraft es una comunidad de artistas de todo tipo.** Pintores, fotógrafos, cineastas,
-> ilustradores, diseñadores, animadores, aficionados y gente que tomó un lápiz la semana pasada.
-> Si haces cosas, eres de los nuestros. **[Ven a saludar en Discord](https://discord.gg/artcraft).**
 
 <p align="center">
   <a href="#how-it-works">Cómo funciona</a> ·
@@ -380,10 +362,6 @@ El AppImage también lleva la CLI: ejecuta `<AppImage> --cli <comando>` (por eje
 
 <br>
 
-<p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="Únete a la comunidad de ArtCraft en Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
-</p>
-
 <h3 align="center">Ven a hacer cosas con nosotros</h3>
 
 <p align="center">
@@ -392,13 +370,6 @@ El AppImage también lleva la CLI: ejecuta `<AppImage> --cli <comando>` (por eje
   hacer. Comparte en qué estás trabajando, pide ayuda, cuéntanos qué está roto o qué te gustaría que
   estas herramientas pudieran hacer. Sea cual sea tu medio y sin importar cuánto lleves en esto,
   aquí eres bienvenido.
-</p>
-
-<p align="center">
-  <a href="https://discord.gg/artcraft"><b>discord.gg/artcraft</b></a> ·
-  <a href="https://getartcraft.com/">getartcraft.com</a> ·
-  <a href="https://getartcraft.com/apps">Las Crafting Apps</a> ·
-  <a href="https://github.com/storytold/craft-anything">Craft Anything</a>
 </p>
 
 ---
@@ -438,15 +409,7 @@ cada uno aparece con su autor, origen y licencia en [ATTRIBUTION.md](../ATTRIBUT
 Las capturas muestran proyectos de ejemplo hechos para ellas: example.com, un juego de serpiente y un
 pequeño programa de calculadora.
 
-El nombre ArtCraft, la marca denominativa y los logotipos en [`docs/brand/`](../docs/brand/) son marcas
-del ArtCraft Team y no están cubiertos por esta licencia. Solo pueden usarse sin modificar y solo como
-parte de este repositorio y de Craft Anything, bajo [`docs/brand/LICENSE-brand.txt`](../docs/brand/LICENSE-brand.txt).
-Los forks y las versiones modificadas deben eliminarlos.
 
-<p align="center">
-  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="../docs/brand/artcraft-mark.svg" width="28"></a><br>
-  <sub>Hecho por el equipo y la comunidad de <a href="https://getartcraft.com/">ArtCraft</a>.</sub>
-</p>
 
 ---
 

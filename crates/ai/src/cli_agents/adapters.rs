@@ -825,7 +825,7 @@ pub fn flatpak_claude_dir() -> Option<std::path::PathBuf> {
 }
 
 pub fn flatpak_claude_dir_in(flatpak: bool, chosen: bool, data: Option<std::path::PathBuf>) -> Option<std::path::PathBuf> {
-    (flatpak && !chosen).then_some(data?.join("craft-anything").join("claude"))
+    (flatpak && !chosen).then_some(data?.join("breakitdown").join("claude"))
 }
 
 /// Claude Code's name for the folder a session ran in: the path with everything but letters and

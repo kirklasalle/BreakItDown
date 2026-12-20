@@ -1,16 +1,7 @@
 <!-- ไฟล์นี้เป็นฉบับแปลภาษาไทยของ README.md หากต้นฉบับภาษาอังกฤษมีการเปลี่ยนแปลง โปรดอัปเดตไฟล์นี้ด้วย -->
 
 <p align="center">
-  <a href="https://getartcraft.com/">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="../docs/brand/artcraft-logo-white.svg">
-      <img alt="ArtCraft" src="../docs/brand/artcraft-logo.svg" width="200">
-    </picture>
-  </a>
-</p>
-
-<p align="center">
-  <img src="../assets/app-icon/hicolor/256x256/apps/ai.storyteller.craft-anything.png" width="128" height="128" alt="ไอคอน Craft Anything: นกการาวแกะสลักบนแผ่นกระเบื้องสีน้ำเงิน">
+  <img src="../assets/app-icon/hicolor/256x256/apps/dev.breakitdown.app.png" width="128" height="128" alt="BreakItDown app icon">
 </p>
 
 <h1 align="center">Craft Anything</h1>
@@ -31,12 +22,6 @@
   <img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-3a3a3a?style=flat-square">
   <img alt="Status: early alpha" src="https://img.shields.io/badge/status-early%20alpha-d69e2e?style=flat-square">
   <br>
-  <a href="https://sonarcloud.io/project/overview?id=storytold_craft-anything"><img alt="Scanned by SonarCloud" src="https://img.shields.io/badge/Scanned_by-SonarCloud-4b9fd5?style=flat-square&logo=sonarqubecloud&logoColor=white"></a>
-  <a href="https://coderabbit.ai"><img alt="Reviewed by CodeRabbit" src="https://img.shields.io/coderabbit/prs/github/storytold/craft-anything?style=flat-square&label=Reviewed%20by%20CodeRabbit&logo=coderabbit"></a>
-</p>
-
-<p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="เข้าร่วมชุมชน ArtCraft บน Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
 </p>
 
 <p align="center">
@@ -52,11 +37,6 @@
   <br>
   <sub>โปรเจกต์เว็บไซต์: การตรวจสอบแต่ละข้อจะบอกว่าสิ่งที่สร้างเหมือนแค่ไหน คุณเป็นผู้อนุมัติสิ่งใดก็ตามนอกกฎ และแผนงานจะแสดงขั้นตอนที่เหลือ</sub>
 </p>
-
-> [!NOTE]
-> **ArtCraft คือชุมชนของศิลปินและนักสร้างสรรค์จากทุกสาขาอาชีพ** จิตรกร ช่างภาพ
-> คนทำหนัง นักวาดภาพประกอบ ดีไซเนอร์ แอนิเมเตอร์ ผู้ทำงานอดิเรก และคนที่เพิ่งหยิบดินสอขึ้นมาเมื่อสัปดาห์ที่แล้ว
-> หากคุณสร้างสรรค์สิ่งต่างๆ คุณคือหนึ่งในพวกเรา **[แวะมาทักทายกันบน Discord](https://discord.gg/artcraft)**
 
 <p align="center">
   <a href="#การทำงาน">การทำงาน</a> ·
@@ -335,10 +315,6 @@ RISC-V (riscv64): `craft-anything-<ver>-linux-riscv64.tar.gz` รูปแบบ
 
 <br>
 
-<p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="เข้าร่วมชุมชน ArtCraft บน Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
-</p>
-
 <h3 align="center">มาร่วมสร้างสรรค์ไปกับเรา</h3>
 
 <p align="center">
@@ -346,13 +322,6 @@ RISC-V (riscv64): `craft-anything-<ver>-linux-riscv64.tar.gz` รูปแบบ
   จัดตัวอักษร และคนที่กำลังค้นหาว่าตนเองชอบสร้างอะไร มาร่วมแบ่งปันสิ่งที่คุณกำลังทำ
   ขอความช่วยเหลือ แจ้งปัญหา หรือบอกสิ่งที่คุณอยากให้เครื่องมือเหล่านี้ทำได้
   ไม่ว่าคุณจะสร้างงานด้วยสื่อใด หรือเพิ่งเริ่มต้นได้ไม่นาน คุณยินดีต้อนรับที่นี่เสมอ
-</p>
-
-<p align="center">
-  <a href="https://discord.gg/artcraft"><b>discord.gg/artcraft</b></a> ·
-  <a href="https://getartcraft.com/">getartcraft.com</a> ·
-  <a href="https://getartcraft.com/apps">The Crafting Apps</a> ·
-  <a href="https://github.com/storytold/craft-anything">Craft Anything</a>
 </p>
 
 ---
@@ -389,9 +358,4 @@ Craft Anything เผยแพร่ภายใต้สัญญาอนุ�
 
 ภาพหน้าจอตัวอย่างแสดงโปรเจกต์ตัวอย่างที่สร้างขึ้น ได้แก่ example.com, เกมงู และโปรแกรมเครื่องคิดเลขขนาดเล็ก
 
-ชื่อ เครื่องหมายคำ และโลโก้ของ ArtCraft ใน [`docs/brand/`](../docs/brand/) เป็นเครื่องหมายการค้าของทีมงาน ArtCraft และไม่อยู่ภายใต้สัญญาอนุญาตนี้ โดยอนุญาตให้ใช้งานได้เฉพาะในสภาพดั้งเดิมที่ไม่มีการดัดแปลง และใช้เป็นส่วนหนึ่งของคลังข้อมูลนี้รวมถึง Craft Anything ภายใต้เงื่อนไขใน [`docs/brand/LICENSE-brand.txt`](../docs/brand/LICENSE-brand.txt) เท่านั้น ผู้ที่นำไป fork หรือดัดแปลงต่อจะต้องนำเครื่องหมายเหล่านี้ออก
 
-<p align="center">
-  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="../docs/brand/artcraft-mark.svg" width="28"></a><br>
-  <sub>สร้างสรรค์โดยทีมงานและชุมชน <a href="https://getartcraft.com/">ArtCraft</a></sub>
-</p>

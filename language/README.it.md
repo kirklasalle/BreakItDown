@@ -1,14 +1,5 @@
 <p align="center">
-  <a href="https://getartcraft.com/">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="../docs/brand/artcraft-logo-white.svg">
-      <img alt="ArtCraft" src="../docs/brand/artcraft-logo.svg" width="200">
-    </picture>
-  </a>
-</p>
-
-<p align="center">
-  <img src="../assets/app-icon/hicolor/256x256/apps/ai.storyteller.craft-anything.png" width="128" height="128" alt="Icona di Craft Anything: un corvo inciso su una tessera blu">
+  <img src="../assets/app-icon/hicolor/256x256/apps/dev.breakitdown.app.png" width="128" height="128" alt="BreakItDown app icon">
 </p>
 
 <h1 align="center">Craft Anything</h1>
@@ -29,12 +20,6 @@
   <img alt="Licenza: MIT oppure Apache-2.0" src="https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-3a3a3a?style=flat-square">
   <img alt="Stato: prima versione alpha" src="https://img.shields.io/badge/status-early%20alpha-d69e2e?style=flat-square">
   <br>
-  <a href="https://sonarcloud.io/project/overview?id=storytold_craft-anything"><img alt="Analizzato con SonarCloud" src="https://img.shields.io/badge/Scanned_by-SonarCloud-4b9fd5?style=flat-square&logo=sonarqubecloud&logoColor=white"></a>
-  <a href="https://coderabbit.ai"><img alt="Revisionato con CodeRabbit" src="https://img.shields.io/coderabbit/prs/github/storytold/craft-anything?style=flat-square&label=Reviewed%20by%20CodeRabbit&logo=coderabbit"></a>
-</p>
-
-<p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="Unisciti alla community ArtCraft su Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
 </p>
 
 <p align="center">
@@ -50,11 +35,6 @@
   <br>
   <sub>Un progetto di sito web: ogni check indica quanto il risultato somiglia all'originale, approvi le operazioni fuori dalle regole e il piano mostra cosa resta da fare.</sub>
 </p>
-
-> [!NOTE]
-> **ArtCraft è una community di artisti di ogni ambito.** Pittori, fotografi,
-> registi, illustratori, designer, animatori, appassionati e persone che hanno preso in mano una matita
-> la settimana scorsa. Se crei qualcosa, sei dei nostri. **[Passa a salutarci su Discord](https://discord.gg/artcraft).**
 
 <p align="center">
   <a href="#come-funziona">Come funziona</a> ·
@@ -370,10 +350,6 @@ L'AppImage contiene anche la CLI: esegui `<AppImage> --cli <command>` (per esemp
 
 <br>
 
-<p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="Unisciti alla community ArtCraft su Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
-</p>
-
 <h3 align="center">Vieni a creare con noi</h3>
 
 <p align="center">
@@ -381,13 +357,6 @@ L'AppImage contiene anche la CLI: esegui `<AppImage> --cli <command>` (per esemp
   si occupano di typography e persone che stanno ancora scoprendo cosa amano creare. Condividi ciò a cui stai lavorando,
   chiedi aiuto, segnala cosa non funziona oppure raccontaci cosa vorresti poter fare con questi tool.
   Qualunque sia il tuo mezzo espressivo e da quanto tempo lo usi, sei il benvenuto.
-</p>
-
-<p align="center">
-  <a href="https://discord.gg/artcraft"><b>discord.gg/artcraft</b></a> ·
-  <a href="https://getartcraft.com/">getartcraft.com</a> ·
-  <a href="https://getartcraft.com/apps">Le Crafting Apps</a> ·
-  <a href="https://github.com/storytold/craft-anything">Craft Anything</a>
 </p>
 
 ---
@@ -425,12 +394,4 @@ con autore, fonte e licenza in [ATTRIBUTION.md](../ATTRIBUTION.md).
 Gli screenshot mostrano progetti di esempio creati appositamente: example.com, un gioco Snake e una
 piccola calcolatrice.
 
-Il nome ArtCraft, il wordmark e i loghi in [`docs/brand/`](../docs/brand/) sono marchi dell'ArtCraft Team e non sono
-coperti da questa licenza. Possono essere usati solo senza modifiche e soltanto come parte di questo repository
-e di Craft Anything, secondo [`docs/brand/LICENSE-brand.txt`](../docs/brand/LICENSE-brand.txt).
-I fork e le versioni modificate devono rimuoverli.
 
-<p align="center">
-  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="../docs/brand/artcraft-mark.svg" width="28"></a><br>
-  <sub>Creato dal team e dalla community <a href="https://getartcraft.com/">ArtCraft</a>.</sub>
-</p>

@@ -24,7 +24,7 @@ cp "$NIGHTLY_GUI" "$STAGE/craft-anything-bin"
 chmod 755 "$STAGE/craft-anything-bin"
 cp "$ROOT/packaging/linux/nightly-launch.sh" "$STAGE/craft-anything"
 chmod 755 "$STAGE/craft-anything"
-cp "$ROOT/assets/app-icon/craft-anything-nightly.png" "$STAGE/craft-anything-nightly.png"
+cp "$ROOT/assets/app-icon/breakitdown-nightly.png" "$STAGE/breakitdown-nightly.png"
 nightly_copy_notices "$STAGE"
 # The private mktemp cwd is the helper authority root, not a CLI path parent.
 (cd "$NIGHTLY_WORK" && python3 "$ROOT/packaging/nightly-archive.py" linux stage archive.tar.gz)

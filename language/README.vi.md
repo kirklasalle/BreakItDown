@@ -1,16 +1,7 @@
 <!-- Tệp này là bản dịch tiếng Việt của README.md; khi bản tiếng Anh thay đổi, hãy cập nhật cả tệp này. -->
 
 <p align="center">
-  <a href="https://getartcraft.com/">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="../docs/brand/artcraft-logo-white.svg">
-      <img alt="ArtCraft" src="../docs/brand/artcraft-logo.svg" width="200">
-    </picture>
-  </a>
-</p>
-
-<p align="center">
-  <img src="../assets/app-icon/hicolor/256x256/apps/ai.storyteller.craft-anything.png" width="128" height="128" alt="Biểu tượng Craft Anything: một con quạ khắc trên ô gạch xanh">
+  <img src="../assets/app-icon/hicolor/256x256/apps/dev.breakitdown.app.png" width="128" height="128" alt="BreakItDown app icon">
 </p>
 
 <h1 align="center">Craft Anything</h1>
@@ -33,10 +24,6 @@
 </p>
 
 <p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="Tham gia cộng đồng ArtCraft trên Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
-</p>
-
-<p align="center">
   <a href="#tai-xuong"><b>Tải Craft Anything</b></a> ·
   <a href="https://getartcraft.com/">ArtCraft</a> ·
   <a href="https://getartcraft.com/apps">Tất cả ứng dụng Crafting</a>
@@ -49,11 +36,6 @@
   <br>
   <sub>Một dự án website: mỗi kiểm tra cho biết mức độ giống nhau của bản dựng, bạn phê duyệt mọi thứ ngoài quy tắc, và kế hoạch hiển thị những gì còn lại.</sub>
 </p>
-
-> [!NOTE]
-> **ArtCraft là cộng đồng nghệ sĩ thuộc mọi lĩnh vực.** Họa sĩ, nhiếp ảnh gia,
-> nhà làm phim, họa sĩ minh họa, nhà thiết kế, họa sĩ hoạt hình, người yêu thích,
-> và cả những người mới cầm bút tuần trước. Nếu bạn làm ra thứ gì đó, bạn là một trong số chúng tôi. **[Hãy ghé chào chúng tôi trên Discord](https://discord.gg/artcraft).**
 
 <p align="center">
   <a href="#cach-hoat-dong">Cách hoạt động</a> ·
@@ -357,10 +339,6 @@ AppImage cũng mang theo CLI: chạy `<AppImage> --cli <lệnh>` (ví dụ
 
 <br>
 
-<p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="Tham gia cộng đồng ArtCraft trên Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
-</p>
-
 <h3 align="center">Cùng làm ra thứ gì đó với chúng tôi</h3>
 
 <p align="center">
@@ -368,13 +346,6 @@ AppImage cũng mang theo CLI: chạy `<AppImage> --cli <lệnh>` (ví dụ
   sắp chữ, và những người vẫn đang tìm hiểu mình thích làm gì. Chia sẻ những gì bạn đang làm,
   nhờ giúp đỡ, cho biết lỗi ở đâu, hoặc nói chúng tôi biết bạn mong những công cụ này làm được gì.
   Bất kể phương tiện của bạn là gì và bạn đã làm bao lâu, bạn đều được chào đón ở đây.
-</p>
-
-<p align="center">
-  <a href="https://discord.gg/artcraft"><b>discord.gg/artcraft</b></a> ·
-  <a href="https://getartcraft.com/">getartcraft.com</a> ·
-  <a href="https://getartcraft.com/apps">Các ứng dụng Crafting</a> ·
-  <a href="https://github.com/storytold/craft-anything">Craft Anything</a>
 </p>
 
 ---
@@ -413,15 +384,7 @@ kèm tác giả, nguồn và giấy phép trong [ATTRIBUTION.md](../ATTRIBUTION.
 Ảnh chụp màn hình cho thấy các dự án mẫu được tạo ra cho chúng: example.com, một trò chơi rắn và một chương trình
 máy tính nhỏ.
 
-Tên ArtCraft, wordmark và logo trong [`docs/brand/`](../docs/brand/) là thương hiệu của
-ArtCraft Team và không thuộc giấy phép này. Chúng chỉ được dùng nguyên vẹn, và chỉ như
-một phần của kho lưu trữ này và Craft Anything, theo [`docs/brand/LICENSE-brand.txt`](../docs/brand/LICENSE-brand.txt).
-Fork và phiên bản sửa đổi phải gỡ bỏ chúng.
 
-<p align="center">
-  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="../docs/brand/artcraft-mark.svg" width="28"></a><br>
-  <sub>Được thực hiện bởi đội ngũ <a href="https://getartcraft.com/">ArtCraft</a> và cộng đồng.</sub>
-</p>
 
 ---
 

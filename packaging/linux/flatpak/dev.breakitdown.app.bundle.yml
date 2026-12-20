@@ -9,16 +9,15 @@
 # Wayland, xkbcommon and Vulkan at runtime; the freedesktop runtime has all of them, and the
 # GPU driver comes from its org.freedesktop.Platform.GL extension.
 #
-# ai.storyteller.craft-anything.yml (same directory) is the from-source manifest for Flathub. Keep
+# dev.breakitdown.app.yml (same directory) is the from-source manifest for Flathub. Keep
 # runtime-version and finish-args identical in both (packaging-lint checks this).
-id: ai.storyteller.craft-anything
+id: dev.breakitdown.app
 runtime: org.freedesktop.Platform
 runtime-version: '26.08'
 sdk: org.freedesktop.Sdk
 command: craft-anything
 finish-args:
   # Honor the launcher's pinned and nightly version choices before offering updates.
-  - --filesystem=xdg-data/ArtCraft/versions:ro
   # Verified update helpers run through flatpak-spawn --host.
   - --talk-name=org.freedesktop.Flatpak
   # Display: Wayland first; X11 only when no Wayland compositor is running.
@@ -44,9 +43,9 @@ modules:
       - install -Dm755 bin/craft-anything /app/bin/craft-anything
       # The headless CLI, in tarballs built with apps/craft-anything-cli.
       - if [ -x bin/craft-anything-cli ]; then install -Dm755 bin/craft-anything-cli /app/bin/craft-anything-cli; fi
-      - install -Dm644 share/applications/ai.storyteller.craft-anything.desktop /app/share/applications/ai.storyteller.craft-anything.desktop
+      - install -Dm644 share/applications/dev.breakitdown.app.desktop /app/share/applications/dev.breakitdown.app.desktop
       # Already has the release's version and date substituted by package.sh.
-      - install -Dm644 share/metainfo/ai.storyteller.craft-anything.metainfo.xml /app/share/metainfo/ai.storyteller.craft-anything.metainfo.xml
+      - install -Dm644 share/metainfo/dev.breakitdown.app.metainfo.xml /app/share/metainfo/dev.breakitdown.app.metainfo.xml
       - mkdir -p /app/share/icons /app/share/doc && cp -R share/icons/hicolor /app/share/icons/ && cp -R share/doc/craft-anything /app/share/doc/
     sources:
       - type: dir

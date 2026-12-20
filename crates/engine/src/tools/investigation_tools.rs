@@ -728,7 +728,7 @@ pub struct JournalParams {
 fn core_journal_read(ctx: &mut Ctx<'_>, p: Value) -> Result<ToolOutput, ToolError> {
     let p: JournalParams = parse_params(p)?;
     let root = ctx.session.project.as_ref().map(|pr| pr.root.clone()).ok_or_else(|| {
-        ToolError::unavailable("The journal is kept per project, and no project is open.").with_remediation("Open or create a project (.cany) first.")
+        ToolError::unavailable("The journal is kept per project, and no project is open.").with_remediation("Open or create a project (.bid) first.")
     })?;
     let days = journal::days(&root);
     let day = p.day.or_else(|| days.last().cloned()).unwrap_or_default();

@@ -40,7 +40,7 @@ pub fn live_session() -> Session {
 /// `CRAFT_ANYTHING_TEST_CHROMIUM`, when set, is the browser live tests use (one the usual search
 /// doesn't find, or can't start in a test shell).
 pub fn live_browser(s: &mut Session) {
-    if let Some(exe) = std::env::var_os("CRAFT_ANYTHING_TEST_CHROMIUM") {
+    if let Some(exe) = std::env::var_os("BREAKITDOWN_TEST_CHROMIUM").or_else(|| std::env::var_os("CRAFT_ANYTHING_TEST_CHROMIUM")) {
         s.settings.engines.tools.chromium = Some(PathBuf::from(exe));
     }
 }

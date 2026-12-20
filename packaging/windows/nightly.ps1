@@ -19,7 +19,7 @@ function Get-NightlyArchiveSpec([string] $Version, [string] $Arch) {
     UnsignedArchive = "craft-anything-$Version-windows-x86_64-nightly.unsigned.zip"
     Executables = @('craft-anything.exe')
     Channel = 'nightly-v1'
-    AppId = 'ai.storyteller.craft-anything.nightly-v1'
+    AppId = 'dev.breakitdown.app.nightly-v1'
   }
 }
 

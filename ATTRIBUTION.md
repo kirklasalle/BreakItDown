@@ -1,7 +1,14 @@
 # Attribution
 
-Third-party material bundled with Craft Anything, file by file. Rust crates are pulled from
+Third-party material bundled with BreakItDown, file by file. Rust crates are pulled from
 crates.io under their own licences (see `Cargo.lock`) and are not listed here.
+
+## BreakItDown app icon (`assets/app-icon/`)
+
+The geometric **deconstructed 3-layer isometric prism** icon suite (`breakitdown.svg`,
+`breakitdown-nightly.svg`, and all derived PNG, ICO, ICNS, and `hicolor/` files) is original work
+created for BreakItDown under `MIT OR Apache-2.0` (see `assets/app-icon/LICENSE.txt`). Upstream's
+proprietary ArtCraft brand marks (`docs/brand/`) and raven icon assets were removed in Stage S2.
 
 ## Website-language regression inputs
 

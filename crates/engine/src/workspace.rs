@@ -31,7 +31,25 @@ use std::sync::PoisonError;
 
 pub mod progress;
 
-pub const MANIFEST: &str = "craft.json";
+pub const MANIFEST: &str = "breakitdown.json";
+/// Legacy workspace manifest name kept readable and editable in place for existing projects.
+pub const LEGACY_MANIFEST: &str = "craft.json";
+
+/// The manifest file path to read or write for `root`: `breakitdown.json` when present,
+/// else legacy `craft.json` when present, else `breakitdown.json` for new workspaces.
+pub fn active_manifest_path(root: &Path) -> PathBuf {
+    let primary = root.join(MANIFEST);
+    if primary.is_file() {
+        return primary;
+    }
+    let legacy = root.join(LEGACY_MANIFEST);
+    if legacy.is_file() { legacy } else { primary }
+}
+
+/// Whether `root` holds either a `breakitdown.json` or a legacy `craft.json` manifest.
+pub fn has_manifest(root: &Path) -> bool {
+    root.join(MANIFEST).is_file() || root.join(LEGACY_MANIFEST).is_file()
+}
 
 /// Folders a copy of a project leaves out: what a build makes again, which can be gigabytes.
 const REBUILT: &[&str] = &["node_modules", "target", ".godot", "Library", "Temp", ".venv", "__pycache__", ".next", ".turbo"];
@@ -884,11 +902,11 @@ pub fn normalized(path: &Path) -> PathBuf {
     out
 }
 
-/// Whether `path` is the `investigation.cany` store inside a build project workspace
-/// (a folder named `investigation.cany` whose parent contains `craft.json`).
+/// Whether `path` is the `investigation.bid` (or legacy `investigation.cany`) store inside a build
+/// project workspace (whose parent contains `breakitdown.json` or legacy `craft.json`).
 pub fn is_workspace_investigation(path: &Path) -> bool {
     let norm = normalized(path);
-    norm.file_name().is_some_and(|n| n == "investigation.cany") && norm.parent().is_some_and(|p| p.join(MANIFEST).is_file())
+    norm.file_name().is_some_and(|n| n == "investigation.bid" || n == "investigation.cany") && norm.parent().is_some_and(has_manifest)
 }
 
 /// A folder-name slug: lower-case words joined by dashes, at most 40 characters. Letters and
@@ -1042,7 +1060,7 @@ impl Workspace {
     /// what was built in app/). The person's own files stay: an app edited in place, and the
     /// files a project started from. A folder left empty is removed. This can't be undone.
     pub fn delete(self) -> Result<(), ToolError> {
-        if !self.root.join(MANIFEST).is_file() {
+        if !has_manifest(&self.root) {
             return Err(ToolError::invalid(format!("{} isn't a project folder.", self.root.display())));
         }
         let gone = |p: &Path| -> Result<(), ToolError> {
@@ -1055,11 +1073,12 @@ impl Workspace {
         if !self.manifest.app_in_root {
             gone(&self.app_dir())?;
         }
-        // craft.json last: a delete that stops part-way leaves a project that can be deleted again.
-        for name in OWN_NAMES.iter().filter(|n| **n != MANIFEST) {
+        // manifest last: a delete that stops part-way leaves a project that can be deleted again.
+        for name in OWN_NAMES.iter().filter(|n| **n != MANIFEST && **n != LEGACY_MANIFEST) {
             gone(&self.root.join(name))?;
         }
         gone(&self.root.join(MANIFEST))?;
+        gone(&self.root.join(LEGACY_MANIFEST))?;
         if std::fs::read_dir(&self.root).is_ok_and(|mut d| d.next().is_none()) {
             let _ = std::fs::remove_dir(&self.root);
         }
@@ -1104,7 +1123,7 @@ impl Workspace {
     }
 
     pub fn open(root: &Path) -> Result<Workspace, ToolError> {
-        let path = root.join(MANIFEST);
+        let path = active_manifest_path(root);
         let bytes = std::fs::read(&path).map_err(|e| ToolError::io(path.display(), e))?;
         let manifest = read_manifest(&bytes)
             .map_err(|e| if e.code == ErrorCode::NotSupported { e } else { ToolError::invalid(format!("{} is unreadable: {}", path.display(), e.message)) })?;
@@ -1166,14 +1185,14 @@ impl Workspace {
             .with_remediation("Update Craft Anything to keep working on this project. Nothing was written."));
         }
         let bytes = serde_json::to_vec_pretty(m).map_err(|e| ToolError::internal(e.to_string()))?;
-        write_atomic(&self.root.join(MANIFEST), &bytes)
+        write_atomic(&active_manifest_path(&self.root), &bytes)
     }
 
-    /// The version of the `craft.json` on disk now (0 when it can't be read). A newer build running
+    /// The version of the manifest on disk now (0 when it can't be read). A newer build running
     /// at the same time may have brought the file forward since this copy was read, and a save from
     /// this copy would drop the fields it added (review of #2099).
     fn version_on_disk(&self) -> u32 {
-        std::fs::read(self.root.join(MANIFEST))
+        std::fs::read(active_manifest_path(&self.root))
             .ok()
             .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
             .and_then(|d| d.get("version")?.as_u64())
@@ -1189,7 +1208,9 @@ impl Workspace {
     }
 
     pub fn investigation_dir(&self) -> PathBuf {
-        self.root.join("investigation.cany")
+        let primary = self.root.join("investigation.bid");
+        let legacy = self.root.join("investigation.cany");
+        if !primary.exists() && legacy.exists() { legacy } else { primary }
     }
     pub fn capture_dir(&self) -> PathBuf {
         self.root.join("capture")
@@ -1303,10 +1324,10 @@ impl Workspace {
     pub fn list_in(locations: &[PathBuf]) -> Vec<Workspace> {
         let mut roots: Vec<PathBuf> = Vec::new();
         for loc in locations {
-            if loc.join(MANIFEST).is_file() {
+            if has_manifest(loc) {
                 roots.push(loc.clone());
             } else if let Ok(rd) = std::fs::read_dir(loc) {
-                roots.extend(rd.flatten().map(|e| e.path()).filter(|p| p.join(MANIFEST).is_file()));
+                roots.extend(rd.flatten().map(|e| e.path()).filter(|p| has_manifest(p)));
             }
         }
         // The same project reached twice (a project listed, and its parent folder listed too).
@@ -1325,6 +1346,7 @@ pub const AGENT_SESSION_FILE: &str = "agent-session.jsonl";
 /// mustn't already have any of them.
 pub const OWN_NAMES: &[&str] = &[
     MANIFEST,
+    LEGACY_MANIFEST,
     GHIDRA_STOPPED,
     GHIDRA_STOP_LOCK,
     crate::feed::FEED_FILE,
@@ -1342,6 +1364,7 @@ pub const OWN_NAMES: &[&str] = &[
     "capture",
     "reference",
     "attachments",
+    "investigation.bid",
     "investigation.cany",
     crate::pins::PINNED,
 ];
@@ -1564,7 +1587,7 @@ pub fn clashes(folder: &Path, existing: ExistingFiles) -> Vec<&'static str> {
 
 /// What `folder` holds, for starting a project there.
 pub fn folder_state(folder: &Path) -> Result<FolderState, ToolError> {
-    if folder.join(MANIFEST).is_file() {
+    if has_manifest(folder) {
         return Ok(FolderState::Project);
     }
     let rd = match std::fs::read_dir(folder) {
@@ -2670,9 +2693,9 @@ mod tests {
 
     #[test]
     fn the_published_schema_is_current() {
-        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/schemas/craft.schema.json");
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/schemas/breakitdown.schema.json");
         let published = std::fs::read_to_string(path).unwrap_or_default().replace("\r\n", "\n");
-        assert!(published == manifest_schema(), "docs/schemas/craft.schema.json is stale: run `cargo xtask schemas`");
+        assert!(published == manifest_schema(), "docs/schemas/breakitdown.schema.json is stale: run `cargo xtask schemas`");
         let schema: Value = serde_json::from_str(&published).unwrap();
         assert!(schema["properties"]["version"].is_object() && schema["properties"]["checks"].is_object());
     }
@@ -2898,7 +2921,7 @@ mod tests {
         let mut ws = Workspace::create(d.path(), "Game", "a game", TargetRef::None).unwrap();
         ws.manifest.toolchain = Some("Gradle".into());
         ws.save().unwrap();
-        let saved: Value = serde_json::from_slice(&std::fs::read(ws.root.join("craft.json")).unwrap()).unwrap();
+        let saved: Value = serde_json::from_slice(&std::fs::read(ws.root.join(MANIFEST)).unwrap()).unwrap();
         assert_eq!((saved["version"].as_u64(), saved["toolchain"].as_str()), (Some(u64::from(MANIFEST_VERSION)), Some("Gradle")));
         // A version-5 build reads up to 5, so it opens this one read-only (newer_manifests_open_read_only_and_are_never_overwritten).
         let mut old = saved.clone();
@@ -3056,5 +3079,34 @@ mod tests {
     fn normalized_resolves_dot_and_parent_components() {
         let root = std::env::current_dir().unwrap();
         assert_eq!(normalized(&root.join("a/../b/./c")), root.join("b/c"));
+    }
+
+    #[test]
+    fn legacy_craft_json_and_cany_open_alongside_new_breakitdown_json_and_bid() {
+        let d = tempfile::tempdir().unwrap();
+        let modern = Workspace::create(d.path(), "Modern", "Study app", TargetRef::None).unwrap();
+        assert!(modern.root.join(MANIFEST).is_file());
+        assert!(!modern.root.join(LEGACY_MANIFEST).exists());
+        assert_eq!(modern.investigation_dir(), modern.root.join("investigation.bid"));
+        assert!(is_workspace_investigation(&modern.investigation_dir()));
+
+        let legacy_dir = d.path().join("legacy-proj");
+        std::fs::create_dir_all(legacy_dir.join("investigation.cany")).unwrap();
+        let raw = std::fs::read(modern.root.join(MANIFEST)).unwrap();
+        std::fs::write(legacy_dir.join(LEGACY_MANIFEST), &raw).unwrap();
+
+        assert!(has_manifest(&legacy_dir));
+        assert_eq!(folder_state(&legacy_dir).unwrap(), FolderState::Project);
+        let mut legacy = Workspace::open(&legacy_dir).unwrap();
+        assert_eq!(legacy.investigation_dir(), legacy_dir.join("investigation.cany"));
+        assert!(is_workspace_investigation(&legacy.investigation_dir()));
+        legacy.set_status(Status::Stopped, "updated legacy").unwrap();
+        assert!(legacy_dir.join(LEGACY_MANIFEST).is_file());
+        assert!(!legacy_dir.join(MANIFEST).exists(), "saving a legacy project keeps its existing craft.json in place");
+
+        let listed = Workspace::list(d.path());
+        assert_eq!(listed.len(), 2);
+        legacy.delete().unwrap();
+        assert!(!legacy_dir.exists());
     }
 }

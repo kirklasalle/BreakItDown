@@ -98,8 +98,8 @@ notarize() {
 }
 
 # ---- icon --------------------------------------------------------------------------------------
-# The committed .icns (assets/app-icon/craft-anything.icns, rendered from the icon source).
-ICNS="$ROOT/assets/app-icon/craft-anything.icns"
+# The committed .icns (assets/app-icon/breakitdown.icns, rendered from the icon source).
+ICNS="$ROOT/assets/app-icon/breakitdown.icns"
 
 # ---- Craft Anything.app ----------------------------------------------------------------------
 echo "==> assembling $APP"
@@ -123,7 +123,7 @@ printf 'APPL????' >"$APP/Contents/PkgInfo"
 # The nested code is the main executable and the CLI; frameworks/helpers would be signed here too.
 # The CLI keeps the identifier its zip has.
 if [[ "$HAS_CLI" = 1 ]]; then
-  sign --options runtime --identifier ai.storyteller.craft-anything-cli "$APP/Contents/MacOS/craft-anything-cli"
+  sign --options runtime --identifier dev.breakitdown.app-cli "$APP/Contents/MacOS/craft-anything-cli"
 fi
 sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP/Contents/MacOS/craft-anything"
 sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP"
@@ -201,7 +201,7 @@ if [[ "$HAS_CLI" = 1 ]]; then
   copy_docs "$CLI_DIR"
   # Same Developer ID and hardened runtime as the app, with an explicit reverse-DNS identifier
   # (codesign would otherwise use the bare file name).
-  sign --options runtime --identifier ai.storyteller.craft-anything-cli "$CLI_DIR/craft-anything-cli"
+  sign --options runtime --identifier dev.breakitdown.app-cli "$CLI_DIR/craft-anything-cli"
   codesign --verify --strict --verbose=2 "$CLI_DIR/craft-anything-cli"
   rm -f "$CLI_ZIP"
   ditto -c -k --keepParent "$CLI_DIR" "$CLI_ZIP"

@@ -17,12 +17,12 @@ mod start_guard;
 
 /// The version this build reports: the prepared nightly identity, or the workspace version.
 fn built_version() -> &'static str {
-    env!("CRAFT_ANYTHING_BUILT_VERSION")
+    env!("BREAKITDOWN_BUILT_VERSION")
 }
 
-/// The Nightly identity line every nightly script checks: `CraftAnything <version> (nightly-v1)`.
+/// The Nightly identity line: `BreakItDown <version> (nightly-v1)`.
 fn nightly_version_line() -> String {
-    format!("CraftAnything {}", build_flavor::version(build_flavor::BuildFlavor::NightlyV1, built_version()))
+    format!("BreakItDown {}", build_flavor::version(build_flavor::BuildFlavor::NightlyV1, built_version()))
 }
 
 /// Whether a refusal may also open a native message box. Never on macOS (rfd's alert needs the
@@ -162,8 +162,8 @@ fn main() -> eframe::Result {
     }
     log::info!("engine and AI ready; opening the window");
 
-    let window_title = if is_nightly { "Craft Anything Nightly" } else { "Craft Anything" };
-    let app_id = if is_nightly { "ai.storyteller.craft-anything.nightly-v1" } else { "ai.storyteller.craft-anything" };
+    let window_title = if is_nightly { "BreakItDown Nightly" } else { "BreakItDown" };
+    let app_id = if is_nightly { "dev.breakitdown.app.nightly-v1" } else { "dev.breakitdown.app" };
     let viewport = eframe::egui::ViewportBuilder::default()
         .with_title(window_title)
         .with_app_id(app_id)
@@ -182,7 +182,7 @@ fn main() -> eframe::Result {
     // Apple's icon grid (the full tile looked bigger than other apps', #102). An empty icon keeps
     // the bundle's; no icon at all would bring eframe's own.
     let icon_bytes: &[u8] = if build_flavor::COMPILED == build_flavor::BuildFlavor::NightlyV1 {
-        include_bytes!("../../../assets/app-icon/craft-anything-nightly.png")
+        include_bytes!("../../../assets/app-icon/breakitdown-nightly.png")
     } else {
         craft_anything_ui_egui::APP_ICON_PNG
     };
@@ -349,7 +349,7 @@ fn graphics_advice(error: &str) -> &'static str {
         if cfg!(target_os = "macos") {
             "The Mac's graphics stopped while the window opened. Install the latest macOS update, then try again. If it keeps happening, please report it with the log file (Craft Anything issue #742 covers the Metal shader case)."
         } else {
-            "The graphics driver stopped while the window opened. Update it, then try again. If it keeps happening, set the environment variable CRAFT_ANYTHING_RENDERER=software to draw without the graphics card (slower), and start the app again."
+            "The graphics driver stopped while the window opened. Update it, then try again. If it keeps happening, set the environment variable BREAKITDOWN_RENDERER=software to draw without the graphics card (slower), and start the app again."
         }
     } else {
         "Updating your graphics driver often fixes this."
@@ -362,7 +362,8 @@ fn graphics_advice(error: &str) -> &'static str {
 /// (#33). `WGPU_BACKEND` still narrows the choice.
 #[cfg(windows)]
 fn pick_adapter(adapters: &[eframe::wgpu::Adapter], surface: Option<&eframe::wgpu::Surface<'_>>) -> Result<eframe::wgpu::Adapter, String> {
-    let software = wants_software(std::env::var("CRAFT_ANYTHING_RENDERER").ok().as_deref()) || RETRY_IN_SOFTWARE.load(std::sync::atomic::Ordering::Relaxed);
+    let renderer_env = std::env::var("BREAKITDOWN_RENDERER").ok().or_else(|| std::env::var("CRAFT_ANYTHING_RENDERER").ok());
+    let software = wants_software(renderer_env.as_deref()) || RETRY_IN_SOFTWARE.load(std::sync::atomic::Ordering::Relaxed);
     let picked = adapters.iter().filter(|a| surface.is_none_or(|s| a.is_surface_supported(s))).min_by_key(|a| {
         let info = a.get_info();
         // Asked for software: WARP first, and the usual order among the rest.
@@ -396,7 +397,7 @@ fn windows_backends(from_env: Option<eframe::wgpu::Backends>, renderer: Option<r
 fn pick_renderer(config: &std::path::Path, last_failed: bool) -> Option<renderer::Renderer> {
     use std::sync::atomic::Ordering;
     let set = |name: &str| std::env::var_os(name).is_some_and(|v| !v.is_empty());
-    if set("WGPU_BACKEND") || set("CRAFT_ANYTHING_RENDERER") {
+    if set("WGPU_BACKEND") || set("BREAKITDOWN_RENDERER") || set("CRAFT_ANYTHING_RENDERER") {
         if last_failed {
             log::warn!("drawing without the graphics card this time");
             RETRY_IN_SOFTWARE.store(true, Ordering::Relaxed);
@@ -596,19 +597,19 @@ mod graphics_tests {
     #[cfg(windows)]
     #[test]
     fn a_lost_device_says_how_to_draw_without_the_graphics_card() {
-        assert!(graphics_advice("WGPU error: Parent device is lost").contains("CRAFT_ANYTHING_RENDERER=software"));
+        assert!(graphics_advice("WGPU error: Parent device is lost").contains("BREAKITDOWN_RENDERER=software"));
         assert!(!graphics_advice("No adapter").contains("software"));
         assert!(wants_software(Some(" Software ")) && !wants_software(Some("gpu")) && !wants_software(None));
     }
 
-    /// #742: on macOS `CRAFT_ANYTHING_RENDERER` does nothing, so the advice must not name it.
+    /// #742: on macOS `BREAKITDOWN_RENDERER` does nothing, so the advice must not name it.
     #[cfg(target_os = "macos")]
     #[test]
     fn a_lost_device_on_a_mac_does_not_point_at_the_windows_only_setting() {
         let advice = graphics_advice("WGPU error: Parent device is lost");
-        assert!(!advice.contains("CRAFT_ANYTHING_RENDERER"), "{advice}");
+        assert!(!advice.contains("BREAKITDOWN_RENDERER"), "{advice}");
         assert!(advice.contains("#742"));
-        assert!(!graphics_advice("No adapter").contains("CRAFT_ANYTHING_RENDERER"));
+        assert!(!graphics_advice("No adapter").contains("BREAKITDOWN_RENDERER"));
     }
 
     #[cfg(not(windows))]
@@ -630,8 +631,8 @@ mod graphics_tests {
 
     #[test]
     fn nightly_version_line_and_refusal_dialog_follow_channel_and_platform() {
-        assert_eq!(built_version(), env!("CRAFT_ANYTHING_BUILT_VERSION"));
-        assert!(nightly_version_line().starts_with("CraftAnything "));
+        assert_eq!(built_version(), env!("BREAKITDOWN_BUILT_VERSION"));
+        assert!(nightly_version_line().starts_with("BreakItDown "));
         assert!(nightly_version_line().ends_with(" (nightly-v1)"));
         assert!(refusal_dialog(build_flavor::BuildFlavor::NightlyV1, true, false));
         assert!(!refusal_dialog(build_flavor::BuildFlavor::NightlyV1, true, true));

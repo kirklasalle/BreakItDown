@@ -100,11 +100,11 @@ impl Default for ServerOptions {
 
 impl ServerOptions {
     /// Defaults plus environment flags:
-    /// - `CRAFT_ANYTHING_MCP_ALL_TOOLS=1`
-    /// - `CRAFT_ANYTHING_MCP_RESTRICTED=1`
-    /// - `CRAFT_ANYTHING_MCP_ALLOW_WEB=1`
-    /// - `CRAFT_ANYTHING_MCP_ALLOW_CAPTURE=1`
-    /// - `CRAFT_ANYTHING_MCP_MAX_RESPONSE_BYTES`
+    /// - `BREAKITDOWN_MCP_ALL_TOOLS=1` (legacy: `CRAFT_ANYTHING_MCP_ALL_TOOLS=1`)
+    /// - `BREAKITDOWN_MCP_RESTRICTED=1` (legacy: `CRAFT_ANYTHING_MCP_RESTRICTED=1`)
+    /// - `BREAKITDOWN_MCP_ALLOW_WEB=1` (legacy: `CRAFT_ANYTHING_MCP_ALLOW_WEB=1`)
+    /// - `BREAKITDOWN_MCP_ALLOW_CAPTURE=1` (legacy: `CRAFT_ANYTHING_MCP_ALLOW_CAPTURE=1`)
+    /// - `BREAKITDOWN_MCP_MAX_RESPONSE_BYTES` (legacy: `CRAFT_ANYTHING_MCP_MAX_RESPONSE_BYTES`)
     pub fn from_env() -> Self {
         Self::from_env_vars(|k| std::env::var(k).ok())
     }
@@ -112,20 +112,23 @@ impl ServerOptions {
     /// Parse options using a custom environment variable lookup function.
     pub fn from_env_vars<F: Fn(&str) -> Option<String>>(lookup: F) -> Self {
         let mut o = ServerOptions::default();
-        let is_truthy = |k: &str| lookup(k).is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"));
-        if is_truthy("CRAFT_ANYTHING_MCP_ALL_TOOLS") {
+        let get_var = |primary: &str, legacy: &str| lookup(primary).or_else(|| lookup(legacy));
+        let is_truthy = |primary: &str, legacy: &str| get_var(primary, legacy).is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"));
+        if is_truthy("BREAKITDOWN_MCP_ALL_TOOLS", "CRAFT_ANYTHING_MCP_ALL_TOOLS") {
             o.all_tools = true;
         }
-        if is_truthy("CRAFT_ANYTHING_MCP_RESTRICTED") {
+        if is_truthy("BREAKITDOWN_MCP_RESTRICTED", "CRAFT_ANYTHING_MCP_RESTRICTED") {
             o.restricted = true;
         }
-        if is_truthy("CRAFT_ANYTHING_MCP_ALLOW_WEB") {
+        if is_truthy("BREAKITDOWN_MCP_ALLOW_WEB", "CRAFT_ANYTHING_MCP_ALLOW_WEB") {
             o.allow_web = true;
         }
-        if is_truthy("CRAFT_ANYTHING_MCP_ALLOW_CAPTURE") {
+        if is_truthy("BREAKITDOWN_MCP_ALLOW_CAPTURE", "CRAFT_ANYTHING_MCP_ALLOW_CAPTURE") {
             o.allow_capture = true;
         }
-        if let Some(n) = lookup("CRAFT_ANYTHING_MCP_MAX_RESPONSE_BYTES").and_then(|v| v.trim().parse::<usize>().ok()) {
+        if let Some(n) =
+            get_var("BREAKITDOWN_MCP_MAX_RESPONSE_BYTES", "CRAFT_ANYTHING_MCP_MAX_RESPONSE_BYTES").and_then(|v| v.trim().parse::<usize>().ok())
+        {
             o.max_response_bytes = n.max(MIN_MAX_RESPONSE_BYTES);
             o.budget_for_client = false;
         }

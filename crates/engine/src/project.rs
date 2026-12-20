@@ -17,7 +17,9 @@ use craft_anything_evidence::{ErrorCode, Evidence, ToolError, Unknown, is_eviden
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
-pub const PROJECT_EXTENSION: &str = "cany";
+pub const PROJECT_EXTENSION: &str = "bid";
+/// Legacy project folder extension kept readable for existing Craft Anything projects.
+pub const LEGACY_PROJECT_EXTENSION: &str = "cany";
 /// The current `project.toml` format version. Bumping it means appending a step to [`FORMAT_STEPS`].
 pub const FORMAT_VERSION: u32 = 1;
 

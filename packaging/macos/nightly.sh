@@ -34,7 +34,7 @@ APP="$NIGHTLY_WORK/stage/$MAC_NIGHTLY_APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/docs"
 cp "$NIGHTLY_GUI" "$APP/Contents/MacOS/CraftAnything"
 chmod 755 "$APP/Contents/MacOS/CraftAnything"
-cp "$ROOT/assets/app-icon/craft-anything-nightly.icns" "$APP/Contents/Resources/craft-anything-nightly.icns"
+cp "$ROOT/assets/app-icon/breakitdown-nightly.icns" "$APP/Contents/Resources/breakitdown-nightly.icns"
 # Launcher admits notices under Resources/docs, not beside the icon.
 nightly_copy_notices "$APP/Contents/Resources/docs"
 # The private mktemp cwd is the helper authority root: stage the template inside it.
