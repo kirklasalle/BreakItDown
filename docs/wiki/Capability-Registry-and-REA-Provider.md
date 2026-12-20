@@ -11,11 +11,11 @@ in `crates/engine/src/capability_registry.rs` with live-captured schemas in
 
 | Disposition | Count | Behavior |
 |---|---|---|
-| **Built-in Rust (`ToolSpec`)** | **314** | Canonical native provider (runs even without Node.js/REA) |
-| **`exposed_unique` (REA)** | **70** | No built-in equivalent; exposed in `rea` toolset with status badge |
+| **Built-in Rust (`ToolSpec`)** | **317** | Canonical native provider (runs even without Node.js/REA) |
+| **`exposed_unique` (REA)** | **61** | No built-in equivalent; exposed in `rea` toolset with status badge |
 | **`retained_distinct` (REA)** | **13** | Distinct format or session mechanics; labelled `[Distinct from <built-in>: …]` |
-| **`suppressed_duplicate` (REA)** | **206** | 1:1 overlap with a built-in tool; suppressed by default |
-| **Total default catalog** | **397** | Single deduplicated UI/CLI/MCP registry |
+| **`suppressed_duplicate` (REA)** | **215** | 1:1 overlap with a built-in tool; suppressed by default |
+| **Total default catalog** | **391** | Single deduplicated UI/CLI/MCP registry |
 
 ## Protocol, Evidence & Error Bridging
 
@@ -33,8 +33,8 @@ in `crates/engine/src/capability_registry.rs` with live-captured schemas in
 To inspect or filter the registry:
 
 ```sh
-craft-anything-cli plugins-capability-registry-show
-craft-anything-cli plugins-capability-registry-show --disposition retained_distinct
+breakitdown-cli plugins-capability-registry-show
+breakitdown-cli plugins-capability-registry-show --disposition retained_distinct
 ```
 
 To expose suppressed overlaps strictly for comparison testing, set `plugins.rea_expose_overlaps = true`

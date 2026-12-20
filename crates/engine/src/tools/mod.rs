@@ -112,6 +112,8 @@ pub mod python_tools;
 pub mod text_tools;
 // Thin read-only wrappers over optional objdump and rizin.
 pub mod external_disasm_tools;
+// Stage S3 Wave 1 pure-Rust analyzers (hardening, entropy/overlay, unwind/debug).
+pub mod wave1_tools;
 // GDB sessions over the machine interface (optional GDB).
 pub mod cutter_tools;
 pub mod gdb_tools;
@@ -180,6 +182,7 @@ pub fn all() -> Vec<crate::ToolSpec> {
     v.extend(radio_tools::specs());
     v.extend(cutter_tools::specs());
     v.extend(java_decompile_tools::specs());
+    v.extend(wave1_tools::specs());
     v
 }
 

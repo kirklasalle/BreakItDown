@@ -29,6 +29,7 @@ craft-tar = { workspace = true }
 craft-pkcs7 = { workspace = true }
 craft-sqlite = { workspace = true }
 craft-dds = { workspace = true }
+craft-sniff = { workspace = true }
 thiserror = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true, features = ["unbounded_depth"] }

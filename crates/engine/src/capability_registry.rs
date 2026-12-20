@@ -871,7 +871,10 @@ pub const REA_CATALOG_AUDIT: &[ReaToolEntry] = &[
         family: "native",
         verification: VerificationTier::Verified,
         requirements: "Node.js >=22.23.4 + rea-agents@7.2.0 (static, cross-platform)",
-        disposition: Disposition::ExposedUnique,
+        disposition: Disposition::SuppressedDuplicate {
+            canonical_tool: "native_hardening_show",
+            reason: "Graduated to built-in pure-Rust native_hardening_show (Stage S3 Wave 1)",
+        },
     },
     ReaToolEntry {
         rea_name: "inspect_binary_layout",
@@ -885,7 +888,10 @@ pub const REA_CATALOG_AUDIT: &[ReaToolEntry] = &[
         family: "native",
         verification: VerificationTier::Verified,
         requirements: "Node.js >=22.23.4 + rea-agents@7.2.0 (static, cross-platform)",
-        disposition: Disposition::ExposedUnique,
+        disposition: Disposition::SuppressedDuplicate {
+            canonical_tool: "core_entropy_show",
+            reason: "Graduated to built-in pure-Rust core_entropy_show (Stage S3 Wave 1)",
+        },
     },
     ReaToolEntry {
         rea_name: "inspect_dart_aot",
@@ -923,7 +929,10 @@ pub const REA_CATALOG_AUDIT: &[ReaToolEntry] = &[
         family: "native",
         verification: VerificationTier::Verified,
         requirements: "Node.js >=22.23.4 + rea-agents@7.2.0 (static, cross-platform)",
-        disposition: Disposition::ExposedUnique,
+        disposition: Disposition::SuppressedDuplicate {
+            canonical_tool: "native_unwind_and_debug_show",
+            reason: "Graduated to built-in pure-Rust native_unwind_and_debug_show (Stage S3 Wave 1)",
+        },
     },
     ReaToolEntry {
         rea_name: "inspect_electron_fuses",
@@ -944,7 +953,10 @@ pub const REA_CATALOG_AUDIT: &[ReaToolEntry] = &[
         family: "native",
         verification: VerificationTier::Verified,
         requirements: "Node.js >=22.23.4 + rea-agents@7.2.0 (static, cross-platform)",
-        disposition: Disposition::ExposedUnique,
+        disposition: Disposition::SuppressedDuplicate {
+            canonical_tool: "native_unwind_and_debug_show",
+            reason: "Graduated to built-in pure-Rust native_unwind_and_debug_show (Stage S3 Wave 1)",
+        },
     },
     ReaToolEntry {
         rea_name: "inspect_elf_dependencies",
@@ -965,7 +977,10 @@ pub const REA_CATALOG_AUDIT: &[ReaToolEntry] = &[
         family: "native",
         verification: VerificationTier::Verified,
         requirements: "Node.js >=22.23.4 + rea-agents@7.2.0 (static, cross-platform)",
-        disposition: Disposition::ExposedUnique,
+        disposition: Disposition::SuppressedDuplicate {
+            canonical_tool: "native_unwind_and_debug_show",
+            reason: "Graduated to built-in pure-Rust native_unwind_and_debug_show (Stage S3 Wave 1)",
+        },
     },
     ReaToolEntry {
         rea_name: "inspect_erlang_beam",
@@ -1104,7 +1119,10 @@ pub const REA_CATALOG_AUDIT: &[ReaToolEntry] = &[
         family: "native",
         verification: VerificationTier::Verified,
         requirements: "Node.js >=22.23.4 + rea-agents@7.2.0 (static, cross-platform)",
-        disposition: Disposition::ExposedUnique,
+        disposition: Disposition::SuppressedDuplicate {
+            canonical_tool: "native_unwind_and_debug_show",
+            reason: "Graduated to built-in pure-Rust native_unwind_and_debug_show (Stage S3 Wave 1)",
+        },
     },
     ReaToolEntry {
         rea_name: "inspect_managed_artifact",
@@ -1261,14 +1279,20 @@ pub const REA_CATALOG_AUDIT: &[ReaToolEntry] = &[
         family: "native",
         verification: VerificationTier::Verified,
         requirements: "Node.js >=22.23.4 + rea-agents@7.2.0 (static, cross-platform)",
-        disposition: Disposition::ExposedUnique,
+        disposition: Disposition::SuppressedDuplicate {
+            canonical_tool: "native_hardening_show",
+            reason: "Graduated to built-in pure-Rust native_hardening_show (Stage S3 Wave 1)",
+        },
     },
     ReaToolEntry {
         rea_name: "inspect_pe_overlay",
         family: "native",
         verification: VerificationTier::Verified,
         requirements: "Node.js >=22.23.4 + rea-agents@7.2.0 (static, cross-platform)",
-        disposition: Disposition::ExposedUnique,
+        disposition: Disposition::SuppressedDuplicate {
+            canonical_tool: "core_entropy_show",
+            reason: "Graduated to built-in pure-Rust core_entropy_show (Stage S3 Wave 1)",
+        },
     },
     ReaToolEntry {
         rea_name: "inspect_pe_resources",
@@ -1282,7 +1306,10 @@ pub const REA_CATALOG_AUDIT: &[ReaToolEntry] = &[
         family: "native",
         verification: VerificationTier::Verified,
         requirements: "Node.js >=22.23.4 + rea-agents@7.2.0 (static, cross-platform)",
-        disposition: Disposition::ExposedUnique,
+        disposition: Disposition::SuppressedDuplicate {
+            canonical_tool: "native_unwind_and_debug_show",
+            reason: "Graduated to built-in pure-Rust native_unwind_and_debug_show (Stage S3 Wave 1)",
+        },
     },
     ReaToolEntry {
         rea_name: "inspect_playwright_trace",
@@ -2357,7 +2384,11 @@ mod tests {
     fn duplicate_suppression_policy_is_deterministic() {
         assert!(!should_expose("inspect_sqlite_database", false));
         assert!(should_expose("inspect_sqlite_database", true));
-        assert!(should_expose("inspect_binary_hardening", false));
+        assert!(!should_expose("inspect_binary_hardening", false));
+        assert!(should_expose("inspect_binary_hardening", true));
+        assert!(!should_expose("inspect_byte_entropy", false));
+        assert!(should_expose("inspect_byte_entropy", true));
+        assert!(should_expose("inspect_devicetree", false));
         assert!(should_expose("inspect_artifact", false));
         assert!(should_expose("future_unseen_rea_tool", false));
     }

@@ -84,6 +84,27 @@ impl<'a> Reader<'a> {
         }
         None
     }
+
+    /// Signed LEB128 at `off`: (value, bytes consumed). At most 10 bytes.
+    pub fn sleb128(&self, off: usize) -> Option<(i64, usize)> {
+        let mut result = 0i64;
+        let mut shift = 0u32;
+        for i in 0..10usize {
+            let b = self.u8(off.checked_add(i)?)?;
+            if shift < 64 {
+                let chunk = i64::from(b & 0x7f);
+                result |= chunk.checked_shl(shift).unwrap_or(0);
+            }
+            shift = shift.saturating_add(7);
+            if b & 0x80 == 0 {
+                if shift < 64 && (b & 0x40) != 0 {
+                    result |= !0i64 << shift;
+                }
+                return Some((result, i + 1));
+            }
+        }
+        None
+    }
 }
 
 #[cfg(test)]
