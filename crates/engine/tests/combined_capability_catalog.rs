@@ -116,12 +116,12 @@ fn capability_registry_reports_deduplicated_union_in_both_modes() {
         let res = &out["result"];
         assert_eq!(res["upstream"]["craft_anything"], capability_registry::CRAFT_ANYTHING_VERSION);
         assert_eq!(res["upstream"]["rea"], format!("rea-agents@{}", capability_registry::REA_VERSION));
-        assert_eq!(res["counts"]["builtin_tools"], 317);
+        assert_eq!(res["counts"]["builtin_tools"], 321);
         assert_eq!(res["counts"]["rea_total_audited"], 289);
-        assert_eq!(res["counts"]["rea_exposed_unique"], 61);
+        assert_eq!(res["counts"]["rea_exposed_unique"], 54);
         assert_eq!(res["counts"]["rea_retained_distinct"], 13);
-        assert_eq!(res["counts"]["rea_suppressed_duplicates"], 215);
-        assert_eq!(res["counts"]["combined_exposed_total"], 391);
+        assert_eq!(res["counts"]["rea_suppressed_duplicates"], 222);
+        assert_eq!(res["counts"]["combined_exposed_total"], 388);
 
         let reg = engine.registry();
         assert!(reg.get("db_sqlite_show").is_some());
@@ -129,22 +129,38 @@ fn capability_registry_reports_deduplicated_union_in_both_modes() {
         assert!(reg.get("native_hardening_show").is_some());
         assert!(reg.get("core_entropy_show").is_some());
         assert!(reg.get("native_unwind_and_debug_show").is_some());
+        assert!(reg.get("firmware_devicetree_show").is_some());
+        assert!(reg.get("firmware_uefi_show").is_some());
+        assert!(reg.get("firmware_uefi_extract").is_some());
+        assert!(reg.get("firmware_container_show").is_some());
         assert!(reg.get("rea_inspect_sqlite_database").is_none());
         assert!(reg.get("rea_list_adb_devices").is_none());
         assert!(reg.get("rea_inspect_binary_hardening").is_none());
         assert!(reg.get("rea_inspect_byte_entropy").is_none());
-        for exposed in ["rea_inspect_devicetree", "rea_inspect_api_contract", "rea_inspect_artifact"] {
+        assert!(reg.get("rea_inspect_devicetree").is_none());
+        assert!(reg.get("rea_inspect_uefi_firmware").is_none());
+        assert!(reg.get("rea_inspect_uefi_nvram").is_none());
+        assert!(reg.get("rea_extract_uefi_firmware").is_none());
+        assert!(reg.get("rea_inspect_esp_nvs").is_none());
+        assert!(reg.get("rea_inspect_kernel_build_config").is_none());
+        assert!(reg.get("rea_inspect_kernel_module").is_none());
+        for exposed in ["rea_inspect_firmware_mmio", "rea_inspect_api_contract", "rea_inspect_artifact"] {
             assert!(reg.get(exposed).is_some(), "{exposed} must be registered");
         }
     }
 
-    // Filtered query check.
+    // Filtered query check: all 3 UEFI tools graduated in Stage S3 Wave 2.
     let engine = engine_with_rea(Some(fake_rea.clone()), true, false);
-    let uefi = engine
+    let uefi_exposed = engine
         .call("plugins_capability_registry_show", json!({"family": "uefi", "disposition": "exposed_unique"}), CallOptions::new(Caller::Cli))
         .unwrap()
         .to_json();
-    assert_eq!(uefi["result"]["entries"].as_array().map(Vec::len), Some(3));
+    assert_eq!(uefi_exposed["result"]["entries"].as_array().map(Vec::len), Some(0));
+    let uefi_suppressed = engine
+        .call("plugins_capability_registry_show", json!({"family": "uefi", "disposition": "suppressed_duplicate"}), CallOptions::new(Caller::Cli))
+        .unwrap()
+        .to_json();
+    assert_eq!(uefi_suppressed["result"]["entries"].as_array().map(Vec::len), Some(3));
 
     // When a user refreshes REA with overlaps and enables rea_expose_overlaps, duplicates appear.
     let mut s = breakitdown_engine::testing::session();
@@ -179,13 +195,22 @@ fn capability_registry_reports_deduplicated_union_in_both_modes() {
 fn clean_room_and_missing_rea_boundaries_are_enforced() {
     let missing = PathBuf::from("/nonexistent/rea-missing-binary");
     let clean_engine = engine_with_rea(Some(missing.clone()), false, false);
-    for tool in ["native_hardening_show", "core_entropy_show", "native_unwind_and_debug_show", "rea_inspect_devicetree"] {
+    for tool in [
+        "native_hardening_show",
+        "core_entropy_show",
+        "native_unwind_and_debug_show",
+        "firmware_devicetree_show",
+        "firmware_uefi_show",
+        "firmware_uefi_extract",
+        "firmware_container_show",
+        "rea_inspect_api_contract",
+    ] {
         let err = clean_engine.call(tool, json!({"path": "/tmp/x"}), CallOptions::new(Caller::Cli).with_consent(Consent::Granted)).unwrap_err();
         assert!(clean_room::is_refusal(&err), "Clean room must refuse {tool}: {err:?}");
     }
 
     let deep_engine = engine_with_rea(Some(missing), true, false);
-    let spec = deep_engine.registry().get("rea_inspect_devicetree").unwrap();
+    let spec = deep_engine.registry().get("rea_inspect_api_contract").unwrap();
     let avail = deep_engine.availability(spec, &deep_engine.session());
     assert!(!avail.available);
     assert!(avail.reason.as_deref().unwrap_or_default().contains("REA (rea-agents)"), "{avail:?}");
@@ -269,11 +294,11 @@ fn live_dual_engine_cross_target_acceptance_suite() {
 
     let dtb_path = dir.path().join("board.dtb");
     std::fs::write(&dtb_path, minimal_fdt_v17()).unwrap();
-    let _ = expect_evidence("rea_inspect_devicetree", json!({"path": dtb_path}), true);
+    let _ = expect_evidence("firmware_devicetree_show", json!({"path": dtb_path}), true);
 
     // 4. Structured error bridging on a missing file (no panic, clean ToolError).
-    let missing = dir.path().join("does-not-exist.dtb");
-    let err = engine.call("rea_inspect_devicetree", json!({"path": missing}), opts()).unwrap_err();
+    let missing = dir.path().join("does-not-exist.json");
+    let err = engine.call("rea_inspect_api_contract", json!({"path": missing}), opts()).unwrap_err();
     assert!(!err.message.is_empty(), "{err:?}");
 }
 
@@ -413,4 +438,318 @@ fn wave1_native_analyzers_match_rea_7_2_0_oracle() {
     assert_eq!(our_pe_uw["report"]["pe_unwind"]["primary_count"], rea_uwn["coverage"]["primary_entries"]);
     assert_eq!(our_pe_uw["report"]["pe_unwind"]["entries"][0]["begin_rva"], rea_uwn["entries"][0]["begin_rva"]);
     assert_eq!(our_pe_uw["report"]["pe_unwind"]["entries"][0]["end_rva"], rea_uwn["entries"][0]["end_rva"]);
+}
+
+fn hex_decode_test(s: &str) -> Vec<u8> {
+    let mut out = Vec::with_capacity(s.len() / 2);
+    let b = s.as_bytes();
+    let mut i = 0;
+    while i + 1 < b.len() {
+        out.push(u8::from_str_radix(std::str::from_utf8(&b[i..i + 2]).unwrap(), 16).unwrap());
+        i += 2;
+    }
+    out
+}
+
+fn synthetic_uefi_with_edk2_nvram() -> Vec<u8> {
+    let ffs2 = hex_decode_test("78e58c8c3d8a1c4f9935896185c32dd3");
+    let mut ui = Vec::new();
+    for u in "SampleDxe\0".encode_utf16() {
+        ui.extend_from_slice(&u.to_le_bytes());
+    }
+    let mut sec_ui = (((0x15u32) << 24) | (4 + ui.len() as u32)).to_le_bytes().to_vec();
+    sec_ui.extend_from_slice(&ui);
+    while !sec_ui.len().is_multiple_of(4) {
+        sec_ui.push(0);
+    }
+    let raw_payload = b"HELLO_UEFI_PAYLOAD";
+    let mut sec_raw = (((0x19u32) << 24) | (4 + raw_payload.len() as u32)).to_le_bytes().to_vec();
+    sec_raw.extend_from_slice(raw_payload);
+    let mut body = sec_ui;
+    body.extend_from_slice(&sec_raw);
+
+    let file_guid = hex_decode_test("112233445566778899aabbccddeeff00");
+    let total_ffs_len = 24 + body.len();
+    let mut hdr = Vec::with_capacity(24);
+    hdr.extend_from_slice(&file_guid);
+    hdr.extend_from_slice(&[0, 0, 0x07, 0x00, (total_ffs_len & 0xff) as u8, ((total_ffs_len >> 8) & 0xff) as u8, ((total_ffs_len >> 16) & 0xff) as u8]);
+    let h_sum = 0u8.wrapping_sub(hdr.iter().fold(0u8, |a, &b| a.wrapping_add(b)));
+    hdr[16] = h_sum;
+    hdr[17] = 0xaa;
+    hdr.push(0xf8);
+
+    let mut img = vec![0xffu8; 0x1000];
+    img[..0x48].fill(0);
+    img[16..32].copy_from_slice(&ffs2);
+    img[32..40].copy_from_slice(&0x1000u64.to_le_bytes());
+    img[40..44].copy_from_slice(b"_FVH");
+    img[44..48].copy_from_slice(&0x0000_0800u32.to_le_bytes());
+    img[48..50].copy_from_slice(&0x48u16.to_le_bytes());
+    img[55] = 2;
+    img[56..60].copy_from_slice(&1u32.to_le_bytes());
+    img[60..64].copy_from_slice(&0x1000u32.to_le_bytes());
+    let sum16 = img[..0x48].as_chunks::<2>().0.iter().fold(0u16, |a, &c| a.wrapping_add(u16::from_le_bytes(c)));
+    img[50..52].copy_from_slice(&0u16.wrapping_sub(sum16).to_le_bytes());
+    img[0x48..0x48 + hdr.len()].copy_from_slice(&hdr);
+    img[0x48 + hdr.len()..0x48 + hdr.len() + body.len()].copy_from_slice(&body);
+
+    let store_guid = hex_decode_test("1636cfdd7532644198b6fe85707ffe7d");
+    let vendor_guid = hex_decode_test("61dfbe841193d211aa0d00e098032b8c");
+    let mut vname = Vec::new();
+    for u in "BootOrder\0".encode_utf16() {
+        vname.extend_from_slice(&u.to_le_bytes());
+    }
+    let vdata = [1u8, 0, 2, 0];
+    let mut entry = Vec::new();
+    entry.extend_from_slice(&0x55aau16.to_le_bytes());
+    entry.extend_from_slice(&[0x3f, 0]);
+    entry.extend_from_slice(&7u32.to_le_bytes());
+    entry.extend_from_slice(&(vname.len() as u32).to_le_bytes());
+    entry.extend_from_slice(&(vdata.len() as u32).to_le_bytes());
+    entry.extend_from_slice(&vendor_guid);
+    entry.extend_from_slice(&vname);
+    entry.extend_from_slice(&vdata);
+    while !entry.len().is_multiple_of(4) {
+        entry.push(0xff);
+    }
+    let store_size = 28 + entry.len() + 32;
+    let mut store = vec![0xffu8; store_size];
+    store[0..16].copy_from_slice(&store_guid);
+    store[16..20].copy_from_slice(&(store_size as u32).to_le_bytes());
+    store[20] = 0x5a;
+    store[21] = 0xfe;
+    store[22..24].copy_from_slice(&0u16.to_le_bytes());
+    store[24..28].copy_from_slice(&0u32.to_le_bytes());
+    store[28..28 + entry.len()].copy_from_slice(&entry);
+    img.extend_from_slice(&store);
+    img
+}
+
+fn synthetic_esp_nvs_v2() -> Vec<u8> {
+    use breakitdown_formats::fw_container::esp_nvs_crc32;
+    let mut page = vec![0xffu8; 4096];
+    page[0..4].copy_from_slice(&0xffff_fffeu32.to_le_bytes());
+    page[4..8].copy_from_slice(&1u32.to_le_bytes());
+    page[8] = 0xfe;
+    let hcrc = esp_nvs_crc32(&page[4..28]);
+    page[28..32].copy_from_slice(&hcrc.to_le_bytes());
+    page[32] = 0xaa;
+    let make_item = |ns: u8, ty: u8, span: u8, chunk: u8, key: &str, data8: &[u8]| -> [u8; 32] {
+        let mut it = [0xffu8; 32];
+        it[0] = ns;
+        it[1] = ty;
+        it[2] = span;
+        it[3] = chunk;
+        it[8..24].fill(0);
+        let kb = key.as_bytes();
+        it[8..8 + kb.len().min(15)].copy_from_slice(&kb[..kb.len().min(15)]);
+        it[24..24 + data8.len().min(8)].copy_from_slice(&data8[..data8.len().min(8)]);
+        let mut ci = [0u8; 28];
+        ci[..4].copy_from_slice(&it[..4]);
+        ci[4..28].copy_from_slice(&it[8..32]);
+        it[4..8].copy_from_slice(&esp_nvs_crc32(&ci).to_le_bytes());
+        it
+    };
+    page[64..96].copy_from_slice(&make_item(0, 0x01, 1, 0xff, "wifi", &[1]));
+    page[96..128].copy_from_slice(&make_item(1, 0x04, 1, 0xff, "channel", &6u32.to_le_bytes()));
+    let sbytes = b"my-ssid\0";
+    let mut d8 = [0xffu8; 8];
+    d8[0..2].copy_from_slice(&(sbytes.len() as u16).to_le_bytes());
+    d8[4..8].copy_from_slice(&esp_nvs_crc32(sbytes).to_le_bytes());
+    page[128..160].copy_from_slice(&make_item(1, 0x21, 2, 0xff, "ssid", &d8));
+    page[160..160 + sbytes.len()].copy_from_slice(sbytes);
+    page
+}
+
+fn synthetic_linux_kernel() -> Vec<u8> {
+    let cfg = b"CONFIG_64BIT=y\nCONFIG_HZ=250\n# CONFIG_DEBUG_INFO is not set\n";
+    let mut gz = Vec::new();
+    // Use testkit firmware gzip helper.
+    gz.extend_from_slice(&breakitdown_testkit::firmware::gzip(cfg, None));
+    let mut out = vec![0u8; 64];
+    out.extend_from_slice(b"Linux version 6.8.0-breakitdown (builder@host) (gcc 13.2.0) #1 SMP PREEMPT_DYNAMIC\0");
+    out.extend_from_slice(&[0u8; 32]);
+    out.extend_from_slice(b"IKCFG_ST");
+    out.extend_from_slice(&gz);
+    out.extend_from_slice(b"IKCFG_ED");
+    out.extend_from_slice(&[0u8; 32]);
+    out
+}
+
+fn synthetic_linux_kmod() -> Vec<u8> {
+    let shstr = b"\0.shstrtab\0.modinfo\0__versions\0__ksymtab_strings\0";
+    let modinfo = b"license=GPL\0description=BreakItDown test module\0vermagic=6.8.0 SMP mod_unload\0";
+    let mut ver = [0u8; 64];
+    ver[0..8].copy_from_slice(&0x1234_5678u64.to_le_bytes());
+    ver[8..14].copy_from_slice(b"printk");
+    let ksym = b"my_exported_fn\0";
+    let mut ko = vec![0u8; 0x200];
+    ko[0..4].copy_from_slice(b"\x7fELF");
+    ko[4] = 2;
+    ko[5] = 1;
+    ko[6] = 1;
+    ko[16..18].copy_from_slice(&1u16.to_le_bytes());
+    ko[18..20].copy_from_slice(&62u16.to_le_bytes());
+    ko[20..24].copy_from_slice(&1u32.to_le_bytes());
+    ko[40..48].copy_from_slice(&0x200u64.to_le_bytes());
+    ko[52..54].copy_from_slice(&64u16.to_le_bytes());
+    ko[58..60].copy_from_slice(&64u16.to_le_bytes());
+    ko[60..62].copy_from_slice(&5u16.to_le_bytes());
+    ko[62..64].copy_from_slice(&1u16.to_le_bytes());
+    let off_sh = 0x40usize;
+    let off_mi = 0x80usize;
+    let off_ver = 0xd0usize;
+    let off_ks = 0x110usize;
+    ko[off_sh..off_sh + shstr.len()].copy_from_slice(shstr);
+    ko[off_mi..off_mi + modinfo.len()].copy_from_slice(modinfo);
+    ko[off_ver..off_ver + 64].copy_from_slice(&ver);
+    ko[off_ks..off_ks + ksym.len()].copy_from_slice(ksym);
+    let shdr = |name: u32, ty: u32, flags: u64, off: u64, sz: u64, align: u64| -> Vec<u8> {
+        let mut s = vec![0u8; 64];
+        s[0..4].copy_from_slice(&name.to_le_bytes());
+        s[4..8].copy_from_slice(&ty.to_le_bytes());
+        s[8..16].copy_from_slice(&flags.to_le_bytes());
+        s[24..32].copy_from_slice(&off.to_le_bytes());
+        s[32..40].copy_from_slice(&sz.to_le_bytes());
+        s[48..56].copy_from_slice(&align.to_le_bytes());
+        s
+    };
+    ko.extend_from_slice(&shdr(0, 0, 0, 0, 0, 0));
+    ko.extend_from_slice(&shdr(1, 3, 0, off_sh as u64, shstr.len() as u64, 1));
+    ko.extend_from_slice(&shdr(11, 1, 2, off_mi as u64, modinfo.len() as u64, 1));
+    ko.extend_from_slice(&shdr(20, 1, 2, off_ver as u64, 64, 8));
+    ko.extend_from_slice(&shdr(31, 1, 2, off_ks as u64, ksym.len() as u64, 1));
+    ko.extend_from_slice(b"TestKey");
+    ko.extend_from_slice(&[0xaa, 0xbb, 0xcc, 0xdd]);
+    ko.extend_from_slice(&[0x11; 16]);
+    let mut msig = [0u8; 12];
+    msig[0] = 1;
+    msig[1] = 4;
+    msig[2] = 2;
+    msig[3] = 7;
+    msig[4] = 4;
+    msig[8..12].copy_from_slice(&16u32.to_be_bytes());
+    ko.extend_from_slice(&msig);
+    ko.extend_from_slice(b"~Module signature appended~\n");
+    ko
+}
+
+#[test]
+fn wave2_firmware_analyzers_match_rea_7_2_0_oracle() {
+    let Some(rea_path) = find_local_rea() else {
+        eprintln!("skipping Wave 2 differential oracle: rea-agents@7.2.0 not installed in log/rea-7.2.0");
+        return;
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let mut s = breakitdown_engine::testing::session();
+    s.settings.deep_mode = true;
+    s.settings.engines.tools.rea = Some(rea_path.clone());
+    s.settings.plugins.rea_expose_overlaps = true;
+    let p = plugins::McpPlugin {
+        id: "rea".into(),
+        name: Some("REA".into()),
+        command: rea_path.display().to_string(),
+        args: vec!["--mcp".into()],
+        env: Default::default(),
+        cwd: None,
+        url: None,
+        headers: Default::default(),
+        enabled: true,
+        consent: true,
+    };
+    let cache = p.cache_path(&s.config_dir());
+    std::fs::create_dir_all(cache.parent().unwrap()).unwrap();
+    let oracle_tools = json!([
+        {"name": "inspect_devicetree", "inputSchema": {"type": "object"}},
+        {"name": "inspect_uefi_firmware", "inputSchema": {"type": "object"}},
+        {"name": "inspect_uefi_nvram", "inputSchema": {"type": "object"}},
+        {"name": "extract_uefi_firmware", "inputSchema": {"type": "object"}},
+        {"name": "inspect_esp_nvs", "inputSchema": {"type": "object"}},
+        {"name": "inspect_kernel_build_config", "inputSchema": {"type": "object"}},
+        {"name": "inspect_kernel_module", "inputSchema": {"type": "object"}}
+    ]);
+    std::fs::write(&cache, serde_json::to_vec(&oracle_tools).unwrap()).unwrap();
+    s.settings.plugins.mcp = vec![p];
+    let runtime = plugins::install(&mut s);
+    let engine = Engine::shared_with(s, Vec::new(), runtime);
+    let opts = || CallOptions::new(Caller::Cli).with_consent(Consent::Granted);
+    let call_ev = |tool: &str, params: Value| {
+        let out = engine.call(tool, params, opts()).unwrap_or_else(|e| panic!("{tool} failed: {e:?}"));
+        let ToolOutput::Evidence(ev) = out else { panic!("{tool} did not return Evidence") };
+        assert!(ev.verify(), "{tool} evidence failed integrity verification");
+        ev.result
+    };
+
+    // 1. DeviceTree (.dtb) oracle.
+    let dtb_path = dir.path().join("oracle.dtb");
+    std::fs::write(&dtb_path, minimal_fdt_v17()).unwrap();
+    let our_dt = call_ev("firmware_devicetree_show", json!({"path": dtb_path}));
+    let rea_dt = call_ev("rea_inspect_devicetree", json!({"path": dtb_path, "detail": "complete"}));
+    let rea_dtn = &rea_dt["normalized_result"];
+    assert_eq!(our_dt["report"]["sha256"], rea_dtn["artifact"]["sha256"]);
+    assert_eq!(our_dt["report"]["header"]["totalsize"], rea_dtn["header"]["totalsize"]);
+    assert_eq!(our_dt["report"]["header"]["version"], rea_dtn["header"]["version"]);
+    assert_eq!(our_dt["report"]["nodes"].as_array().unwrap().len(), rea_dtn["nodes"].as_array().unwrap().len());
+
+    // 2. UEFI firmware + EDK2 NVRAM + extraction oracle.
+    let uefi_path = dir.path().join("oracle_uefi.bin");
+    std::fs::write(&uefi_path, synthetic_uefi_with_edk2_nvram()).unwrap();
+    let our_u = call_ev("firmware_uefi_show", json!({"path": uefi_path}));
+    let rea_uf = call_ev("rea_inspect_uefi_firmware", json!({"path": uefi_path, "detail": "complete"}));
+    let rea_ufn = &rea_uf["normalized_result"];
+    assert_eq!(our_u["report"]["image_sha256"], rea_ufn["flash_image"]["sha256"]);
+    assert_eq!(our_u["report"]["entry_basis"], rea_ufn["flash_image"]["entry_basis"]);
+    assert_eq!(our_u["report"]["firmware_volumes"][0]["ffs_files"][0]["guid"], rea_ufn["firmware_volumes"][0]["ffs_files"][0]["guid"]);
+    assert_eq!(our_u["report"]["firmware_volumes"][0]["ffs_files"][0]["ui_string"], rea_ufn["firmware_volumes"][0]["ffs_files"][0]["ui_string"]);
+
+    let rea_nv = call_ev("rea_inspect_uefi_nvram", json!({"path": uefi_path}));
+    let rea_nvn = &rea_nv["normalized_result"];
+    assert_eq!(our_u["report"]["edk2_stores"][0]["store_guid"], rea_nvn["edk2_stores"][0]["store_guid"]);
+    assert_eq!(our_u["report"]["edk2_stores"][0]["variables"][0]["name"], rea_nvn["edk2_stores"][0]["variables"][0]["name"]);
+    assert_eq!(our_u["report"]["edk2_stores"][0]["variables"][0]["data_sha256"], rea_nvn["edk2_stores"][0]["variables"][0]["data_sha256"]);
+
+    let our_out = dir.path().join("our_uefi_ext");
+    let rea_out = dir.path().join("rea_uefi_ext");
+    let our_ex = call_ev("firmware_uefi_extract", json!({"path": uefi_path, "output_directory": our_out}));
+    let rea_ex = call_ev("rea_extract_uefi_firmware", json!({"path": uefi_path, "output_directory": rea_out, "detail": "complete"}));
+    let rea_exn = &rea_ex["normalized_result"];
+    assert_eq!(our_ex["files_written"], rea_exn["files"].as_array().unwrap().len());
+    assert_eq!(our_ex["files"][0]["sha256"], rea_exn["files"][0]["sha256"]);
+    assert_eq!(our_ex["files"][1]["sha256"], rea_exn["files"][1]["sha256"]);
+
+    // 3. ESP-IDF v2 NVS oracle.
+    let nvs_path = dir.path().join("oracle_nvs.bin");
+    std::fs::write(&nvs_path, synthetic_esp_nvs_v2()).unwrap();
+    let our_nvs = call_ev("firmware_container_show", json!({"path": nvs_path, "format": "esp_nvs"}));
+    let rea_nvs = call_ev("rea_inspect_esp_nvs", json!({"path": nvs_path, "detail": "complete"}));
+    let rea_nvsn = &rea_nvs["normalized_result"];
+    assert_eq!(our_nvs["report"]["sha256"], rea_nvsn["artifact"]["sha256"]);
+    assert_eq!(our_nvs["report"]["namespaces"][0]["name"], rea_nvsn["namespaces"][0]["name"]);
+    assert_eq!(our_nvs["report"]["entries"][0]["value_integer"], rea_nvsn["entries"][0]["value_integer"]);
+    assert_eq!(our_nvs["report"]["entries"][1]["value_text"], rea_nvsn["entries"][1]["value_text"]);
+    assert_eq!(our_nvs["report"]["corrupt_entry_count"], rea_nvsn["corrupt_entry_count"]);
+
+    // 4. Linux kernel banner & IKCONFIG oracle.
+    let kern_path = dir.path().join("oracle_vmlinux.bin");
+    std::fs::write(&kern_path, synthetic_linux_kernel()).unwrap();
+    let our_k = call_ev("firmware_container_show", json!({"path": kern_path, "format": "linux_kernel"}));
+    let rea_k = call_ev("rea_inspect_kernel_build_config", json!({"path": kern_path}));
+    let rea_kn = &rea_k["normalized_result"];
+    assert_eq!(our_k["report"]["banner"]["version"], rea_kn["banner"]["version"]);
+    assert_eq!(our_k["report"]["banner"]["compiler"], rea_kn["banner"]["compiler"]);
+    assert_eq!(our_k["report"]["config"]["sha256"], rea_kn["config"]["sha256"]);
+    assert_eq!(our_k["report"]["config"]["option_count"], rea_kn["config"]["option_count"]);
+    assert_eq!(our_k["report"]["config"]["entries"][0]["name"], rea_kn["config"]["entries"][0]["name"]);
+    assert_eq!(our_k["report"]["config"]["entries"][2]["kind"], rea_kn["config"]["entries"][2]["kind"]);
+
+    // 5. Linux kernel module (.ko) oracle.
+    let ko_path = dir.path().join("oracle.ko");
+    std::fs::write(&ko_path, synthetic_linux_kmod()).unwrap();
+    let our_ko = call_ev("firmware_container_show", json!({"path": ko_path, "format": "linux_kmod"}));
+    let rea_ko = call_ev("rea_inspect_kernel_module", json!({"path": ko_path}));
+    let rea_kon = &rea_ko["normalized_result"];
+    assert_eq!(our_ko["report"]["applicability"], rea_kon["applicability"]);
+    assert_eq!(our_ko["report"]["modinfo"][0]["key"], rea_kon["modinfo"]["entries"][0]["key"]);
+    assert_eq!(our_ko["report"]["modinfo"][0]["value"], rea_kon["modinfo"]["entries"][0]["value"]);
+    assert_eq!(our_ko["report"]["versions"][0]["name"], rea_kon["versions"]["entries"][0]["name"]);
 }

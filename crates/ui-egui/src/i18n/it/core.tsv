@@ -1551,3 +1551,7 @@ The AI chosen for this project ({saved}) is turned off or no longer set up. {use
 Binary hardening & PE load config	Binary hardening & PE load config
 Byte entropy & PE overlay	Byte entropy & PE overlay
 Unwind ranges & debug metadata	Unwind ranges & debug metadata
+Flattened devicetree (.dtb)	Flattened devicetree (.dtb)
+UEFI firmware volumes & NVRAM	UEFI firmware volumes & NVRAM
+Extract UEFI firmware	Extract UEFI firmware
+Firmware & boot containers	Firmware & boot containers

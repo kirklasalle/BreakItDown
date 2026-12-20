@@ -591,7 +591,10 @@ pub const REA_CATALOG_AUDIT: &[ReaToolEntry] = &[
         family: "uefi",
         verification: VerificationTier::Verified,
         requirements: "Node.js >=22.23.4 + rea-agents@7.2.0 (static, cross-platform)",
-        disposition: Disposition::ExposedUnique,
+        disposition: Disposition::SuppressedDuplicate {
+            canonical_tool: "firmware_uefi_extract",
+            reason: "Graduated to pure-Rust built-in firmware_uefi_extract (Stage S3 Wave 2)",
+        },
     },
     ReaToolEntry {
         rea_name: "find_changed_behavior",
@@ -922,7 +925,10 @@ pub const REA_CATALOG_AUDIT: &[ReaToolEntry] = &[
         family: "native",
         verification: VerificationTier::Verified,
         requirements: "Node.js >=22.23.4 + rea-agents@7.2.0 (static, cross-platform)",
-        disposition: Disposition::ExposedUnique,
+        disposition: Disposition::SuppressedDuplicate {
+            canonical_tool: "firmware_devicetree_show",
+            reason: "Graduated to pure-Rust built-in firmware_devicetree_show (Stage S3 Wave 2)",
+        },
     },
     ReaToolEntry {
         rea_name: "inspect_dwarf_units",
@@ -994,7 +1000,10 @@ pub const REA_CATALOG_AUDIT: &[ReaToolEntry] = &[
         family: "native",
         verification: VerificationTier::Verified,
         requirements: "Node.js >=22.23.4 + rea-agents@7.2.0 (static, cross-platform)",
-        disposition: Disposition::ExposedUnique,
+        disposition: Disposition::SuppressedDuplicate {
+            canonical_tool: "firmware_container_show",
+            reason: "Graduated to pure-Rust built-in firmware_container_show (Stage S3 Wave 2)",
+        },
     },
     ReaToolEntry {
         rea_name: "inspect_evm_interface",
@@ -1084,14 +1093,20 @@ pub const REA_CATALOG_AUDIT: &[ReaToolEntry] = &[
         family: "native",
         verification: VerificationTier::Verified,
         requirements: "Node.js >=22.23.4 + rea-agents@7.2.0 (static, cross-platform)",
-        disposition: Disposition::ExposedUnique,
+        disposition: Disposition::SuppressedDuplicate {
+            canonical_tool: "firmware_container_show",
+            reason: "Graduated to pure-Rust built-in firmware_container_show (Stage S3 Wave 2)",
+        },
     },
     ReaToolEntry {
         rea_name: "inspect_kernel_module",
         family: "native",
         verification: VerificationTier::Verified,
         requirements: "Node.js >=22.23.4 + rea-agents@7.2.0 (static, cross-platform)",
-        disposition: Disposition::ExposedUnique,
+        disposition: Disposition::SuppressedDuplicate {
+            canonical_tool: "firmware_container_show",
+            reason: "Graduated to pure-Rust built-in firmware_container_show (Stage S3 Wave 2)",
+        },
     },
     ReaToolEntry {
         rea_name: "inspect_keyed_archive",
@@ -1389,14 +1404,20 @@ pub const REA_CATALOG_AUDIT: &[ReaToolEntry] = &[
         family: "uefi",
         verification: VerificationTier::Verified,
         requirements: "Node.js >=22.23.4 + rea-agents@7.2.0 (static, cross-platform)",
-        disposition: Disposition::ExposedUnique,
+        disposition: Disposition::SuppressedDuplicate {
+            canonical_tool: "firmware_uefi_show",
+            reason: "Graduated to pure-Rust built-in firmware_uefi_show (Stage S3 Wave 2)",
+        },
     },
     ReaToolEntry {
         rea_name: "inspect_uefi_nvram",
         family: "uefi",
         verification: VerificationTier::Verified,
         requirements: "Node.js >=22.23.4 + rea-agents@7.2.0 (static, cross-platform)",
-        disposition: Disposition::ExposedUnique,
+        disposition: Disposition::SuppressedDuplicate {
+            canonical_tool: "firmware_uefi_show",
+            reason: "Graduated to pure-Rust built-in firmware_uefi_show (Stage S3 Wave 2)",
+        },
     },
     ReaToolEntry {
         rea_name: "inspect_uniffi_library",
@@ -2388,7 +2409,9 @@ mod tests {
         assert!(should_expose("inspect_binary_hardening", true));
         assert!(!should_expose("inspect_byte_entropy", false));
         assert!(should_expose("inspect_byte_entropy", true));
-        assert!(should_expose("inspect_devicetree", false));
+        assert!(!should_expose("inspect_devicetree", false));
+        assert!(should_expose("inspect_devicetree", true));
+        assert!(should_expose("inspect_api_contract", false));
         assert!(should_expose("inspect_artifact", false));
         assert!(should_expose("future_unseen_rea_tool", false));
     }
