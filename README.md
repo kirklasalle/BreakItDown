@@ -11,16 +11,17 @@
   <img src="assets/app-icon/hicolor/256x256/apps/ai.storyteller.craft-anything.png" width="128" height="128" alt="Craft Anything icon: an engraved raven on a blue tile">
 </p>
 
-<h1 align="center">BreakItDown (Craft Anything Fork + REA Provider)</h1>
+<h1 align="center">BreakItDown</h1>
 
 > [!NOTE]
-> **BreakItDown** is a maintained fork of [Craft Anything](https://github.com/storytold/craft-anything)
-> (`v0.7.0`, `MIT OR Apache-2.0`) that integrates [REA](https://github.com/morluto/rea)
-> (`rea-agents@7.2.0`, `MIT`) over its supported local MCP stdio boundary (`rea --mcp`).
+> **BreakItDown** is a standalone clean-room analysis and synthesis platform built from the
+> [Craft Anything](https://github.com/storytold/craft-anything) (`v0.7.0`, `MIT OR Apache-2.0`) and
+> [REA](https://github.com/morluto/rea) (`rea-agents@7.2.0`, `MIT`) baselines.
 > All **289** REA tools are audited in the canonical capability registry (`plugins_capability_registry_show`):
 > **70** unique and **13** materially distinct REA tools are exposed alongside **314** built-in Rust
 > tools (**397** deduplicated tools total), while **206** 1:1 overlaps route to one canonical built-in
-> provider. See [docs/breakitdown-architecture.md](docs/breakitdown-architecture.md) and
+> provider. See [docs/standalone-roadmap.md](docs/standalone-roadmap.md),
+> [docs/breakitdown-architecture.md](docs/breakitdown-architecture.md), and
 > [NOTICE.md](NOTICE.md).
 
 <p align="center">

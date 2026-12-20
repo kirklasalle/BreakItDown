@@ -1,10 +1,11 @@
 # BreakItDown Architecture, Capability Registry, and Security Model
 
-BreakItDown combines **Craft Anything** (`v0.7.0`, commit `147ae6fe`, `MIT OR Apache-2.0`) as its
-native Rust product/workflow foundation with **REA** (`rea-agents@7.2.0`, `MIT`) as an external
-stdio MCP analysis provider. Internal `craft-anything-*` crate names, binaries, and versioned
-`.cany` / `craft.json` schemas are preserved so upstream updates merge cleanly from the
-`craft-upstream` remote.
+BreakItDown builds on **Craft Anything** (`v0.7.0`, commit `147ae6fe`, `MIT OR Apache-2.0`) as its
+native Rust product/workflow foundation and **REA** (`rea-agents@7.2.0`, `MIT`) as an external
+stdio MCP analysis provider. This dual-engine integration is checkpointed as BreakItDown's
+foundation baseline (`2170ac39`). BreakItDown is now diverging permanently as a standalone platform
+with its own dependency ownership, identity, native Rust analyzer migrations, evidence graph, and
+clean-room synthesis pipeline — see [standalone-roadmap.md](standalone-roadmap.md).
 
 See [NOTICE.md](../NOTICE.md) for upstream attribution and license provenance.
 
