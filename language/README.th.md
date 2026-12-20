@@ -3,20 +3,20 @@
 <p align="center">
   <a href="https://getartcraft.com/">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/brand/artcraft-logo-white.svg">
-      <img alt="ArtCraft" src="docs/brand/artcraft-logo.svg" width="200">
+      <source media="(prefers-color-scheme: dark)" srcset="../docs/brand/artcraft-logo-white.svg">
+      <img alt="ArtCraft" src="../docs/brand/artcraft-logo.svg" width="200">
     </picture>
   </a>
 </p>
 
 <p align="center">
-  <img src="assets/app-icon/hicolor/256x256/apps/ai.storyteller.craft-anything.png" width="128" height="128" alt="ไอคอน Craft Anything: นกการาวแกะสลักบนแผ่นกระเบื้องสีน้ำเงิน">
+  <img src="../assets/app-icon/hicolor/256x256/apps/ai.storyteller.craft-anything.png" width="128" height="128" alt="ไอคอน Craft Anything: นกการาวแกะสลักบนแผ่นกระเบื้องสีน้ำเงิน">
 </p>
 
 <h1 align="center">Craft Anything</h1>
 
 <p align="center">
-  <a href="README.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh.md">简体中文</a> · <a href="README.zh-hant.md">繁體中文</a> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.it.md">Italiano</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.pt.md">Português</a> · <b>ไทย</b> · <a href="README.tr.md">Türkçe</a>
+  <a href="../README.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh.md">简体中文</a> · <a href="README.zh-hant.md">繁體中文</a> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.it.md">Italiano</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.pt.md">Português</a> · <b>ไทย</b> · <a href="README.tr.md">Türkçe</a>
 </p>
 
 <p align="center">
@@ -48,7 +48,7 @@
 <br>
 
 <p align="center">
-  <img src="docs/images/project-website.png" alt="โปรเจกต์เว็บไซต์ใน Craft Anything: การตรวจสอบระบุสิ่งที่ยังไม่ตรงกันและความเหมือนของแต่ละหน้า, ผู้สร้างแจ้งว่าเวอร์ชันของตนพร้อมแล้ว, การ์ดอนุมัติถามก่อนรันคำสั่ง และแผนงานแสดงขั้นตอนเสร็จไปสองในสี่" width="100%">
+  <img src="../docs/images/project-website.png" alt="โปรเจกต์เว็บไซต์ใน Craft Anything: การตรวจสอบระบุสิ่งที่ยังไม่ตรงกันและความเหมือนของแต่ละหน้า, ผู้สร้างแจ้งว่าเวอร์ชันของตนพร้อมแล้ว, การ์ดอนุมัติถามก่อนรันคำสั่ง และแผนงานแสดงขั้นตอนเสร็จไปสองในสี่" width="100%">
   <br>
   <sub>โปรเจกต์เว็บไซต์: การตรวจสอบแต่ละข้อจะบอกว่าสิ่งที่สร้างเหมือนแค่ไหน คุณเป็นผู้อนุมัติสิ่งใดก็ตามนอกกฎ และแผนงานจะแสดงขั้นตอนที่เหลือ</sub>
 </p>
@@ -108,11 +108,11 @@
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/images/make.png" alt="หน้าจอสร้าง (Make): เลือกเว็บไซต์ แอป หรือเกมที่ต้องการสร้างใหม่ ใส่ที่อยู่ เลือกระหว่าง Clean room หรือ Deep บอกสิ่งที่คุณต้องการ แล้วกด Start" width="100%"><br>
+      <img src="../docs/images/make.png" alt="หน้าจอสร้าง (Make): เลือกเว็บไซต์ แอป หรือเกมที่ต้องการสร้างใหม่ ใส่ที่อยู่ เลือกระหว่าง Clean room หรือ Deep บอกสิ่งที่คุณต้องการ แล้วกด Start" width="100%"><br>
       <sub><b>สร้าง (Make):</b> เลือกสิ่งที่จะสร้างใหม่ ระบุความต้องการ กด Start</sub>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/images/project-game.png" alt="โปรเจกต์เกมงูที่เสร็จสมบูรณ์ ทุกขั้นตอนเสร็จสิ้น และมีปุ่มเล่นเกม" width="100%"><br>
+      <img src="../docs/images/project-game.png" alt="โปรเจกต์เกมงูที่เสร็จสมบูรณ์ ทุกขั้นตอนเสร็จสิ้น และมีปุ่มเล่นเกม" width="100%"><br>
       <sub><b>พร้อมใช้งาน (Ready):</b> เล่นเกม หรือสั่งให้ปรับแก้เพิ่มเติมได้ที่ด้านล่าง</sub>
     </td>
   </tr>
@@ -142,13 +142,13 @@
 Clean room เป็นกฎว่า Craft Anything จะยินยอมหรือปฏิเสธการทำสิ่งใด ไม่ใช่แซนด์บ็อกซ์ในระดับระบบปฏิบัติการ:
 มันไม่ได้แยกคอมพิวเตอร์ของคุณออกจากระบบภายนอก coding agent ที่คุณรันยังคงทำงานในนามของคุณ
 และสิ่งที่มันสามารถอ่าน เขียน หรือรันได้จะขึ้นอยู่กับสิทธิ์ของตัวเอเจนต์เอง การที่ Craft Anything จะปฏิเสธเครื่องมือของเอเจนต์ได้แค่ไหนขึ้นอยู่กับเอเจนต์แต่ละตัว
-สำหรับเครื่องมือของ Claude Code ในการแชตและถามคำถาม ดูได้ที่ [`docs/claude-code.md`](docs/claude-code.md)
+สำหรับเครื่องมือของ Claude Code ในการแชตและถามคำถาม ดูได้ที่ [`docs/claude-code.md`](../docs/claude-code.md)
 
 คุณสามารถสลับโหมดได้ที่แถบชื่อหน้าต่าง หรือใน Settings ด้วยคำสั่ง `settings_set deep_mode true` หรือระบุสำหรับรัน CLI ครั้งเดียวด้วย
 `--deep` (หรือ `--clean-room`)
 
 <p align="center">
-  <img src="docs/images/workbench.png" alt="เวิร์กเบนช์ขั้นสูง: รายการฟังก์ชัน, pseudo-C ของฟังก์ชันที่เลือก, เอเจนต์ตอบคำถามพร้อมการเรียกใช้เครื่องมือ และบัญชีหลักฐาน" width="100%">
+  <img src="../docs/images/workbench.png" alt="เวิร์กเบนช์ขั้นสูง: รายการฟังก์ชัน, pseudo-C ของฟังก์ชันที่เลือก, เอเจนต์ตอบคำถามพร้อมการเรียกใช้เครื่องมือ และบัญชีหลักฐาน" width="100%">
   <br>
   <sub><b>ขั้นสูง:</b> ฟังก์ชัน, pseudo-C, เอเจนต์ และหลักฐานเบื้องหลังทุกคำตอบ</sub>
 </p>
@@ -158,10 +158,10 @@ Clean room เป็นกฎว่า Craft Anything จะยินยอม�
 การสร้างผลงานจำเป็นต้องมี coding agent อยู่ในเครื่องของคุณ โดย **Claude Code** ได้รับการรองรับเป็นอันดับแรก: Craft
 Anything จะเรียกโปรแกรม `claude` เดิมๆ ของคุณโดยไม่มีการดัดแปลง ซึ่งใช้การลงชื่อเข้าใช้ของคุณเอง Craft Anything
 จะไม่เห็นหรือแตะต้องบัญชีของคุณ การใช้งานอยู่ภายใต้ข้อตกลงของคุณกับ Anthropic ดูรายละเอียดและเหตุผลได้ที่
-[docs/claude-code.md](docs/claude-code.md) นอกจากนี้มีตัวเชื่อมต่อ Codex อยู่แต่ยังไม่ได้รับการทดสอบในการติดตั้งใช้งานจริง
+[docs/claude-code.md](../docs/claude-code.md) นอกจากนี้มีตัวเชื่อมต่อ Codex อยู่แต่ยังไม่ได้รับการทดสอบในการติดตั้งใช้งานจริง
 **GitHub Copilot** สามารถใช้ Copilot CLI ที่ติดตั้งในเครื่องผ่าน ACP: โดยลงชื่อเข้าใช้แยกต่างหากด้วย `copilot login`
 **Grok Build** สามารถใช้โปรแกรม `grok` ที่ติดตั้งในเครื่องผ่าน ACP (`grok agent stdio`): ลงชื่อเข้าใช้แยกด้วย `grok login`
-ดูรายละเอียดที่ [docs/grok.md](docs/grok.md) เอเจนต์อื่นๆ ที่รองรับ ACP (Gemini CLI,
+ดูรายละเอียดที่ [docs/grok.md](../docs/grok.md) เอเจนต์อื่นๆ ที่รองรับ ACP (Gemini CLI,
 Qwen Code, opencode, goose, Hermes, Maki, Devin) สามารถสลับใช้งานได้ตามแบ็กเอนด์ ซึ่งในบรรดาตัวเลือกเหล่านี้ Maki
 และ Devin ได้ผ่านการรันจริงแล้ว (Devin ยืนยันตัวตนด้วยคีย์ที่บันทึกไว้ในแบ็กเอนด์ — การล็อกอิน CLI ของตัวเองไม่นับผ่าน ACP)
 และมี Anthropic, OpenAI, OpenRouter, xAI (Grok เมื่อตั้งค่า `XAI_API_KEY`) รวมถึงเซิร์ฟเวอร์โลคัลที่เข้ากันได้กับ OpenAI ให้เลือกใช้สำหรับการถามคำถามและวิเคราะห์ข้อมูล (Settings → AI)
@@ -184,7 +184,7 @@ craft-anything-cli rebuild https://example.com "Recreate this website"
 เอนจินวิศวกรรมย้อนกลับ (reverse-engineering) ที่เขียนด้วย Rust ล้วน พร้อมเครื่องมือ 320 ชนิด (300 ชนิดในเอนจิน ที่เหลืออยู่ในส่วนของ AI และ
 setup) รองรับโปรแกรมแบบเนทีฟ, .NET, Java, Android, Apple, Electron/JavaScript, เว็บไซต์,
 เฟิร์มแวร์, แพ็กเก็ตที่ดักจับได้, ฐานข้อมูล และไฟล์ของเกม ตัวถอดรหัส (decoders), ตัวดีสแอสเซมเบลอร์ (disassembler) และ
-ดีคอมไพเลอร์ (decompiler) ในตัวสามารถทำงานได้โดยไม่ต้องพึ่งโปรแกรมภายนอก โหมด Deep จะเรียกใช้เครื่องมือเหล่านี้ทั้งหมด และใช้ Ghidra เสริมเมื่อมีการติดตั้งไว้ ขับเคลื่อนทั้งแอปเดสก์ท็อป (egui), CLI และเซิร์ฟเวอร์ MCP รวมถึงบางส่วนสามารถทำงานบนเว็บเบราว์เซอร์ในรูปแบบ WebAssembly ดูรายการเครื่องมือทั้งหมดได้ที่ [docs/tools.md](docs/tools.md)
+ดีคอมไพเลอร์ (decompiler) ในตัวสามารถทำงานได้โดยไม่ต้องพึ่งโปรแกรมภายนอก โหมด Deep จะเรียกใช้เครื่องมือเหล่านี้ทั้งหมด และใช้ Ghidra เสริมเมื่อมีการติดตั้งไว้ ขับเคลื่อนทั้งแอปเดสก์ท็อป (egui), CLI และเซิร์ฟเวอร์ MCP รวมถึงบางส่วนสามารถทำงานบนเว็บเบราว์เซอร์ในรูปแบบ WebAssembly ดูรายการเครื่องมือทั้งหมดได้ที่ [docs/tools.md](../docs/tools.md)
 
 ## เริ่มต้นใช้งาน
 
@@ -236,9 +236,9 @@ Settings → General ยังแสดงรายการโปรเจก�
 > - **เผยแพร่แล้ว:** มีการเผยแพร่ตัวติดตั้งอย่างเป็นทางการสำหรับ Windows, macOS, Linux และ FreeBSD
 >   บน [หน้า Releases](https://github.com/storytold/craft-anything/releases) โดยยังคงสถานะเป็นอัลฟ่า
 >
-> ดูรายละเอียดและวิธีตรวจสอบแต่ละส่วนได้ที่ [docs/STATUS.md](docs/STATUS.md),
-> รายการตรวจสอบเครื่องมือรายตัวที่ [docs/tool-status.md](docs/tool-status.md) และ
-> แผนงานทีละรายการที่ [docs/ROADMAP.md](docs/ROADMAP.md) หากพบปัญหา โปรดแจ้งใน issues หรือบอกเราได้ทาง [Discord](https://discord.gg/artcraft)
+> ดูรายละเอียดและวิธีตรวจสอบแต่ละส่วนได้ที่ [docs/STATUS.md](../docs/STATUS.md),
+> รายการตรวจสอบเครื่องมือรายตัวที่ [docs/tool-status.md](../docs/tool-status.md) และ
+> แผนงานทีละรายการที่ [docs/ROADMAP.md](../docs/ROADMAP.md) หากพบปัญหา โปรดแจ้งใน issues หรือบอกเราได้ทาง [Discord](https://discord.gg/artcraft)
 
 **การใช้งานอย่างมีความรับผิดชอบ** โปรดใช้ Craft Anything กับซอฟต์แวร์ที่คุณเป็นเจ้าของหรือได้รับอนุญาตให้ตรวจสอบเท่านั้น ระบบจะไม่ทำการบายพาส DRM, ระบบล็อกอิน หรือระบบป้องกันการโกง (anti-cheat) โดยเด็ดขาด การสร้างใหม่เป็นการสร้างเลย์เอาต์ สไตล์ และพฤติกรรมขึ้นมาใหม่จากหลักฐาน เอเจนต์จะได้รับคำสั่งว่าห้ามคัดลอกโลโก้ รูปภาพ หรือข้อความ เว้นแต่คุณจะยืนยันว่าคุณเป็นเจ้าของหรือได้รับอนุญาต
 
@@ -331,7 +331,7 @@ RISC-V (riscv64): `craft-anything-<ver>-linux-riscv64.tar.gz` รูปแบบ
 
 | บิลด์ | ไฟล์ | หมายเหตุ |
 |---|---|---|
-| โปรแกรมดูในเบราว์เซอร์ | `craft-anything-web-<ver>.zip` | ระบุชนิดของไฟล์ได้โดยตรงในเบราว์เซอร์ (ไฟล์จะไม่ออกจากเครื่องของคุณ); สามารถนำโฟลเดอร์ไปโฮสต์บนเว็บเซิร์ฟเวอร์แบบ static ใดก็ได้ ([packaging/web/README.md](packaging/web/README.md)) |
+| โปรแกรมดูในเบราว์เซอร์ | `craft-anything-web-<ver>.zip` | ระบุชนิดของไฟล์ได้โดยตรงในเบราว์เซอร์ (ไฟล์จะไม่ออกจากเครื่องของคุณ); สามารถนำโฟลเดอร์ไปโฮสต์บนเว็บเซิร์ฟเวอร์แบบ static ใดก็ได้ ([packaging/web/README.md](../packaging/web/README.md)) |
 
 <br>
 
@@ -382,16 +382,16 @@ RISC-V (riscv64): `craft-anything-<ver>-linux-riscv64.tar.gz` รูปแบบ
 
 ## สัญญาอนุญาตและเครดิต
 
-Craft Anything เผยแพร่ภายใต้สัญญาอนุญาตสองแบบ (Dual-licensed) ได้แก่ [MIT](LICENSE-MIT) หรือ [Apache-2.0](LICENSE-APACHE) ตามที่คุณเลือก
-สงวนลิขสิทธิ์ (c) 2026 ทีมงาน ArtCraft และผู้มีส่วนร่วมพัฒนา Craft Anything ([CONTRIBUTORS.md](CONTRIBUTORS.md)) ประกาศข้อกำหนดทางกฎหมายระบุไว้ใน [NOTICE](NOTICE)
+Craft Anything เผยแพร่ภายใต้สัญญาอนุญาตสองแบบ (Dual-licensed) ได้แก่ [MIT](../LICENSE-MIT) หรือ [Apache-2.0](../LICENSE-APACHE) ตามที่คุณเลือก
+สงวนลิขสิทธิ์ (c) 2026 ทีมงาน ArtCraft และผู้มีส่วนร่วมพัฒนา Craft Anything ([CONTRIBUTORS.md](../CONTRIBUTORS.md)) ประกาศข้อกำหนดทางกฎหมายระบุไว้ใน [NOTICE](../NOTICE)
 
-ฟอนต์ ไอคอน รูปภาพ และแอสเซทอื่นๆ ที่รวมอยู่ด้วยจะคงสัญญาอนุญาตแบบเปิดของตนเอง โดยมีรายละเอียดผู้สร้าง แหล่งที่มา และสัญญาอนุญาตระบุไว้ใน [ATTRIBUTION.md](ATTRIBUTION.md)
+ฟอนต์ ไอคอน รูปภาพ และแอสเซทอื่นๆ ที่รวมอยู่ด้วยจะคงสัญญาอนุญาตแบบเปิดของตนเอง โดยมีรายละเอียดผู้สร้าง แหล่งที่มา และสัญญาอนุญาตระบุไว้ใน [ATTRIBUTION.md](../ATTRIBUTION.md)
 
 ภาพหน้าจอตัวอย่างแสดงโปรเจกต์ตัวอย่างที่สร้างขึ้น ได้แก่ example.com, เกมงู และโปรแกรมเครื่องคิดเลขขนาดเล็ก
 
-ชื่อ เครื่องหมายคำ และโลโก้ของ ArtCraft ใน [`docs/brand/`](docs/brand/) เป็นเครื่องหมายการค้าของทีมงาน ArtCraft และไม่อยู่ภายใต้สัญญาอนุญาตนี้ โดยอนุญาตให้ใช้งานได้เฉพาะในสภาพดั้งเดิมที่ไม่มีการดัดแปลง และใช้เป็นส่วนหนึ่งของคลังข้อมูลนี้รวมถึง Craft Anything ภายใต้เงื่อนไขใน [`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt) เท่านั้น ผู้ที่นำไป fork หรือดัดแปลงต่อจะต้องนำเครื่องหมายเหล่านี้ออก
+ชื่อ เครื่องหมายคำ และโลโก้ของ ArtCraft ใน [`docs/brand/`](../docs/brand/) เป็นเครื่องหมายการค้าของทีมงาน ArtCraft และไม่อยู่ภายใต้สัญญาอนุญาตนี้ โดยอนุญาตให้ใช้งานได้เฉพาะในสภาพดั้งเดิมที่ไม่มีการดัดแปลง และใช้เป็นส่วนหนึ่งของคลังข้อมูลนี้รวมถึง Craft Anything ภายใต้เงื่อนไขใน [`docs/brand/LICENSE-brand.txt`](../docs/brand/LICENSE-brand.txt) เท่านั้น ผู้ที่นำไป fork หรือดัดแปลงต่อจะต้องนำเครื่องหมายเหล่านี้ออก
 
 <p align="center">
-  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="docs/brand/artcraft-mark.svg" width="28"></a><br>
+  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="../docs/brand/artcraft-mark.svg" width="28"></a><br>
   <sub>สร้างสรรค์โดยทีมงานและชุมชน <a href="https://getartcraft.com/">ArtCraft</a></sub>
 </p>

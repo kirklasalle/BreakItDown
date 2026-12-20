@@ -943,6 +943,9 @@ pub struct CliSpec {
     pub project: Option<PathBuf>,
     /// The desktop's open targets, active last; the MCP child restores them before serving.
     pub targets: Vec<craft_anything_engine::target::TargetContext>,
+    /// Run-time tool ids registered in this engine. They are added to an ACP allowlist only
+    /// for agents that support them, on a Deep build whose MCP server exposes all tools.
+    pub runtime_tool_ids: Vec<String>,
     /// Build mode: the agent may edit files in the working folder.
     pub builder: Option<Builder>,
     /// A saved agent session to continue.
@@ -1007,6 +1010,7 @@ impl CliSpec {
             beginner,
             project,
             targets: Vec::new(),
+            runtime_tool_ids: Vec::new(),
             builder: None,
             resume: None,
             deep: false,
@@ -1058,6 +1062,7 @@ fn acp_for(spec: &CliSpec) -> Option<AcpConversation> {
     // Same modes as the plain runner, including Clean room chat (no builder, not deep).
     let access = access_for(spec.builder.is_some(), spec.deep, spec.question);
     let mut args = adapter.acp_options(&spec.options, access);
+    let runtime_allowlist = append_runtime_tool_allowlist(&mut args, runtime_tool_ids_for(spec, adapter.as_ref()));
     args.extend(acp_args.iter().map(|a| a.to_string()));
     args.extend(acp::model_args(&agent, spec.options.cli_model.as_deref()));
     // After the mode words and model flag, still before a trailing subcommand (`stdio` for Grok).
@@ -1073,7 +1078,7 @@ fn acp_for(spec: &CliSpec) -> Option<AcpConversation> {
     let auth = acp::key_auth_method(&agent).map(str::to_string).zip(spec.key.clone());
     Some(
         AcpConversation::new(&spec.config.name, &agent, program, args, cwd, mcp, if spec.question { None } else { spec.resume.clone() })
-            .with_validation(adapter.validate_options(&spec.options))
+            .with_validation(adapter.validate_options(&spec.options).and(runtime_allowlist))
             .with_access_limit(adapter.validate_access(access))
             .with_adapter(adapter)
             .with_question(spec.question)
@@ -1845,6 +1850,27 @@ impl Drop for CliConversation {
     fn drop(&mut self) {
         self.stop.stop();
     }
+}
+
+fn runtime_tool_ids_for<'a>(spec: &'a CliSpec, adapter: &dyn AgentAdapter) -> &'a [String] {
+    if spec.deep && spec.builder.is_some() && !spec.question && adapter.exposes_runtime_mcp_tools() { &spec.runtime_tool_ids } else { &[] }
+}
+
+fn append_runtime_tool_allowlist(args: &mut [String], runtime_tool_ids: &[String]) -> Result<(), ToolError> {
+    if runtime_tool_ids.is_empty() {
+        return Ok(());
+    }
+    let Some(argument) = args.iter_mut().find(|argument| argument.starts_with("--available-tools=")) else {
+        return Err(ToolError::internal("The ACP agent did not provide an available-tools allowlist for runtime MCP tools."));
+    };
+    let tools =
+        argument.strip_prefix("--available-tools=").ok_or_else(|| ToolError::internal("The ACP runtime tool allowlist argument was malformed."))?.to_string();
+    let mut names: Vec<String> = tools.split(',').filter(|name| !name.is_empty()).map(str::to_string).collect();
+    names.extend(runtime_tool_ids.iter().map(|id| format!("{MCP_NAME}-{id}")));
+    names.sort();
+    names.dedup();
+    *argument = format!("--available-tools={}", names.join(","));
+    Ok(())
 }
 
 #[cfg(test)]
@@ -3152,6 +3178,39 @@ mod tests {
         // A chat's server runs in the chat's mode too, whatever was saved.
         assert!(args(true, false).contains(&"--deep".to_string()) && !args(true, false).contains(&"--all-tools".to_string()));
         assert!(args(false, false).contains(&"--clean-room".to_string()));
+    }
+
+    #[test]
+    fn runtime_mcp_tools_are_allowlisted_only_for_copilot_deep_builds() {
+        let config =
+            |agent: &str| BackendConfig { name: agent.into(), kind: BackendKind::AgentCli, model: agent.into(), base_url: None, ssh_host: None, enabled: true };
+        let mut spec = CliSpec::new(config("copilot"), BackendOptions::default(), false, None);
+        spec.deep = true;
+        spec.builder = Some(Builder { investigation: None, inbox: PathBuf::from("/p/inbox") });
+        spec.runtime_tool_ids = vec!["rea_inspect_target".into(), "rea_list_strings".into()];
+        let adapter = spec.adapters.for_agent("copilot");
+
+        assert_eq!(runtime_tool_ids_for(&spec, adapter.as_ref()), spec.runtime_tool_ids.as_slice());
+        let mut args = adapter.acp_options(&spec.options, Access::Build);
+        append_runtime_tool_allowlist(&mut args, runtime_tool_ids_for(&spec, adapter.as_ref())).unwrap();
+        let allowlist = args.iter().find(|arg| arg.starts_with("--available-tools=")).unwrap();
+        assert!(allowlist.split(',').any(|name| name == "craft-anything-rea_inspect_target"));
+        assert!(allowlist.split(',').any(|name| name == "craft-anything-rea_list_strings"));
+        assert_eq!(allowlist.split(',').filter(|name| *name == "craft-anything-rea_list_strings").count(), 1);
+        assert!(append_runtime_tool_allowlist(&mut Vec::new(), &spec.runtime_tool_ids).is_err());
+
+        spec.deep = false;
+        assert!(runtime_tool_ids_for(&spec, adapter.as_ref()).is_empty(), "Clean room builders do not receive runtime tools");
+        spec.deep = true;
+        spec.builder = None;
+        assert!(runtime_tool_ids_for(&spec, adapter.as_ref()).is_empty(), "Deep chats do not receive build-only tools");
+
+        spec.builder = Some(Builder { investigation: None, inbox: PathBuf::from("/p/inbox") });
+        spec.question = true;
+        assert!(runtime_tool_ids_for(&spec, adapter.as_ref()).is_empty(), "questions do not receive plugin tools");
+        spec.question = false;
+        let other_agent = spec.adapters.for_agent("claude-code");
+        assert!(runtime_tool_ids_for(&spec, other_agent.as_ref()).is_empty(), "other ACP adapters are unchanged");
     }
 
     #[test]

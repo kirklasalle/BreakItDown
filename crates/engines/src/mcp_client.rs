@@ -56,6 +56,8 @@ pub struct RemoteTool {
     pub input_schema: Value,
     #[serde(default)]
     pub annotations: Value,
+    #[serde(default, rename = "_meta", skip_serializing_if = "Value::is_null")]
+    pub meta: Value,
 }
 
 /// How JSON-RPC messages reach a server and its answers come back. Implement it for another
@@ -147,14 +149,12 @@ impl McpClient {
     }
 
     /// Call a tool. A result the server marks as an error becomes a `ToolError` with its text.
+    /// Structured JSON error payloads (such as REA's typed error contract) preserve their error
+    /// code, remediation, and details while keeping the plugin/tool prefix.
     pub fn call_tool(&mut self, name: &str, arguments: Value, timeout: Duration, cancelled: &dyn Fn() -> bool) -> Result<Value, ToolError> {
         let r = self.request("tools/call", json!({"name": name, "arguments": arguments}), timeout, cancelled)?;
         if r.get("isError").and_then(Value::as_bool).unwrap_or(false) {
-            let text = content_text(&r);
-            return Err(ToolError::new(
-                ErrorCode::ProgramFailed,
-                format!("The {} plugin's {name} failed: {}", self.name, if text.is_empty() { "no details" } else { &text }),
-            ));
+            return Err(parse_remote_tool_error(&self.name, name, &r));
         }
         Ok(r)
     }
@@ -193,6 +193,50 @@ impl McpClient {
 /// Whether `msg` is the answer to request `id`.
 fn answers(msg: &Value, id: u64) -> bool {
     msg.get("id").and_then(Value::as_u64) == Some(id) && (msg.get("result").is_some() || msg.get("error").is_some())
+}
+
+fn map_remote_error_code(code: &str) -> ErrorCode {
+    match code.trim().to_ascii_lowercase().as_str() {
+        "cancelled" | "canceled" => ErrorCode::Cancelled,
+        "provider_timeout" | "timed_out" | "timeout" => ErrorCode::TimedOut,
+        "invalid_request" | "invalid_input" | "validation_error" => ErrorCode::BadInput,
+        "provider_missing" | "engine_missing" | "provider_unavailable" => ErrorCode::EngineMissing,
+        "not_found" => ErrorCode::NotFound,
+        "no_permission" | "permission_denied" => ErrorCode::NoPermission,
+        "not_supported" | "unsupported" => ErrorCode::NotSupported,
+        _ => ErrorCode::ProgramFailed,
+    }
+}
+
+fn parse_remote_tool_error(plugin_name: &str, tool_name: &str, r: &Value) -> ToolError {
+    let text = content_text(r);
+    let parsed_text = (!text.trim().is_empty()).then(|| serde_json::from_str::<Value>(text.trim()).ok()).flatten();
+    let structured = r.get("structuredContent").filter(|v| v.is_object()).or_else(|| parsed_text.as_ref().filter(|v| v.is_object()));
+    if let Some(obj) = structured {
+        let inner = obj.get("error").filter(|v| v.is_object()).unwrap_or(obj);
+        let code = inner.get("code").or_else(|| obj.get("code")).and_then(Value::as_str).map(map_remote_error_code).unwrap_or(ErrorCode::ProgramFailed);
+        let message =
+            inner.get("message").or_else(|| inner.get("userMessage")).or_else(|| obj.get("message")).and_then(Value::as_str).filter(|s| !s.trim().is_empty());
+        let remediation = inner
+            .get("remediation")
+            .or_else(|| inner.get("remediation_action"))
+            .or_else(|| inner.get("remediationAction"))
+            .or_else(|| obj.get("remediation"))
+            .or_else(|| obj.get("remediation_action"))
+            .and_then(Value::as_str)
+            .filter(|s| !s.trim().is_empty());
+        let details = inner.get("details").or_else(|| obj.get("details")).cloned();
+        let detail_msg = message.unwrap_or(if text.is_empty() { "no details" } else { text.as_str() });
+        let mut err = ToolError::new(code, format!("The {plugin_name} plugin's {tool_name} failed: {detail_msg}"));
+        if let Some(rem) = remediation {
+            err = err.with_remediation(rem.to_string());
+        }
+        if let Some(det) = details {
+            err = err.with_details(det);
+        }
+        return err;
+    }
+    ToolError::new(ErrorCode::ProgramFailed, format!("The {plugin_name} plugin's {tool_name} failed: {}", if text.is_empty() { "no details" } else { &text }))
 }
 
 /// A local server over stdio.
@@ -1540,5 +1584,43 @@ mod tests {
         stop.store(true, std::sync::atomic::Ordering::SeqCst);
         assert!(err.message.contains("answered 302"), "{err:?}");
         assert_eq!((home_seen.join().unwrap().len(), other_seen.join().unwrap().len()), (1, 0));
+    }
+
+    #[test]
+    fn remote_tool_errors_preserve_codes_remediation_and_details() {
+        let cancel_payload = json!({
+            "isError": true,
+            "content": [{"type": "text", "text": json!({
+                "error": {
+                    "code": "cancelled",
+                    "message": "Stopped during scan",
+                    "remediation_action": "Retry without cancelling.",
+                    "details": {"partial_observation": {"rows": 2}}
+                }
+            }).to_string()}]
+        });
+        let err = parse_remote_tool_error("REA", "inspect_devicetree", &cancel_payload);
+        assert_eq!(err.code, ErrorCode::Cancelled);
+        assert!(err.message.starts_with("The REA plugin's inspect_devicetree failed: Stopped during scan"), "{}", err.message);
+        assert_eq!(err.remediation.as_deref(), Some("Retry without cancelling."));
+        assert_eq!(err.details, Some(json!({"partial_observation": {"rows": 2}})));
+
+        for (raw, expected) in [
+            ("provider_timeout", ErrorCode::TimedOut),
+            ("invalid_request", ErrorCode::BadInput),
+            ("provider_missing", ErrorCode::EngineMissing),
+            ("not_found", ErrorCode::NotFound),
+            ("permission_denied", ErrorCode::NoPermission),
+            ("unsupported", ErrorCode::NotSupported),
+            ("something_else", ErrorCode::ProgramFailed),
+        ] {
+            let v = json!({"isError": true, "structuredContent": {"code": raw, "message": "boom"}});
+            assert_eq!(parse_remote_tool_error("REA", "t", &v).code, expected, "{raw}");
+        }
+
+        let plain = json!({"isError": true, "content": [{"type": "text", "text": "plain failure"}]});
+        let perr = parse_remote_tool_error("Notes", "x", &plain);
+        assert_eq!(perr.code, ErrorCode::ProgramFailed);
+        assert_eq!(perr.message, "The Notes plugin's x failed: plain failure");
     }
 }

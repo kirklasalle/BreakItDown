@@ -3,20 +3,20 @@
 <p align="center">
   <a href="https://getartcraft.com/">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/brand/artcraft-logo-white.svg">
-      <img alt="ArtCraft" src="docs/brand/artcraft-logo.svg" width="200">
+      <source media="(prefers-color-scheme: dark)" srcset="../docs/brand/artcraft-logo-white.svg">
+      <img alt="ArtCraft" src="../docs/brand/artcraft-logo.svg" width="200">
     </picture>
   </a>
 </p>
 
 <p align="center">
-  <img src="assets/app-icon/hicolor/256x256/apps/ai.storyteller.craft-anything.png" width="128" height="128" alt="Ícone do Craft Anything: um corvo gravado em uma placa azul">
+  <img src="../assets/app-icon/hicolor/256x256/apps/ai.storyteller.craft-anything.png" width="128" height="128" alt="Ícone do Craft Anything: um corvo gravado em uma placa azul">
 </p>
 
 <h1 align="center">Craft Anything</h1>
 
 <p align="center">
-  <a href="README.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh.md">简体中文</a> · <a href="README.zh-hant.md">繁體中文</a> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.it.md">Italiano</a> · <a href="README.vi.md">Tiếng Việt</a> · <b>Português</b> · <a href="README.th.md">ไทย</a> · <a href="README.tr.md">Türkçe</a>
+  <a href="../README.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh.md">简体中文</a> · <a href="README.zh-hant.md">繁體中文</a> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.it.md">Italiano</a> · <a href="README.vi.md">Tiếng Việt</a> · <b>Português</b> · <a href="README.th.md">ไทย</a> · <a href="README.tr.md">Türkçe</a>
 </p>
 
 <p align="center">
@@ -45,7 +45,7 @@
 <br>
 
 <p align="center">
-  <img src="docs/images/project-website.png" alt="Um projeto de site no Craft Anything: a verificação mostra o que ainda difere do original e a semelhança de cada página; o agente informa que sua versão está pronta, um cartão pede autorização antes de executar um comando e o plano mostra duas de quatro etapas concluídas" width="100%">
+  <img src="../docs/images/project-website.png" alt="Um projeto de site no Craft Anything: a verificação mostra o que ainda difere do original e a semelhança de cada página; o agente informa que sua versão está pronta, um cartão pede autorização antes de executar um comando e o plano mostra duas de quatro etapas concluídas" width="100%">
   <br>
   <sub>Um projeto de site: cada verificação mostra a semelhança com o original, você autoriza as ações que exigem sua decisão e o plano mostra o que falta.</sub>
 </p>
@@ -108,11 +108,11 @@ O trabalho segue quatro etapas. Quando uma decisão depende de você, o aplicati
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/images/make.png" alt="Tela de criação: escolha um site, aplicativo ou jogo para recriar, informe o endereço, selecione Clean room ou Deep, descreva o que você quer e clique em Iniciar" width="100%"><br>
+      <img src="../docs/images/make.png" alt="Tela de criação: escolha um site, aplicativo ou jogo para recriar, informe o endereço, selecione Clean room ou Deep, descreva o que você quer e clique em Iniciar" width="100%"><br>
       <sub><b>Criar:</b> escolha o que recriar, descreva o que você quer e clique em Iniciar.</sub>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/images/project-game.png" alt="Um projeto concluído do jogo da cobrinha, com todas as etapas finalizadas e o botão Jogar" width="100%"><br>
+      <img src="../docs/images/project-game.png" alt="Um projeto concluído do jogo da cobrinha, com todas as etapas finalizadas e o botão Jogar" width="100%"><br>
       <sub><b>Pronto:</b> jogue ou peça alterações no campo abaixo.</sub>
     </td>
   </tr>
@@ -138,13 +138,13 @@ Clean room define o que o Craft Anything oferece e bloqueia. **Não é uma sandb
 esse modo não isola o computador. O agente de programação continua atuando com o seu usuário do sistema,
 e o que ele pode ler, gravar ou executar depende das permissões que possui. As ferramentas do agente que o Craft Anything
 consegue bloquear variam conforme a integração. Para entender o tratamento das ferramentas do Claude Code
-em conversas e perguntas, consulte [`docs/claude-code.md`](docs/claude-code.md).
+em conversas e perguntas, consulte [`docs/claude-code.md`](../docs/claude-code.md).
 
 Você pode alternar entre os modos na barra de título ou nas Configurações, usar
 `settings_set deep_mode true` ou escolher `--deep` ou `--clean-room` para uma única execução pela CLI.
 
 <p align="center">
-  <img src="docs/images/workbench.png" alt="Bancada do modo Avançado: lista de funções, pseudo-C da função selecionada, o agente respondendo a uma pergunta com uma chamada de ferramenta e o registro de evidências" width="100%">
+  <img src="../docs/images/workbench.png" alt="Bancada do modo Avançado: lista de funções, pseudo-C da função selecionada, o agente respondendo a uma pergunta com uma chamada de ferramenta e o registro de evidências" width="100%">
   <br>
   <sub><b>Avançado:</b> funções, pseudo-C, o agente e as evidências de cada resposta.</sub>
 </p>
@@ -157,7 +157,7 @@ Para criar projetos, é necessário ter um agente de programação instalado no 
 A integração principal é com o **Claude Code**: o Craft Anything executa o seu próprio programa `claude`,
 sem modificá-lo, e usa a sessão iniciada nele. O Craft Anything não acessa nem gerencia sua conta.
 O uso continua sujeito ao seu próprio contrato com a Anthropic. Os detalhes e a justificativa estão em
-[docs/claude-code.md](docs/claude-code.md).
+[docs/claude-code.md](../docs/claude-code.md).
 
 Existe um adaptador para o Codex, mas ele ainda não foi validado em uma instalação real.
 O **GitHub Copilot** pode usar a Copilot CLI instalada no computador por meio do ACP; faça login
@@ -197,7 +197,7 @@ sites, firmware, capturas de pacotes, bancos de dados e arquivos de jogos.
 Os decodificadores, o disassembler e o descompilador integrados funcionam sem programas externos.
 O modo Deep usa todos eles e também o Ghidra, quando instalado. Essa engine é a base do aplicativo
 desktop (egui), da CLI e do servidor MCP. Parte dela também funciona no navegador, via WebAssembly.
-A lista completa de ferramentas está em [docs/tools.md](docs/tools.md).
+A lista completa de ferramentas está em [docs/tools.md](../docs/tools.md).
 
 <a id="get-started"></a>
 
@@ -265,9 +265,9 @@ permite listar projetos de outras pastas. Remover uma entrada apenas a retira da
 > - **Versões publicadas:** há releases com instaladores para Windows, macOS, Linux e FreeBSD na
 >   [página de releases](https://github.com/storytold/craft-anything/releases). Elas continuam sendo versões alpha.
 >
-> [docs/STATUS.md](docs/STATUS.md) detalha o funcionamento e as verificações realizadas.
-> [docs/tool-status.md](docs/tool-status.md) traz a situação de cada ferramenta, e
-> [docs/ROADMAP.md](docs/ROADMAP.md) apresenta o plano de desenvolvimento, item por item.
+> [docs/STATUS.md](../docs/STATUS.md) detalha o funcionamento e as verificações realizadas.
+> [docs/tool-status.md](../docs/tool-status.md) traz a situação de cada ferramenta, e
+> [docs/ROADMAP.md](../docs/ROADMAP.md) apresenta o plano de desenvolvimento, item por item.
 > Abra uma issue ou conte o que deu errado no [Discord](https://discord.gg/artcraft).
 
 **Uso responsável.** Use o Craft Anything em softwares que sejam seus ou que você tenha autorização
@@ -383,7 +383,7 @@ A AppImage também inclui a CLI. Execute `<AppImage> --cli <comando>` — por ex
 
 | Versão | Arquivo | Observações |
 |---|---|---|
-| Visualizador no navegador | `craft-anything-web-<ver>.zip` | Identifica o tipo de arquivo no navegador, sem enviá-lo para um servidor; hospede a pasta em qualquer servidor de arquivos estáticos ([packaging/web/README.md](packaging/web/README.md)) |
+| Visualizador no navegador | `craft-anything-web-<ver>.zip` | Identifica o tipo de arquivo no navegador, sem enviá-lo para um servidor; hospede a pasta em qualquer servidor de arquivos estáticos ([packaging/web/README.md](../packaging/web/README.md)) |
 
 <br>
 
@@ -436,23 +436,23 @@ A AppImage também inclui a CLI. Execute `<AppImage> --cli <comando>` — por ex
 
 ## Licença e créditos
 
-O Craft Anything é disponibilizado sob duas opções de licença: [MIT](LICENSE-MIT) ou
-[Apache-2.0](LICENSE-APACHE), à sua escolha.
+O Craft Anything é disponibilizado sob duas opções de licença: [MIT](../LICENSE-MIT) ou
+[Apache-2.0](../LICENSE-APACHE), à sua escolha.
 Copyright (c) 2026 ArtCraft Team e colaboradores do Craft Anything. Os avisos obrigatórios estão
-em [NOTICE](NOTICE).
+em [NOTICE](../NOTICE).
 
 Fontes, ícones, imagens e outros recursos incluídos mantêm suas respectivas licenças abertas.
-O autor, a origem e a licença de cada um estão registrados em [ATTRIBUTION.md](ATTRIBUTION.md).
+O autor, a origem e a licença de cada um estão registrados em [ATTRIBUTION.md](../ATTRIBUTION.md).
 
 As capturas de tela mostram projetos de exemplo criados para elas: example.com, um jogo da cobrinha
 e um pequeno programa de calculadora.
 
-O nome ArtCraft, o wordmark (logotipo tipográfico) e os logotipos em [`docs/brand/`](docs/brand/) são marcas comerciais da
+O nome ArtCraft, o wordmark (logotipo tipográfico) e os logotipos em [`docs/brand/`](../docs/brand/) são marcas comerciais da
 equipe ArtCraft e não são abrangidos por esta licença. Seu uso é permitido apenas sem modificações
 e como parte deste repositório e do Craft Anything, nos termos de
-[`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt). Forks e versões modificadas devem removê-los.
+[`docs/brand/LICENSE-brand.txt`](../docs/brand/LICENSE-brand.txt). Forks e versões modificadas devem removê-los.
 
 <p align="center">
-  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="docs/brand/artcraft-mark.svg" width="28"></a><br>
+  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="../docs/brand/artcraft-mark.svg" width="28"></a><br>
   <sub>Feito pela equipe <a href="https://getartcraft.com/">ArtCraft</a> e pela comunidade.</sub>
 </p>

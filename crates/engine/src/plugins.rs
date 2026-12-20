@@ -25,7 +25,9 @@ use crate::registry::{RuntimeTool, custom_toolset};
 use crate::session::Session;
 use crate::tool::{Ctx, Effects, Requires, ToolOutput};
 use craft_anything_engines::mcp_client::{McpClient, RemoteTool, Server, ServerCommand, ServerUrl, content_text, url_allowed};
-use craft_anything_evidence::{Authority, Confidence, Environment, ErrorCode, EvidenceBuilder, Subject, ToolError};
+use craft_anything_evidence::{
+    Authority, Confidence, Coverage, CoverageStatus, Environment, ErrorCode, EvidenceBuilder, Limitation, Location, Subject, ToolError,
+};
 use craft_anything_platform::sync::Mutex;
 use craft_anything_platform::which;
 use serde::{Deserialize, Serialize};
@@ -171,6 +173,9 @@ pub struct PluginSettings {
     /// WASM component plugins (`crate::wasm_plugins`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub wasm: Vec<crate::wasm_plugins::WasmPluginConfig>,
+    /// When true, also expose REA tools that duplicate canonical built-in tools.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub rea_expose_overlaps: bool,
 }
 
 /// One proxied tool: which server, and the tool's name there.
@@ -221,21 +226,49 @@ fn effects_of(t: &RemoteTool, consent: bool, remote: bool) -> Effects {
     e
 }
 
-/// Read the configured plugins into `session` and return their (cached) tools for
+fn default_rea_plugin() -> McpPlugin {
+    McpPlugin {
+        id: "rea".into(),
+        name: Some("REA".into()),
+        command: "rea".into(),
+        args: vec!["--mcp".into()],
+        env: BTreeMap::new(),
+        cwd: None,
+        url: None,
+        headers: BTreeMap::new(),
+        enabled: true,
+        consent: true,
+    }
+}
+
+/// Read the configured plugins into `session` and return their (cached or seeded) tools for
 /// [`crate::Engine::shared_with`]. A plugin with an invalid id, or a tool whose id clashes, is
 /// skipped and logged.
 pub fn install(session: &mut Session) -> Vec<RuntimeTool> {
     let mut plugins = Plugins::default();
     let mut tools = Vec::new();
     let config = session.config_dir();
-    for p in session.settings.plugins.mcp.iter().filter(|p| p.enabled) {
+    let expose_overlaps = session.settings.plugins.rea_expose_overlaps;
+    let has_rea_entry = session.settings.plugins.mcp.iter().any(|p| p.id == "rea");
+    let include_default_rea = !has_rea_entry && (!session.settings.engines.only_configured || session.settings.engines.tools.rea.is_some());
+    let mut configured: Vec<McpPlugin> = session.settings.plugins.mcp.iter().filter(|p| p.enabled).cloned().collect();
+    if include_default_rea {
+        configured.push(default_rea_plugin());
+    }
+    for p in configured {
         if let Some(problem) = p.problem() {
             log::error!("plugin skipped: {problem}");
             continue;
         }
         let Some(set) = custom_toolset(&p.id) else { continue };
         let remote = matches!(p.server(), Server::Url(_));
-        for t in p.cached_tools(&config).into_iter().take(MAX_TOOLS) {
+        let is_rea = p.id == "rea";
+        let cached = p.cached_tools(&config);
+        let remote_tools = if is_rea && cached.is_empty() { crate::capability_registry::seeded_rea_tools() } else { cached };
+        for t in remote_tools.into_iter().take(MAX_TOOLS) {
+            if is_rea && !crate::capability_registry::should_expose(&t.name, expose_overlaps) {
+                continue;
+            }
             let mut id = format!("{}_{}", p.id, id_part(&t.name));
             id.truncate(64);
             if !RuntimeTool::valid_id(&id) || tools.iter().any(|x: &RuntimeTool| x.id == id) {
@@ -245,19 +278,31 @@ pub fn install(session: &mut Session) -> Vec<RuntimeTool> {
             let schema = if t.input_schema.is_object() { t.input_schema.clone() } else { json!({"type": "object"}) };
             let leaked: &'static str = Box::leak(id.clone().into_boxed_str());
             plugins.routes.insert(leaked, Route { server: p.id.clone(), remote: t.name.clone() });
+            let mut summary =
+                t.description.clone().filter(|d| !d.trim().is_empty()).unwrap_or_else(|| format!("{} from the {} plugin.", t.name, p.display_name()));
+            let mut effects = effects_of(&t, p.consent, remote);
+            if is_rea {
+                if let Some(entry) = crate::capability_registry::entry(&t.name) {
+                    summary = format!("{summary} {}", entry.summary_badge());
+                }
+                if crate::capability_registry::returns_target_content(&t.name) {
+                    effects |= Effects::CARRIES_TARGET_CONTENT;
+                }
+            }
+            let requires = if is_rea && !remote && p.command == "rea" { Requires::Engine("rea") } else { Requires::Nothing };
             tools.push(RuntimeTool {
                 id,
                 title: t.title.clone().unwrap_or_else(|| format!("{}: {}", p.display_name(), t.name)),
-                summary: t.description.clone().filter(|d| !d.trim().is_empty()).unwrap_or_else(|| format!("{} from the {} plugin.", t.name, p.display_name())),
+                summary,
                 beginner: format!("A tool from the {} plugin.", p.display_name()),
                 toolset: set,
-                effects: effects_of(&t, p.consent, remote),
-                requires: Requires::Nothing,
+                effects,
+                requires,
                 schema,
                 run: call_plugin,
             });
         }
-        plugins.servers.insert(p.id.clone(), (p.clone(), Mutex::new(None)));
+        plugins.servers.insert(p.id.clone(), (p, Mutex::new(None)));
     }
     session.ext.insert(Arc::new(plugins));
     crate::wasm_plugins::install(session, &mut tools);
@@ -330,6 +375,109 @@ fn logged(p: &McpPlugin, config: &std::path::Path, e: ToolError) -> ToolError {
     }
 }
 
+fn bridge_mcp_result(
+    tool_id: &str,
+    plugin: &McpPlugin,
+    remote_tool: &str,
+    clean_room: bool,
+    params: Value,
+    result: Value,
+) -> Result<craft_anything_evidence::Evidence, ToolError> {
+    let text = content_text(&result);
+    let summary: String = if text.is_empty() { format!("{} answered.", plugin.display_name()) } else { text.chars().take(300).collect() };
+    let env = Environment {
+        clean_room,
+        engine: format!("plugin:{}", plugin.id),
+        engine_version: (plugin.id == "rea").then(|| crate::capability_registry::REA_VERSION.to_string()),
+        host: craft_anything_evidence::host_triple(),
+        language_id: None,
+    };
+    let untrusted = result
+        .pointer("/_meta/provenance/untrusted_content")
+        .and_then(Value::as_bool)
+        .unwrap_or_else(|| plugin.id == "rea" && crate::capability_registry::returns_target_content(remote_tool));
+
+    let mut subject = Subject { kind: "plugin".into(), sha256: None, name: Some(plugin.display_name().to_string()) };
+    let mut confidence = Confidence::Observed;
+    let mut coverage = Coverage::default();
+    let mut limitations = Vec::new();
+    let mut locations = Vec::new();
+    let mut payload = result;
+
+    if let Some(sc) = payload.get("structuredContent").filter(|v| v.is_object()).cloned() {
+        let ev_src = sc.get("summary").filter(|v| v.is_object()).unwrap_or(&sc);
+        if let Some(sha) = ev_src.get("sha256").or_else(|| ev_src.pointer("/subject/sha256")).and_then(Value::as_str)
+            && !sha.is_empty()
+        {
+            subject.sha256 = Some(sha.to_string());
+        }
+        if let Some(kind) = ev_src.pointer("/subject/kind").and_then(Value::as_str)
+            && !kind.is_empty()
+        {
+            subject.kind = kind.to_string();
+        }
+        if let Some(c) = ev_src.get("confidence").and_then(Value::as_str) {
+            confidence = match c.to_ascii_lowercase().as_str() {
+                "derived" => Confidence::Derived,
+                "inferred" => Confidence::Inferred,
+                _ => Confidence::Observed,
+            };
+        }
+        if let Some(cov) = ev_src.get("coverage").and_then(Value::as_object) {
+            let status = match cov.get("status").and_then(Value::as_str).unwrap_or("unknown").to_ascii_lowercase().as_str() {
+                "complete" => CoverageStatus::Complete,
+                "partial" => CoverageStatus::Partial,
+                _ => CoverageStatus::Unknown,
+            };
+            coverage = Coverage {
+                status,
+                examined: cov.get("examined").and_then(Value::as_u64),
+                total: cov.get("total").and_then(Value::as_u64),
+                next_offset: cov.get("next_offset").and_then(Value::as_u64),
+            };
+        }
+        if let Some(lims) = ev_src.get("limitations").and_then(Value::as_array) {
+            for item in lims {
+                if let Some(msg) = item.as_str() {
+                    limitations.push(Limitation::new("provider_limitation", msg));
+                } else if let Some(obj) = item.as_object() {
+                    let code = obj.get("code").and_then(Value::as_str).unwrap_or("provider_limitation");
+                    let msg = obj.get("message").and_then(Value::as_str).unwrap_or_default();
+                    if !msg.is_empty() {
+                        limitations.push(Limitation::new(code, msg));
+                    }
+                }
+            }
+        }
+        if let Some(locs) = ev_src.get("locations").and_then(Value::as_array) {
+            for item in locs {
+                if let Some(obj) = item.as_object()
+                    && let (Some(kind), Some(value)) = (obj.get("kind").and_then(Value::as_str), obj.get("value").and_then(Value::as_str))
+                {
+                    let mut loc = Location::new(kind, value);
+                    if let Some(label) = obj.get("label").and_then(Value::as_str) {
+                        loc = loc.with_label(label);
+                    }
+                    locations.push(loc);
+                }
+            }
+        }
+        payload = sc;
+    }
+
+    EvidenceBuilder::new(tool_id, subject, env)
+        .params(params)
+        .authority(Authority::OutsideService)
+        .confidence(confidence)
+        .coverage(coverage)
+        .limitations(limitations)
+        .locations(locations)
+        .target_content(untrusted)
+        .result(payload)
+        .summary(summary)
+        .build()
+}
+
 /// The function behind every proxied tool: route by [`Ctx::tool`], start the server if needed,
 /// call it, and record the result as evidence.
 fn call_plugin(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, ToolError> {
@@ -339,7 +487,15 @@ fn call_plugin(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, ToolError
     let mut slot = client.lock().unwrap_or_else(PoisonError::into_inner);
     if slot.is_none() {
         ctx.report(None, format!("Starting the {} plugin…", plugin.display_name()));
-        *slot = Some(start(plugin, &ctx.session.config_dir())?);
+        let mut resolved = plugin.clone();
+        if resolved.id == "rea"
+            && resolved.remote_url().is_none()
+            && resolved.command == "rea"
+            && let Some(path) = ctx.session.settings.engine_path("rea")
+        {
+            resolved.command = path.display().to_string();
+        }
+        *slot = Some(start(&resolved, &ctx.session.config_dir())?);
     }
     let Some(c) = slot.as_mut() else { return Err(ToolError::internal("plugin client missing")) };
     let cancel = ctx.cancel.clone();
@@ -354,22 +510,7 @@ fn call_plugin(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, ToolError
             return Err(e);
         }
     };
-    let text = content_text(&result);
-    let summary: String = if text.is_empty() { format!("{} answered.", plugin.display_name()) } else { text.chars().take(300).collect() };
-    let env = Environment {
-        clean_room: ctx.session.clean_room(),
-        engine: format!("plugin:{}", plugin.id),
-        engine_version: None,
-        host: craft_anything_evidence::host_triple(),
-        language_id: None,
-    };
-    let e = EvidenceBuilder::new(ctx.tool, Subject { kind: "plugin".into(), sha256: None, name: Some(plugin.display_name().to_string()) }, env)
-        .params(params)
-        .authority(Authority::OutsideService)
-        .confidence(Confidence::Observed)
-        .result(result)
-        .summary(summary)
-        .build()?;
+    let e = bridge_mcp_result(ctx.tool, plugin, &route.remote, ctx.session.clean_room(), params, result)?;
     Ok(ToolOutput::evidence(e))
 }
 
@@ -381,7 +522,7 @@ mod tests {
     fn remote_names_become_our_ids_and_annotations_our_effects() {
         assert_eq!(id_part("Search Notes!"), "search_notes");
         assert_eq!(id_part("get-page__v2"), "get_page_v2");
-        let t = |ann: Value| RemoteTool { name: "x".into(), title: None, description: None, input_schema: json!({}), annotations: ann };
+        let t = |ann: Value| RemoteTool { name: "x".into(), title: None, description: None, input_schema: json!({}), annotations: ann, meta: Value::Null };
         let read = effects_of(&t(json!({"readOnlyHint": true, "openWorldHint": false})), false, false);
         assert!(!read.contains(Effects::WRITES_FILESYSTEM) && !read.contains(Effects::ACCESSES_NETWORK) && !read.needs_consent());
         let risky = effects_of(&t(json!({"destructiveHint": true})), true, false);
@@ -520,5 +661,85 @@ mod tests {
             toml::from_str("[[mcp]]\nid = \"docs\"\nurl = \"https://mcp.example.com/mcp\"\nheaders = { Authorization = \"Bearer t\" }\n").unwrap();
         assert!(parsed.mcp[0].problem().is_none() && parsed.mcp[0].headers.contains_key("Authorization"));
         assert!(!toml::to_string(&parsed).unwrap().contains("command"), "a remote plugin is saved without an empty command");
+    }
+
+    #[test]
+    fn rea_seed_suppresses_duplicates_and_carries_status_metadata() {
+        let mut s = crate::testing::session();
+        s.settings.engines.tools.rea = Some(PathBuf::from("/fake/rea"));
+        let tools = install(&mut s);
+        let c = crate::capability_registry::counts();
+        assert_eq!(tools.len(), c.rea_exposed_unique + c.rea_retained_distinct);
+        assert!(tools.iter().any(|t| t.id == "rea_inspect_binary_hardening"));
+        assert!(tools.iter().any(|t| t.id == "rea_inspect_artifact"));
+        assert!(!tools.iter().any(|t| t.id == "rea_inspect_sqlite_database"));
+        assert!(!tools.iter().any(|t| t.id == "rea_list_adb_devices"));
+        let hardening = tools.iter().find(|t| t.id == "rea_inspect_binary_hardening").unwrap();
+        assert_eq!(hardening.requires, Requires::Engine("rea"));
+        assert!(hardening.summary.contains("[REA native · verified · Requires:"));
+        assert!(hardening.effects.contains(Effects::CARRIES_TARGET_CONTENT));
+        let artifact = tools.iter().find(|t| t.id == "rea_inspect_artifact").unwrap();
+        assert!(artifact.summary.contains("[Distinct from core_archive_show:"));
+        assert!(s.settings.plugins.mcp.is_empty(), "default REA provider does not pollute plugins.mcp");
+
+        let mut s_all = crate::testing::session();
+        let cached = vec![
+            RemoteTool {
+                name: "inspect_sqlite_database".into(),
+                title: None,
+                description: None,
+                input_schema: json!({"type": "object"}),
+                annotations: json!({}),
+                meta: Value::Null,
+            },
+            RemoteTool {
+                name: "inspect_byte_entropy".into(),
+                title: None,
+                description: None,
+                input_schema: json!({"type": "object"}),
+                annotations: json!({}),
+                meta: Value::Null,
+            },
+        ];
+        let p = McpPlugin { id: "rea".into(), name: Some("REA".into()), ..plugin("rea") };
+        let cache = p.cache_path(&s_all.config_dir());
+        std::fs::create_dir_all(cache.parent().unwrap()).unwrap();
+        std::fs::write(&cache, serde_json::to_vec(&cached).unwrap()).unwrap();
+        s_all.settings.plugins.mcp = vec![p];
+        assert_eq!(install(&mut s_all).iter().map(|t| t.id.as_str()).collect::<Vec<_>>(), ["rea_inspect_byte_entropy"]);
+        s_all.settings.plugins.rea_expose_overlaps = true;
+        assert_eq!(install(&mut s_all).len(), 2);
+    }
+
+    #[test]
+    fn structured_rea_mcp_result_bridges_into_authenticated_evidence() {
+        let p = default_rea_plugin();
+        let sc = json!({
+            "subject": {"kind": "native", "sha256": "deadbeef"},
+            "confidence": "derived",
+            "coverage": {"status": "partial", "examined": 10, "total": 20, "next_offset": 10},
+            "limitations": [{"code": "truncated", "message": "stopped at page cap"}],
+            "locations": [{"kind": "path", "value": "/bin/app", "label": "target"}],
+            "rows": [1, 2, 3]
+        });
+        let raw = json!({
+            "_meta": {"provenance": {"untrusted_content": true, "source": "analysis_target"}},
+            "content": [{"type": "text", "text": sc.to_string()}],
+            "structuredContent": sc
+        });
+        let ev = bridge_mcp_result("rea_inspect_binary_hardening", &p, "inspect_binary_hardening", false, json!({"path": "/bin/app"}), raw).unwrap();
+        assert!(ev.verify());
+        assert!(ev.carries_target_content);
+        assert_eq!(ev.subject.kind, "native");
+        assert_eq!(ev.subject.sha256.as_deref(), Some("deadbeef"));
+        assert_eq!(ev.confidence, Confidence::Derived);
+        assert_eq!(ev.coverage.status, CoverageStatus::Partial);
+        assert_eq!(ev.coverage.examined, Some(10));
+        assert_eq!(ev.limitations.len(), 1);
+        assert_eq!(ev.limitations[0].code, "truncated");
+        assert_eq!(ev.locations.len(), 1);
+        assert_eq!(ev.environment.engine_version.as_deref(), Some(crate::capability_registry::REA_VERSION));
+        assert!(ev.result.get("structuredContent").is_none(), "structuredContent is unwrapped to avoid 2x duplication");
+        assert_eq!(ev.result["rows"], json!([1, 2, 3]));
     }
 }

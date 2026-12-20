@@ -1,20 +1,20 @@
 <p align="center">
   <a href="https://getartcraft.com/">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/brand/artcraft-logo-white.svg">
-      <img alt="ArtCraft" src="docs/brand/artcraft-logo.svg" width="200">
+      <source media="(prefers-color-scheme: dark)" srcset="../docs/brand/artcraft-logo-white.svg">
+      <img alt="ArtCraft" src="../docs/brand/artcraft-logo.svg" width="200">
     </picture>
   </a>
 </p>
 
 <p align="center">
-  <img src="assets/app-icon/hicolor/256x256/apps/ai.storyteller.craft-anything.png" width="128" height="128" alt="Craft Anything simgesi: mavi bir karo üzerinde kazınmış bir kuzgun">
+  <img src="../assets/app-icon/hicolor/256x256/apps/ai.storyteller.craft-anything.png" width="128" height="128" alt="Craft Anything simgesi: mavi bir karo üzerinde kazınmış bir kuzgun">
 </p>
 
 <h1 align="center">Craft Anything</h1>
 
 <p align="center">
-  <a href="README.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh.md">简体中文</a> · <a href="README.zh-hant.md">繁體中文</a> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.it.md">Italiano</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.pt.md">Português</a> · <a href="README.th.md">ไทย</a> · <b>Türkçe</b>
+  <a href="../README.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh.md">简体中文</a> · <a href="README.zh-hant.md">繁體中文</a> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.it.md">Italiano</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.pt.md">Português</a> · <a href="README.th.md">ไทย</a> · <b>Türkçe</b>
 </p>
 
 <p align="center">
@@ -46,7 +46,7 @@
 <br>
 
 <p align="center">
-  <img src="docs/images/project-website.png" alt="Craft Anything'de bir web sitesi projesi: kontrol, henüz neyin eşleşmediğini ve her sayfanın ne kadar benzediğini listeliyor; yapıcı kendi sürümünün hazır olduğunu söylüyor; bir onay kartı komut çalıştırmadan önce izin istiyor ve plan dört adımın ikisinin bittiğini gösteriyor" width="100%">
+  <img src="../docs/images/project-website.png" alt="Craft Anything'de bir web sitesi projesi: kontrol, henüz neyin eşleşmediğini ve her sayfanın ne kadar benzediğini listeliyor; yapıcı kendi sürümünün hazır olduğunu söylüyor; bir onay kartı komut çalıştırmadan önce izin istiyor ve plan dört adımın ikisinin bittiğini gösteriyor" width="100%">
   <br>
   <sub>Bir web sitesi projesi: her kontrol, yapılan sürümün ne kadar benzediğini söyler; kuralların dışındaki her şeyi sen onaylarsın ve plan geriye ne kaldığını gösterir.</sub>
 </p>
@@ -107,11 +107,11 @@ bir karar sana kaldığında sade bir dille sorar:
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/images/make.png" alt="Make ekranı: yeniden yapılacak bir web sitesi, uygulama veya oyun seç, adresi yaz, Clean room ya da Deep seç, ne istediğini söyle ve Start'a bas" width="100%"><br>
+      <img src="../docs/images/make.png" alt="Make ekranı: yeniden yapılacak bir web sitesi, uygulama veya oyun seç, adresi yaz, Clean room ya da Deep seç, ne istediğini söyle ve Start'a bas" width="100%"><br>
       <sub><b>Make:</b> neyi yeniden yapacağını seç, ne istediğini söyle, Start'a bas.</sub>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/images/project-game.png" alt="Tüm adımları bitmiş, Play the game butonu olan tamamlanmış bir yılan oyunu projesi" width="100%"><br>
+      <img src="../docs/images/project-game.png" alt="Tüm adımları bitmiş, Play the game butonu olan tamamlanmış bir yılan oyunu projesi" width="100%"><br>
       <sub><b>Ready:</b> oyunu oyna ya da aşağıdan değişiklik iste.</sub>
     </td>
   </tr>
@@ -145,13 +145,13 @@ Clean room, Craft Anything'in neyi sunup neyi reddettiğine dair bir kuraldır. 
 sandbox'ı değildir: bilgisayarını izole etmez. Çalıştırdığın bir kodlama ajanı yine senin adına hareket eder; neyi
 okuyabileceği, yazabileceği veya çalıştırabileceği kendi izinlerine bağlıdır. Craft Anything'in bir ajanın kendi araçlarından
 hangilerini reddedebileceği ajana göre değişir; Claude Code'un sohbet ve sorulardaki araçları için
-[`docs/claude-code.md`](docs/claude-code.md) belgesine bak.
+[`docs/claude-code.md`](../docs/claude-code.md) belgesine bak.
 
 Başlık çubuğundan veya Ayarlar'dan, `settings_set deep_mode true` ile ya da tek bir CLI çalıştırması için
 `--deep` (veya `--clean-room`) ile geçiş yap.
 
 <p align="center">
-  <img src="docs/images/workbench.png" alt="Gelişmiş çalışma tezgâhı: bir fonksiyon listesi, seçili fonksiyonun sözde C kodu, bir soruyu araç çağrısıyla yanıtlayan ajan ve kanıt defteri" width="100%">
+  <img src="../docs/images/workbench.png" alt="Gelişmiş çalışma tezgâhı: bir fonksiyon listesi, seçili fonksiyonun sözde C kodu, bir soruyu araç çağrısıyla yanıtlayan ajan ve kanıt defteri" width="100%">
   <br>
   <sub><b>Gelişmiş:</b> fonksiyonlar, sözde C, ajan ve her cevabın arkasındaki kanıt.</sub>
 </p>
@@ -161,10 +161,10 @@ Başlık çubuğundan veya Ayarlar'dan, `settings_set deep_mode true` ile ya da 
 Yapım için bilgisayarında bir kodlama ajanı gerekir. İlk desteklenen **Claude Code**'dur: Craft
 Anything senin kendi, değiştirilmemiş `claude` programını çalıştırır; o da senin kendi oturumunu kullanır. Craft Anything
 hesabını asla görmez ya da işlemez. Kullanımın, Anthropic ile kendi anlaşmana tabidir.
-Nasıl ve neden olduğu için [docs/claude-code.md](docs/claude-code.md) belgesine bak. Bir Codex adaptörü
+Nasıl ve neden olduğu için [docs/claude-code.md](../docs/claude-code.md) belgesine bak. Bir Codex adaptörü
 var ama henüz gerçek bir kurulumda doğrulanmadı. **GitHub Copilot**, kurulu Copilot CLI'ını ACP üzerinden
 kullanabilir: `copilot login` ile ayrıca giriş yap. **Grok Build**, kurulu `grok` programını ACP üzerinden
-(`grok agent stdio`) kullanabilir: `grok login` ile ayrıca giriş yap. [docs/grok.md](docs/grok.md) belgesine bak.
+(`grok agent stdio`) kullanabilir: `grok login` ile ayrıca giriş yap. [docs/grok.md](../docs/grok.md) belgesine bak.
 ACP konuşan diğer ajanlar (Gemini CLI, Qwen Code, opencode, goose, Hermes, Maki, Devin) her arka uç için
 buna geçirilebilir; bunlardan Maki ve Devin canlı olarak çalıştırıldı (Devin, arka ucun kayıtlı anahtarıyla
 kimlik doğrular; kendi CLI girişi ACP üzerinden geçerli sayılmaz). Anthropic, OpenAI, OpenRouter, xAI (`XAI_API_KEY`
@@ -192,7 +192,7 @@ paket yakalamaları, veritabanları ve oyun dosyaları için 320 araçlı (300'�
 kurulum katmanlarında) saf Rust bir tersine mühendislik motoru. Kendi çözücüleri (decoder), disassembler'ı ve
 decompiler'ı hiçbir dış programa ihtiyaç duymadan çalışır; Deep modu hepsini ve kuruluysa Ghidra'yı kullanır.
 Masaüstü uygulamasına (egui), CLI'a ve MCP sunucusuna güç verir; parçaları tarayıcıda WebAssembly olarak çalışır.
-Tam liste [docs/tools.md](docs/tools.md) belgesinde.
+Tam liste [docs/tools.md](../docs/tools.md) belgesinde.
 
 ## Başlarken
 
@@ -248,9 +248,9 @@ onu yalnızca listeden çıkarır.
 > - **Yayınlandı:** Windows, macOS, Linux ve FreeBSD için kurulum dosyalı genel sürümler
 >   [Releases sayfasında](https://github.com/storytold/craft-anything/releases) yayınlandı; hâlâ alfa aşamasındalar.
 >
-> Ayrıntılar ve her parçanın nasıl kontrol edildiği [docs/STATUS.md](docs/STATUS.md),
-> araç araç kontrol listesi [docs/tool-status.md](docs/tool-status.md) ve
-> madde madde plan [docs/ROADMAP.md](docs/ROADMAP.md) belgesinde. Lütfen issue aç ya da neyin
+> Ayrıntılar ve her parçanın nasıl kontrol edildiği [docs/STATUS.md](../docs/STATUS.md),
+> araç araç kontrol listesi [docs/tool-status.md](../docs/tool-status.md) ve
+> madde madde plan [docs/ROADMAP.md](../docs/ROADMAP.md) belgesinde. Lütfen issue aç ya da neyin
 > bozulduğunu [Discord](https://discord.gg/artcraft)'da anlat.
 
 **Sorumlu kullanım.** Craft Anything'i sahibi olduğun ya da incelemene izin verilen yazılımlarda kullan. DRM'yi,
@@ -359,7 +359,7 @@ AppImage CLI'ı da içerir: `<AppImage> --cli <komut>` çalıştır (örneğin b
 
 | Derleme | Dosya | Notlar |
 |---|---|---|
-| Tarayıcı görüntüleyici | `craft-anything-web-<ver>.zip` | Bir dosyanın ne olduğunu tarayıcıda söyler (dosya tarayıcıdan hiç çıkmaz); klasörü herhangi bir statik web sunucusunda barındır ([packaging/web/README.md](packaging/web/README.md)) |
+| Tarayıcı görüntüleyici | `craft-anything-web-<ver>.zip` | Bir dosyanın ne olduğunu tarayıcıda söyler (dosya tarayıcıdan hiç çıkmaz); klasörü herhangi bir statik web sunucusunda barındır ([packaging/web/README.md](../packaging/web/README.md)) |
 
 <br>
 
@@ -410,21 +410,21 @@ AppImage CLI'ı da içerir: `<AppImage> --cli <komut>` çalıştır (örneğin b
 
 ## Lisans ve emeği geçenler
 
-Craft Anything, tercihine göre [MIT](LICENSE-MIT) veya [Apache-2.0](LICENSE-APACHE) lisanslarıyla çift lisanslıdır.
-Telif hakkı (c) 2026 ArtCraft Team ve Craft Anything katkıcıları ([CONTRIBUTORS.md](CONTRIBUTORS.md)). Gerekli bildirimler [NOTICE](NOTICE) dosyasındadır.
+Craft Anything, tercihine göre [MIT](../LICENSE-MIT) veya [Apache-2.0](../LICENSE-APACHE) lisanslarıyla çift lisanslıdır.
+Telif hakkı (c) 2026 ArtCraft Team ve Craft Anything katkıcıları ([CONTRIBUTORS.md](../CONTRIBUTORS.md)). Gerekli bildirimler [NOTICE](../NOTICE) dosyasındadır.
 
 Pakete dahil yazı tipleri, simgeler, resimler ve diğer varlıklar kendi açık lisanslarını korur; her biri
-yazarı, kaynağı ve lisansıyla [ATTRIBUTION.md](ATTRIBUTION.md) dosyasında listelenmiştir.
+yazarı, kaynağı ve lisansıyla [ATTRIBUTION.md](../ATTRIBUTION.md) dosyasında listelenmiştir.
 
 Ekran görüntüleri bunlar için yapılmış örnek projeleri gösterir: example.com, bir yılan oyunu ve küçük bir
 hesap makinesi programı.
 
-[`docs/brand/`](docs/brand/) içindeki ArtCraft adı, yazı logosu ve logolar ArtCraft Team'in ticari markalarıdır
+[`docs/brand/`](../docs/brand/) içindeki ArtCraft adı, yazı logosu ve logolar ArtCraft Team'in ticari markalarıdır
 ve bu lisansın kapsamında değildir. Yalnızca değiştirilmeden, yalnızca bu deponun ve Craft Anything'in bir parçası
-olarak, [`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt) koşullarıyla kullanılabilirler.
+olarak, [`docs/brand/LICENSE-brand.txt`](../docs/brand/LICENSE-brand.txt) koşullarıyla kullanılabilirler.
 Fork'lar ve değiştirilmiş sürümler bunları kaldırmalıdır.
 
 <p align="center">
-  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="docs/brand/artcraft-mark.svg" width="28"></a><br>
+  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="../docs/brand/artcraft-mark.svg" width="28"></a><br>
   <sub><a href="https://getartcraft.com/">ArtCraft</a> ekibi ve topluluğu tarafından yapıldı.</sub>
 </p>

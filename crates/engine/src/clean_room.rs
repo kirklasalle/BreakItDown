@@ -106,6 +106,7 @@ pub const TOOLS: &[&str] = &[
     "plugins_add",
     "plugins_test",
     "plugins_remove",
+    "plugins_capability_registry_show",
     "setup_plan",
     "setup_apply",
     "setup_doctor",

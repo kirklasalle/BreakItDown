@@ -792,7 +792,8 @@ fn picture_likeness(cx: &CheckCx, original: &Path, built: &Path) -> Result<Optio
 /// Open the build's menus, pop-ups and tabs the way the study opened the original's in `dir`
 /// (`states` or `states-<width>`), at the same width, and compare each pair of pictures. None
 /// when the study pictured none there.
-fn states_note(
+#[allow(clippy::too_many_arguments)]
+fn states_note_with_capture(
     cx: &CheckCx,
     base: &str,
     out: &Path,
@@ -800,16 +801,16 @@ fn states_note(
     original: &Value,
     unknowns: &mut Vec<String>,
     claims: &mut Vec<Claim>,
+    mut capture_states: impl FnMut(&CheckCx, &str, &Path, u64) -> Result<(), ToolError>,
 ) -> Result<Option<String>, ToolError> {
     let theirs = cx.ws.capture_dir().join(dir);
     if pair_states(original, &Value::Null).is_empty() {
         return Ok(None);
     }
     let ours = out.join(dir);
-    cx.call("web_site_open", json!({"url": base, "settle_ms": 1200, "signed_in": false}))?;
     // More than the study opened, so the same controls are found even when the build orders them differently.
     let width = original.get("width").and_then(Value::as_u64).unwrap_or(1440);
-    if let Err(e) = cx.call("web_page_states_capture", json!({"output_directory": ours.display().to_string(), "max_states": 8, "width": width})) {
+    if let Err(e) = capture_states(cx, base, &ours, width) {
         unknowns.push(format!("menus and pop-ups at {width} px couldn't be opened"));
         return Ok(Some(format!("menus and pop-ups couldn't be opened: {}", e.message)));
     }
@@ -882,7 +883,20 @@ impl WebVisualCheck {
     fn run_with_capture(
         &self,
         cx: &mut CheckCx,
+        capture: impl FnMut(&CheckCx, &str, &Path, &[u32]) -> Result<(), ToolError>,
+    ) -> Result<CheckResult, ToolError> {
+        self.run_with_captures(cx, capture, |cx, url, ours, width| {
+            cx.call("web_site_open", json!({"url": url, "settle_ms": 1200, "signed_in": false}))?;
+            cx.call("web_page_states_capture", json!({"output_directory": ours.display().to_string(), "max_states": 8, "width": width}))?;
+            Ok(())
+        })
+    }
+
+    fn run_with_captures(
+        &self,
+        cx: &mut CheckCx,
         mut capture: impl FnMut(&CheckCx, &str, &Path, &[u32]) -> Result<(), ToolError>,
+        mut capture_states: impl FnMut(&CheckCx, &str, &Path, u64) -> Result<(), ToolError>,
     ) -> Result<CheckResult, ToolError> {
         let (ws, round) = (cx.ws, cx.round);
         let recorded_routes = routes(ws)?;
@@ -984,7 +998,7 @@ impl WebVisualCheck {
             });
         }
         for (dir, original) in recorded_states {
-            notes.extend(states_note(cx, &base, &out, &dir, &original, &mut unknowns, &mut claims)?);
+            notes.extend(states_note_with_capture(cx, &base, &out, &dir, &original, &mut unknowns, &mut claims, &mut capture_states)?);
         }
         let failed: Vec<String> = claims.iter().filter(|c| !c.passed).map(|c| format!("{} ({})", c.title, c.detail)).collect();
         if !failed.is_empty() {
@@ -1122,5 +1136,149 @@ mod tests {
         assert_eq!(site_dir(d.path()), Some(d.path().to_path_buf()), "a plain page");
         std::fs::write(d.path().join("package.json"), "{}").unwrap();
         assert_eq!(site_dir(d.path()), None, "a page beside a manifest is not a built site");
+    }
+
+    /// End-to-end deterministic website vertical slice: multi-route + multi-viewport + desktop &
+    /// phone interactive states study -> brief -> Round 1 imperfect build difference report &
+    /// refine message -> Round 2 refined build passing >=90% likeness with zero failed claims or
+    /// unknowns.
+    #[test]
+    fn website_vertical_slice_study_build_multistate_diff_and_refine() {
+        use craft_anything_engine::tools::web_common::{Image, encode_png};
+        let solid = |r: u8, g: u8, b: u8| encode_png(&Image { width: 64, height: 36, rgba: [r, g, b, 255].repeat(64 * 36) }).unwrap();
+        let ref_png = solid(240, 244, 248);
+        let alt_png = solid(20, 40, 80);
+
+        let d = tempfile::tempdir().unwrap();
+        let ws = Workspace::create(d.path(), "Shop", "Recreate this website", TargetRef::Website { url: "https://shop.example.test".into() }).unwrap();
+        std::fs::create_dir_all(ws.app_dir()).unwrap();
+        std::fs::write(ws.app_dir().join("index.html"), "<html><body>home</body></html>").unwrap();
+
+        // Study artifacts: start page + /pricing route, 3 viewports, desktop & phone states.
+        std::fs::create_dir_all(ws.capture_dir().join("routes/pricing")).unwrap();
+        std::fs::create_dir_all(ws.capture_dir().join(STATES_DIR)).unwrap();
+        std::fs::create_dir_all(ws.capture_dir().join(phone_states_dir(390))).unwrap();
+        std::fs::write(ws.capture_dir().join(ROUTES_FILE), r#"[{"path":"/pricing","slug":"pricing","url":"https://shop.example.test/pricing"}]"#).unwrap();
+
+        let ref_home = json!({
+            "text": "Welcome to Acme Shop browse products and plans",
+            "headings": [{"level": 1, "text": "Welcome"}],
+            "outline": [{"tag": "header"}, {"tag": "nav"}, {"tag": "main"}, {"tag": "footer"}],
+            "a11y": {"lang": "en", "unnamed_controls": 0}
+        });
+        let ref_pricing = json!({
+            "text": "Simple monthly pricing starter pro enterprise",
+            "headings": [{"level": 1, "text": "Pricing"}],
+            "outline": [{"tag": "header"}, {"tag": "main"}, {"tag": "footer"}],
+            "a11y": {"lang": "en", "unnamed_controls": 0}
+        });
+        std::fs::write(ws.capture_dir().join("capture.json"), serde_json::to_vec(&ref_home).unwrap()).unwrap();
+        std::fs::write(ws.capture_dir().join("routes/pricing/capture.json"), serde_json::to_vec(&ref_pricing).unwrap()).unwrap();
+        for w in [1440, 768, 390] {
+            std::fs::write(ws.capture_dir().join(format!("screenshot-{w}.png")), &ref_png).unwrap();
+            std::fs::write(ws.capture_dir().join("routes/pricing").join(format!("screenshot-{w}.png")), &ref_png).unwrap();
+        }
+        std::fs::write(
+            ws.capture_dir().join(STATES_DIR).join("states.json"),
+            serde_json::to_vec(&json!({"width": 1440, "states": [{"file": "state-1.png", "kind": "menu", "label": "Products"}]})).unwrap(),
+        )
+        .unwrap();
+        std::fs::write(ws.capture_dir().join(STATES_DIR).join("state-1.png"), &ref_png).unwrap();
+        std::fs::write(
+            ws.capture_dir().join(phone_states_dir(390)).join("states.json"),
+            serde_json::to_vec(&json!({"width": 390, "states": [{"file": "state-1.png", "kind": "menu", "label": "Menu"}]})).unwrap(),
+        )
+        .unwrap();
+        std::fs::write(ws.capture_dir().join(phone_states_dir(390)).join("state-1.png"), &ref_png).unwrap();
+
+        // 1. Brief includes routes and both desktop and phone interactive states.
+        let brief = WebsiteKind.brief_sections(&BriefCx {
+            ws: &ws,
+            deep: false,
+            ghidra: false,
+            editor: None,
+            assets: false,
+            image_model: None,
+            sees_pictures: true,
+            sandboxed: false,
+        });
+        let brief_text = brief.join("\n");
+        assert!(
+            brief_text.contains("/pricing") && brief_text.contains("Products") && brief_text.contains("Menu") && brief_text.contains("390 px"),
+            "{brief_text}"
+        );
+
+        // 2. Round 1 (imperfect build): /pricing missing heading + visual delta at 390 px + missing phone Menu + unnamed control.
+        let worker = crate::rebuild::tests::check_worker(&ws, false);
+        worker.engine.session().settings.build.a11y_floor = true;
+        worker.attach(&ws).unwrap();
+        let mut cx1 = CheckCx { worker: &worker, ws: &ws, round: 1, until: None };
+        let r1 = WebVisualCheck
+            .run_with_captures(
+                &mut cx1,
+                |_, url, built, widths| {
+                    std::fs::create_dir_all(built).unwrap();
+                    let is_pricing = url.ends_with("/pricing");
+                    let cap = if is_pricing {
+                        json!({"text": "coming soon", "headings": [], "outline": [{"tag": "main"}], "a11y": {"lang": "en", "unnamed_controls": 1}})
+                    } else {
+                        ref_home.clone()
+                    };
+                    std::fs::write(built.join("capture.json"), serde_json::to_vec(&cap).unwrap()).unwrap();
+                    for &w in widths {
+                        let bytes = if is_pricing && w == 390 { &alt_png } else { &ref_png };
+                        std::fs::write(built.join(format!("screenshot-{w}.png")), bytes).unwrap();
+                    }
+                    Ok(())
+                },
+                |_, _, ours, width| {
+                    std::fs::create_dir_all(ours).unwrap();
+                    let states = if width == 1440 { json!([{"file": "state-1.png", "kind": "menu", "label": "Products"}]) } else { json!([]) };
+                    std::fs::write(ours.join("states.json"), serde_json::to_vec(&json!({"width": width, "states": states})).unwrap()).unwrap();
+                    if width == 1440 {
+                        std::fs::write(ours.join("state-1.png"), &ref_png).unwrap();
+                    }
+                    Ok(())
+                },
+            )
+            .unwrap();
+        assert!(r1.similarity.is_some_and(|s| s < 95.0), "expected Round 1 visual delta, got {:?}", r1.similarity);
+        assert_eq!(r1.pages.len(), 2, "both start page and /pricing reported");
+        assert!(r1.claims.iter().any(|c| !c.passed && c.title.contains("accessibility floor")), "a11y claim failed: {:?}", r1.claims);
+        assert!(r1.claims.iter().any(|c| !c.passed && c.title.contains("Menu")), "phone Menu state claim failed: {:?}", r1.claims);
+        assert!(r1.note.contains("missing headings") && r1.note.contains("Pricing"), "difference report lists missing /pricing heading: {}", r1.note);
+        let refine_msg = WebsiteKind.refine(&r1, true);
+        assert!(refine_msg.contains("checks/round-1/") && refine_msg.contains("Pricing") && refine_msg.contains("claims don't hold"), "{refine_msg}");
+
+        // 3. Round 2 (refined build): matches routes, viewports, desktop & phone states, and a11y floor.
+        let mut cx2 = CheckCx { worker: &worker, ws: &ws, round: 2, until: None };
+        let r2 = WebVisualCheck
+            .run_with_captures(
+                &mut cx2,
+                |_, url, built, widths| {
+                    std::fs::create_dir_all(built).unwrap();
+                    let cap = if url.ends_with("/pricing") { &ref_pricing } else { &ref_home };
+                    std::fs::write(built.join("capture.json"), serde_json::to_vec(cap).unwrap()).unwrap();
+                    for &w in widths {
+                        std::fs::write(built.join(format!("screenshot-{w}.png")), &ref_png).unwrap();
+                    }
+                    Ok(())
+                },
+                |_, _, ours, width| {
+                    std::fs::create_dir_all(ours).unwrap();
+                    let label = if width == 1440 { "Products" } else { "Menu" };
+                    std::fs::write(
+                        ours.join("states.json"),
+                        serde_json::to_vec(&json!({"width": width, "states": [{"file": "state-1.png", "kind": "menu", "label": label}]})).unwrap(),
+                    )
+                    .unwrap();
+                    std::fs::write(ours.join("state-1.png"), &ref_png).unwrap();
+                    Ok(())
+                },
+            )
+            .unwrap();
+        assert!(r2.similarity.is_some_and(|s| s >= 99.0), "expected Round 2 passing likeness, got {:?}", r2.similarity);
+        assert!(r2.claims.iter().all(|c| c.passed), "all Round 2 claims must pass: {:?}", r2.claims);
+        assert!(r2.unknowns.is_empty(), "Round 2 must have no unknowns: {:?}", r2.unknowns);
     }
 }

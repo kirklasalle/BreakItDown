@@ -1,20 +1,20 @@
 <p align="center">
   <a href="https://getartcraft.com/">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/brand/artcraft-logo-white.svg">
-      <img alt="ArtCraft" src="docs/brand/artcraft-logo.svg" width="200">
+      <source media="(prefers-color-scheme: dark)" srcset="../docs/brand/artcraft-logo-white.svg">
+      <img alt="ArtCraft" src="../docs/brand/artcraft-logo.svg" width="200">
     </picture>
   </a>
 </p>
 
 <p align="center">
-  <img src="assets/app-icon/hicolor/256x256/apps/ai.storyteller.craft-anything.png" width="128" height="128" alt="Icono de Craft Anything: un cuervo grabado sobre una loseta azul">
+  <img src="../assets/app-icon/hicolor/256x256/apps/ai.storyteller.craft-anything.png" width="128" height="128" alt="Icono de Craft Anything: un cuervo grabado sobre una loseta azul">
 </p>
 
 <h1 align="center">Craft Anything</h1>
 
 <p align="center">
-  <a href="README.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh.md">简体中文</a> · <a href="README.zh-hant.md">繁體中文</a> · <a href="README.ko.md">한국어</a> · <b>Español</b> · <a href="README.fr.md">Français</a> · <a href="README.it.md">Italiano</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.pt.md">Português</a> · <a href="README.th.md">ไทย</a> · <a href="README.tr.md">Türkçe</a>
+  <a href="../README.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh.md">简体中文</a> · <a href="README.zh-hant.md">繁體中文</a> · <a href="README.ko.md">한국어</a> · <b>Español</b> · <a href="README.fr.md">Français</a> · <a href="README.it.md">Italiano</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.pt.md">Português</a> · <a href="README.th.md">ไทย</a> · <a href="README.tr.md">Türkçe</a>
 </p>
 
 <p align="center">
@@ -43,7 +43,7 @@
 <br>
 
 <p align="center">
-  <img src="docs/images/project-website.png" alt="Un proyecto de sitio web en Craft Anything: la verificación enumera lo que aún no coincide y qué tan parecida es cada página, el constructor avisa que su versión está lista, una tarjeta de aprobación pregunta antes de ejecutar un comando, y el plan muestra dos de cuatro pasos hechos" width="100%">
+  <img src="../docs/images/project-website.png" alt="Un proyecto de sitio web en Craft Anything: la verificación enumera lo que aún no coincide y qué tan parecida es cada página, el constructor avisa que su versión está lista, una tarjeta de aprobación pregunta antes de ejecutar un comando, y el plan muestra dos de cuatro pasos hechos" width="100%">
   <br>
   <sub>Un proyecto de sitio web: cada verificación dice qué tan parecido es lo construido, tú apruebas todo lo que salga de las reglas, y el plan muestra lo que falta.</sub>
 </p>
@@ -106,11 +106,11 @@ pregunta en palabras claras cuando la decisión es tuya:
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/images/make.png" alt="La pantalla Make: elige un sitio web, una app o un juego para recrear, escribe la dirección, escoge Clean room o Deep, di qué quieres y presiona Start" width="100%"><br>
+      <img src="../docs/images/make.png" alt="La pantalla Make: elige un sitio web, una app o un juego para recrear, escribe la dirección, escoge Clean room o Deep, di qué quieres y presiona Start" width="100%"><br>
       <sub><b>Make:</b> elige qué recrear, di qué quieres y presiona Start.</sub>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/images/project-game.png" alt="Un proyecto de juego de serpiente terminado, con todos sus pasos hechos y un botón Play the game" width="100%"><br>
+      <img src="../docs/images/project-game.png" alt="Un proyecto de juego de serpiente terminado, con todos sus pasos hechos y un botón Play the game" width="100%"><br>
       <sub><b>Ready:</b> juega, o pide cambios abajo.</sub>
     </td>
   </tr>
@@ -149,13 +149,13 @@ sistema operativo: no aísla tu computadora. Un agente de programación que ejec
 como tú, y lo que puede leer, escribir o ejecutar depende de sus propios permisos. Cuáles de las
 herramientas propias de un agente puede rechazar Craft Anything cambia según el agente; para las
 herramientas de Claude Code en chats y preguntas, ver
-[`docs/claude-code.md`](docs/claude-code.md).
+[`docs/claude-code.md`](../docs/claude-code.md).
 
 Cámbialo en la barra de título o en Settings, con `settings_set deep_mode true`, o para una sola
 ejecución de CLI con `--deep` (o `--clean-room`).
 
 <p align="center">
-  <img src="docs/images/workbench.png" alt="El banco de trabajo Advanced: una lista de funciones, pseudo-C de la función seleccionada, el agente respondiendo una pregunta con una llamada a herramienta y el registro de evidencia" width="100%">
+  <img src="../docs/images/workbench.png" alt="El banco de trabajo Advanced: una lista de funciones, pseudo-C de la función seleccionada, el agente respondiendo una pregunta con una llamada a herramienta y el registro de evidencia" width="100%">
   <br>
   <sub><b>Advanced:</b> funciones, pseudo-C, el agente y la evidencia detrás de cada respuesta.</sub>
 </p>
@@ -167,7 +167,7 @@ ejecución de CLI con `--deep` (o `--clean-room`).
 Construir necesita un agente de programación en tu computadora. **Claude Code** es el primero con
 soporte: Craft Anything ejecuta tu propio programa `claude`, sin modificar, que usa tu propio inicio
 de sesión; Craft Anything nunca ve ni maneja tu cuenta. Tu uso se rige por tu propio acuerdo con
-Anthropic. Ver [docs/claude-code.md](docs/claude-code.md) para el cómo y el porqué. Existe un
+Anthropic. Ver [docs/claude-code.md](../docs/claude-code.md) para el cómo y el porqué. Existe un
 adaptador para Codex, pero todavía no se ha verificado en una instalación real. **GitHub Copilot**
 puede usar tu CLI de Copilot instalada a través de ACP: inicia sesión aparte con `copilot login`.
 Otros agentes que hablan ACP (Gemini CLI, Qwen Code, opencode, goose, Hermes, Maki) se pueden cambiar
@@ -201,7 +201,7 @@ sitios web, firmware, capturas de paquetes, bases de datos y archivos de juegos.
 decodificadores, desensamblador y descompilador funcionan sin ningún programa externo; el modo Deep
 los usa todos, y Ghidra cuando está instalado. Impulsa la app de escritorio (egui), la CLI y el
 servidor MCP, y parte de él corre en el navegador como WebAssembly. La lista completa está en
-[docs/tools.md](docs/tools.md).
+[docs/tools.md](../docs/tools.md).
 
 <a id="get-started"></a>
 
@@ -262,9 +262,9 @@ solo lo saca de la lista.
 > - **Publicado:** hay releases públicos con instaladores para Windows, macOS, Linux y FreeBSD en la
 >   [página de Releases](https://github.com/storytold/craft-anything/releases); siguen siendo alfa.
 >
-> [docs/STATUS.md](docs/STATUS.md) tiene el detalle y cómo se comprobó cada parte,
-> [docs/tool-status.md](docs/tool-status.md) la lista herramienta por herramienta, y
-> [docs/ROADMAP.md](docs/ROADMAP.md) el plan, punto por punto. Abre issues, o cuéntanos qué se rompió
+> [docs/STATUS.md](../docs/STATUS.md) tiene el detalle y cómo se comprobó cada parte,
+> [docs/tool-status.md](../docs/tool-status.md) la lista herramienta por herramienta, y
+> [docs/ROADMAP.md](../docs/ROADMAP.md) el plan, punto por punto. Abre issues, o cuéntanos qué se rompió
 > en [Discord](https://discord.gg/artcraft).
 
 **Uso responsable.** Usa Craft Anything en software que sea tuyo o que tengas permiso de examinar.
@@ -376,7 +376,7 @@ El AppImage también lleva la CLI: ejecuta `<AppImage> --cli <comando>` (por eje
 
 | Compilación | Archivo | Notas |
 |---|---|---|
-| Visor de navegador | `craft-anything-web-<ver>.zip` | Dice qué es un archivo, en el navegador (el archivo nunca sale de él); aloja la carpeta en cualquier servidor web estático ([packaging/web/README.md](packaging/web/README.md)) |
+| Visor de navegador | `craft-anything-web-<ver>.zip` | Dice qué es un archivo, en el navegador (el archivo nunca sale de él); aloja la carpeta en cualquier servidor web estático ([packaging/web/README.md](../packaging/web/README.md)) |
 
 <br>
 
@@ -429,25 +429,25 @@ El AppImage también lleva la CLI: ejecuta `<AppImage> --cli <comando>` (por eje
 
 ## Licencia y créditos
 
-Craft Anything tiene licencia dual [MIT](LICENSE-MIT) o [Apache-2.0](LICENSE-APACHE), a tu elección.
-Copyright (c) 2026 ArtCraft Team and the Craft Anything contributors. Los avisos requeridos están en [NOTICE](NOTICE).
+Craft Anything tiene licencia dual [MIT](../LICENSE-MIT) o [Apache-2.0](../LICENSE-APACHE), a tu elección.
+Copyright (c) 2026 ArtCraft Team and the Craft Anything contributors. Los avisos requeridos están en [NOTICE](../NOTICE).
 
 Las tipografías, iconos, imágenes y otros recursos incluidos conservan sus propias licencias abiertas;
-cada uno aparece con su autor, origen y licencia en [ATTRIBUTION.md](ATTRIBUTION.md).
+cada uno aparece con su autor, origen y licencia en [ATTRIBUTION.md](../ATTRIBUTION.md).
 
 Las capturas muestran proyectos de ejemplo hechos para ellas: example.com, un juego de serpiente y un
 pequeño programa de calculadora.
 
-El nombre ArtCraft, la marca denominativa y los logotipos en [`docs/brand/`](docs/brand/) son marcas
+El nombre ArtCraft, la marca denominativa y los logotipos en [`docs/brand/`](../docs/brand/) son marcas
 del ArtCraft Team y no están cubiertos por esta licencia. Solo pueden usarse sin modificar y solo como
-parte de este repositorio y de Craft Anything, bajo [`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt).
+parte de este repositorio y de Craft Anything, bajo [`docs/brand/LICENSE-brand.txt`](../docs/brand/LICENSE-brand.txt).
 Los forks y las versiones modificadas deben eliminarlos.
 
 <p align="center">
-  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="docs/brand/artcraft-mark.svg" width="28"></a><br>
+  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="../docs/brand/artcraft-mark.svg" width="28"></a><br>
   <sub>Hecho por el equipo y la comunidad de <a href="https://getartcraft.com/">ArtCraft</a>.</sub>
 </p>
 
 ---
 
-<sub>Esta página es una traducción al español de [README.md](README.md). Si hay discrepancias, prevalece la versión en inglés.</sub>
+<sub>Esta página es una traducción al español de [README.md](../README.md). Si hay discrepancias, prevalece la versión en inglés.</sub>

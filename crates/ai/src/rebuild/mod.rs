@@ -895,6 +895,24 @@ impl Worker {
         })
     }
 
+    fn approve_tool(&self, ws: &Workspace, tool: &str, input: &Value) -> Result<Result<(), String>, ToolError> {
+        let (auto_mode, clean_room) = {
+            let session = self.engine.session();
+            (session.settings.auto_mode, session.clean_room())
+        };
+        let stop = self.stop.clone();
+        let mut waiting = || self.emit(RunEvent::Step { step: Step::Build, text: "Waiting for your OK…".into() });
+        craft_anything_engine::tools::interaction_tools::approve_with(
+            Some(Inbox::new(ws.inbox_dir())),
+            auto_mode,
+            clean_room,
+            tool,
+            input,
+            &|| stop.is_cancelled(),
+            &mut waiting,
+        )
+    }
+
     /// The editor for a game-engine stack. An engine that isn't ready stops the run before any
     /// work, with the way to get it.
     fn find_editor(&self, stack: &str) -> Result<Option<PathBuf>, ToolError> {
@@ -920,6 +938,14 @@ impl Worker {
         refuse_deep_session_reuse_in_clean_room(ws, &entry.config.model, &entry.options.args, deep)?;
         Ok(CliSpec {
             builder: Some(Builder { investigation: Some(ws.investigation_dir()), inbox: ws.inbox_dir() }),
+            runtime_tool_ids: self
+                .engine
+                .registry()
+                .all()
+                .iter()
+                .filter(|tool| matches!(tool.toolset, craft_anything_engine::Toolset::Custom(_)))
+                .map(|tool| tool.id.to_string())
+                .collect(),
             deep,
             targets,
             logs: Some(crate::failure_log::dir_in(&config_dir)),
@@ -1589,6 +1615,7 @@ impl Worker {
         let mut reply = String::new();
         let mut failed = None;
         let mut said = HashMap::new();
+        let mut tool_inputs: HashMap<String, Value> = HashMap::new();
         // An API builder's next tool (a decompile waiting on Ghidra, #1714) may already hold the
         // session when its last one finishes: the refresh waits for a free moment, so the loop
         // keeps reading what that tool says meanwhile.
@@ -1622,23 +1649,34 @@ impl Worker {
                     refresh_investigation(&mut self.shown().session(), ws);
                     refresh = false;
                 }
+                let mut already_emitted = false;
                 match &e {
                     AgentEvent::TextDelta { text } => reply.push_str(text),
-                    // Our own loop asks before tools that need consent. The Build tools are the
-                    // builder's job (they apply the approval policy themselves); nothing else runs.
+                    // Build tools apply the approval policy themselves. Other tools use the same
+                    // project policy and inbox as ACP builds before their consent is granted.
                     AgentEvent::ConsentNeeded { call_id, tool, .. } => {
                         if self.engine.registry().get(tool).is_some_and(|s| s.toolset == craft_anything_engine::Toolset::Build) {
                             agent.answer_consent(call_id, true);
                         } else {
-                            // Nobody was asked: say so, or the model invents a reason (#1938).
-                            agent.refuse_consent(call_id, &format!("{tool}: {BUILD_REFUSES_CONSENT}."));
+                            self.emit(RunEvent::Agent(e.clone()));
+                            already_emitted = true;
+                            let input = tool_inputs.get(call_id).unwrap_or(&Value::Null);
+                            match self.approve_tool(ws, tool, input) {
+                                Ok(Ok(())) => agent.answer_consent(call_id, true),
+                                Ok(Err(why)) => agent.refuse_consent(call_id, &format!("{tool}: {why}")),
+                                Err(error) => agent.refuse_consent(call_id, &format!("{tool}: approval failed: {}", error.message)),
+                            }
                         }
                     }
                     // Decided on the tool's own id (its CLI and `mcp__…__` names included).
-                    AgentEvent::ToolStarted { tool, .. }
-                        if self.engine.registry().canonical(tool) == Some(craft_anything_engine::tools::native_function::PSEUDOCODE_TOOL) =>
-                    {
-                        ws.manifest.decompiled = true
+                    AgentEvent::ToolStarted { call_id, tool, input } => {
+                        tool_inputs.insert(call_id.clone(), input.clone());
+                        if self.engine.registry().canonical(tool) == Some(craft_anything_engine::tools::native_function::PSEUDOCODE_TOOL) {
+                            ws.manifest.decompiled = true;
+                        }
+                    }
+                    AgentEvent::ToolFinished { call_id, .. } => {
+                        tool_inputs.remove(call_id);
                     }
                     AgentEvent::Error { message, remediation, .. } => failed = Some((message.clone(), remediation.clone())),
                     _ => {}
@@ -1649,7 +1687,7 @@ impl Worker {
                 }
                 // A saved session that isn't on this computer isn't the build failing: the turn
                 // starts a new one (or, with nothing to start it from, the run's error says why).
-                if !(matches!(e, AgentEvent::Error { .. }) && agent.session_lost()) {
+                if !already_emitted && !(matches!(e, AgentEvent::Error { .. }) && agent.session_lost()) {
                     self.emit(RunEvent::Agent(e));
                 }
                 if done {
@@ -1848,11 +1886,6 @@ fn run_outcome(result: Result<Result<String, ToolError>, Box<dyn std::any::Any +
         }
     }
 }
-
-/// What a builder on an API model is told when it calls a tool that needs consent outside the
-/// Build tools: the build refuses those itself, without asking the person (#1938).
-pub const BUILD_REFUSES_CONSENT: &str = "Nobody was asked: a build doesn't run tools that need the person's consent, so this one didn't run. \
-For a plugin's tool, the plugin's `consent` setting in the person's config.toml decides whether it needs consent";
 
 /// Checks in a row that may find the build not working before the run stops and asks for a new
 /// request. Each "Try again" used to start another `max_rounds` of checks, with nothing counting

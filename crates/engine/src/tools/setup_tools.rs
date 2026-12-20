@@ -27,7 +27,7 @@ pub fn specs() -> Vec<ToolSpec> {
         ToolSpec {
             id: "engines_install",
             title: "Install an engine",
-            summary: "Download and install an engine into Craft Anything's own folder: `ghidra` (Deep mode, with its Java), `godot`, or any engine with a pinned download (`adb`, `jadx`…). Every download is checked against its published SHA-256. Unity and Unreal need their vendors' installers and accounts: on Windows the installer (Unity Hub, the Epic Games Launcher) is downloaded, its publisher checked, and opened for the person; elsewhere they get the download page.",
+            summary: "Download and install an engine into Craft Anything's own folder: `ghidra` (Deep mode, with its Java), `godot`, `rea` (pinned `rea-agents@7.2.0`, requires Node.js 22.23.4+, 24.22.1+, or 26.12.1+), or any engine with a pinned download (`adb`, `jadx`…). Every pinned download is checked against its published SHA-256. Unity and Unreal need their vendors' installers and accounts: on Windows the installer (Unity Hub, the Epic Games Launcher) is downloaded, its publisher checked, and opened for the person; elsewhere they get the download page.",
             beginner: "Installs a helper program for you.",
             toolset: Toolset::Setup,
             effects: Effects::ACCESSES_NETWORK.union(Effects::WRITES_FILESYSTEM).union(Effects::LAUNCHES_PROCESS),
@@ -112,6 +112,17 @@ pub fn specs() -> Vec<ToolSpec> {
             requires: Requires::Nothing,
             input_schema: schema_of::<RemovePluginParams>,
             run: plugins_remove,
+        },
+        ToolSpec {
+            id: "plugins_capability_registry_show",
+            title: "Capability registry",
+            summary: "Show the canonical capability registry reconciling BreakItDown's built-in Rust tools with audited rea-agents@7.2.0 tools: counts, upstream versions, host REA availability, and deduplication dispositions (filterable by family or disposition).",
+            beginner: "Shows which tools are built in, added by REA, or hidden as duplicates.",
+            toolset: Toolset::Setup,
+            effects: Effects::READ_ONLY,
+            requires: Requires::Nothing,
+            input_schema: schema_of::<CapabilityRegistryParams>,
+            run: plugins_capability_registry_show,
         },
         ToolSpec {
             id: "engines_app_open",
@@ -345,6 +356,64 @@ fn plugins_remove(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, ToolEr
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+pub struct CapabilityRegistryParams {
+    /// Filter entries by REA tool family (e.g. `native`, `uefi`, `artifact`, `application`).
+    #[serde(default)]
+    pub family: Option<String>,
+    /// Filter entries by disposition: `all`, `exposed_unique`, `retained_distinct`, or `suppressed_duplicate`.
+    #[serde(default)]
+    pub disposition: Option<String>,
+}
+
+fn plugins_capability_registry_show(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, ToolError> {
+    use crate::capability_registry::{self, Disposition};
+    let p: CapabilityRegistryParams = parse_params(params)?;
+    let disp_filter = p.disposition.as_deref().map(|d| d.trim().to_ascii_lowercase());
+    if let Some(d) = disp_filter.as_deref()
+        && !matches!(d, "all" | "exposed_unique" | "retained_distinct" | "suppressed_duplicate")
+    {
+        return Err(ToolError::invalid(format!("Unknown disposition filter {d:?}."))
+            .with_remediation("Use all, exposed_unique, retained_distinct, or suppressed_duplicate."));
+    }
+    let fam_filter = p.family.as_deref().map(|f| f.trim().to_ascii_lowercase());
+    let c = capability_registry::counts();
+    let builtin_tools = crate::tools::all().len();
+    let rea_path = ctx.session.settings.engine_path("rea");
+    let entries: Vec<Value> = capability_registry::REA_CATALOG_AUDIT
+        .iter()
+        .filter(|e| fam_filter.as_deref().is_none_or(|f| e.family == f))
+        .filter(|e| match disp_filter.as_deref() {
+            Some("exposed_unique") => matches!(e.disposition, Disposition::ExposedUnique),
+            Some("retained_distinct") => matches!(e.disposition, Disposition::RetainedDistinct { .. }),
+            Some("suppressed_duplicate") => matches!(e.disposition, Disposition::SuppressedDuplicate { .. }),
+            _ => true,
+        })
+        .map(|e| serde_json::to_value(e).unwrap_or(Value::Null))
+        .collect();
+    Ok(ToolOutput::Value(json!({
+        "upstream": {
+            "craft_anything": capability_registry::CRAFT_ANYTHING_VERSION,
+            "rea": format!("rea-agents@{}", capability_registry::REA_VERSION),
+        },
+        "rea_provider": {
+            "installed": rea_path.is_some(),
+            "path": rea_path.map(|p| p.display().to_string()),
+            "expose_overlaps": ctx.session.settings.plugins.rea_expose_overlaps,
+        },
+        "counts": {
+            "builtin_tools": builtin_tools,
+            "rea_total_audited": c.rea_total_audited,
+            "rea_exposed_unique": c.rea_exposed_unique,
+            "rea_retained_distinct": c.rea_retained_distinct,
+            "rea_suppressed_duplicates": c.rea_suppressed_duplicates,
+            "combined_exposed_total": builtin_tools + c.rea_exposed_unique + c.rea_retained_distinct,
+        },
+        "entries": entries,
+    })))
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct RefreshParams {
     /// One plugin's id (default: every enabled plugin).
     #[serde(default)]
@@ -554,6 +623,10 @@ fn engines_install(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, ToolE
                 ctx.report(fraction, format!("Godot: {} of {} MB", mb(got), total.map_or("?".into(), |t| mb(t).to_string())));
             };
             game::install_godot(&store, Some(cancel), &progress)?
+        }
+        "rea" => {
+            let report = |m: &str| ctx.report(None, m.to_string());
+            craft_anything_engines::rea::install(&store, Some(cancel), &report)?
         }
         "unity" | "unreal" if game::installer(if id == "unity" { Builder::Unity } else { Builder::Unreal }).is_some() => {
             let b = if id == "unity" { Builder::Unity } else { Builder::Unreal };

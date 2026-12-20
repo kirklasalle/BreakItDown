@@ -3,20 +3,20 @@
 <p align="center">
   <a href="https://getartcraft.com/">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/brand/artcraft-logo-white.svg">
-      <img alt="ArtCraft" src="docs/brand/artcraft-logo.svg" width="200">
+      <source media="(prefers-color-scheme: dark)" srcset="../docs/brand/artcraft-logo-white.svg">
+      <img alt="ArtCraft" src="../docs/brand/artcraft-logo.svg" width="200">
     </picture>
   </a>
 </p>
 
 <p align="center">
-  <img src="assets/app-icon/hicolor/256x256/apps/ai.storyteller.craft-anything.png" width="128" height="128" alt="Craft Anything 图标：蓝色底块上雕刻的乌鸦">
+  <img src="../assets/app-icon/hicolor/256x256/apps/ai.storyteller.craft-anything.png" width="128" height="128" alt="Craft Anything 图标：蓝色底块上雕刻的乌鸦">
 </p>
 
 <h1 align="center">Craft Anything</h1>
 
 <p align="center">
-  <a href="README.md">English</a> · <a href="README.ja.md">日本語</a> · <b>简体中文</b> · <a href="README.zh-hant.md">繁體中文</a> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.it.md">Italiano</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.pt.md">Português</a> · <a href="README.th.md">ไทย</a> · <a href="README.tr.md">Türkçe</a>
+  <a href="../README.md">English</a> · <a href="README.ja.md">日本語</a> · <b>简体中文</b> · <a href="README.zh-hant.md">繁體中文</a> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.it.md">Italiano</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.pt.md">Português</a> · <a href="README.th.md">ไทย</a> · <a href="README.tr.md">Türkçe</a>
 </p>
 
 <p align="center">
@@ -45,7 +45,7 @@
 <br>
 
 <p align="center">
-  <img src="docs/images/project-website.png" alt="Craft Anything 里的一个网站项目：检查清单列出还不一致的地方和每页的相似度，构建方说它的版本已就绪，一张审批卡在跑命令前先征求同意，计划显示四步里已完成两步" width="100%">
+  <img src="../docs/images/project-website.png" alt="Craft Anything 里的一个网站项目：检查清单列出还不一致的地方和每页的相似度，构建方说它的版本已就绪，一张审批卡在跑命令前先征求同意，计划显示四步里已完成两步" width="100%">
   <br>
   <sub>一个网站项目：每项检查都说明构建成果有多像，规则之外的任何动作都要你批准，计划显示还剩什么没做。</sub>
 </p>
@@ -105,11 +105,11 @@
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/images/make.png" alt="Make 界面：选择要复刻的网站、应用或游戏，填入地址，选净室或深度模式，说出你要什么，按下 Start" width="100%"><br>
+      <img src="../docs/images/make.png" alt="Make 界面：选择要复刻的网站、应用或游戏，填入地址，选净室或深度模式，说出你要什么，按下 Start" width="100%"><br>
       <sub><b>Make：</b>选择要复刻什么，说出你要什么，按下 Start。</sub>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/images/project-game.png" alt="一个做完的贪吃蛇项目，所有步骤都完成了，还有一个“试玩游戏”按钮" width="100%"><br>
+      <img src="../docs/images/project-game.png" alt="一个做完的贪吃蛇项目，所有步骤都完成了，还有一个“试玩游戏”按钮" width="100%"><br>
       <sub><b>就绪：</b>试玩游戏，或者在下面提改动要求。</sub>
     </td>
   </tr>
@@ -134,7 +134,7 @@
 在标题栏或设置里切换，或执行 `settings_set deep_mode true`，或单次 CLI 运行时加 `--deep`（或 `--clean-room`）。
 
 <p align="center">
-  <img src="docs/images/workbench.png" alt="进阶模式的工作台：函数列表、所选函数的伪 C、用工具调用回答问题的 agent，以及证据台账" width="100%">
+  <img src="../docs/images/workbench.png" alt="进阶模式的工作台：函数列表、所选函数的伪 C、用工具调用回答问题的 agent，以及证据台账" width="100%">
   <br>
   <sub><b>进阶：</b>函数、伪 C、agent，以及每个答案背后的证据。</sub>
 </p>
@@ -143,7 +143,7 @@
 
 ## AI
 
-构建需要你电脑上有一个已登录的编码 agent。**Claude Code** 是首选支持对象：Craft Anything 运行你自己那份未经改动的 `claude` 程序，它用你自己的登录；Craft Anything 从不查看也不接触你的账号，你对它的使用适用你与 Anthropic 自己的协议。原因与做法见 [docs/claude-code.md](docs/claude-code.md)。Codex 适配器已存在，但还没在真实安装上验证过。提问和分析可选用 Anthropic、OpenAI、OpenRouter 以及本地 OpenAI 兼容服务（设置 → AI）。
+构建需要你电脑上有一个已登录的编码 agent。**Claude Code** 是首选支持对象：Craft Anything 运行你自己那份未经改动的 `claude` 程序，它用你自己的登录；Craft Anything 从不查看也不接触你的账号，你对它的使用适用你与 Anthropic 自己的协议。原因与做法见 [docs/claude-code.md](../docs/claude-code.md)。Codex 适配器已存在，但还没在真实安装上验证过。提问和分析可选用 Anthropic、OpenAI、OpenRouter 以及本地 OpenAI 兼容服务（设置 → AI）。
 
 <a id="built-for-agents"></a>
 
@@ -163,7 +163,7 @@ craft-anything-cli rebuild https://example.com "Recreate this website"
 
 ## 内部实现
 
-一个纯 Rust 的逆向工程引擎，314 个工具（引擎里 298 个，其余来自 AI 与设置层），覆盖原生程序、.NET、Java、Android、Apple、Electron/JavaScript、网站、固件、抓包、数据库和游戏文件。它自带的解码器、反汇编器和反编译器无需任何外部程序即可工作；深度模式会全部用上，装了 Ghidra 时也会使用它。它支撑着桌面应用（egui）、CLI 和 MCP 服务器，其中一部分还能以 WebAssembly 跑在浏览器里。完整清单在 [docs/tools.md](docs/tools.md)。
+一个纯 Rust 的逆向工程引擎，314 个工具（引擎里 298 个，其余来自 AI 与设置层），覆盖原生程序、.NET、Java、Android、Apple、Electron/JavaScript、网站、固件、抓包、数据库和游戏文件。它自带的解码器、反汇编器和反编译器无需任何外部程序即可工作；深度模式会全部用上，装了 Ghidra 时也会使用它。它支撑着桌面应用（egui）、CLI 和 MCP 服务器，其中一部分还能以 WebAssembly 跑在浏览器里。完整清单在 [docs/tools.md](../docs/tools.md)。
 
 <a id="get-started"></a>
 
@@ -211,8 +211,8 @@ craft-anything-cli rebuild - "Add a contact form" --project-folder "<your folder
 > - **部分可用：** 用 API 密钥和其他编码 agent 构建（已实现，尚未真机跑通），应用和游戏的行为检查，少数引擎工具只用替身测过。
 > - **接下来：** 第一次公开发布（Windows、macOS、Linux 和 FreeBSD 的安装包，以及浏览器查看器都已在 CI 里配好），然后是托管版。
 >
-> [docs/STATUS.md](docs/STATUS.md) 有细节和每部分的验证方式，[docs/tool-status.md](docs/tool-status.md) 是逐个工具的清单，
-> [docs/ROADMAP.md](docs/ROADMAP.md) 是逐项的计划。欢迎提 issue，或者到 [Discord](https://discord.gg/artcraft) 说哪里坏了。
+> [docs/STATUS.md](../docs/STATUS.md) 有细节和每部分的验证方式，[docs/tool-status.md](../docs/tool-status.md) 是逐个工具的清单，
+> [docs/ROADMAP.md](../docs/ROADMAP.md) 是逐项的计划。欢迎提 issue，或者到 [Discord](https://discord.gg/artcraft) 说哪里坏了。
 
 **负责地使用。** 请在你拥有或获准检查的软件上使用 Craft Anything。它绝不绕过 DRM、登录或反作弊。重建是依据证据复现布局、风格与行为；agent 被要求不得复制 logo、照片或文本，除非你确认你拥有它们或已获授权。
 
@@ -282,7 +282,7 @@ RISC-V（riscv64）：`craft-anything-<ver>-linux-riscv64.tar.gz`，只有 tarba
 
 | 构建 | 文件 | 说明 |
 |---|---|---|
-| 浏览器查看器 | `craft-anything-web-<ver>.zip` | 在浏览器里说明一个文件是什么（文件本身不离开浏览器）；把这个文件夹放到任意静态 Web 服务器上即可（[packaging/web/README.md](packaging/web/README.md)） |
+| 浏览器查看器 | `craft-anything-web-<ver>.zip` | 在浏览器里说明一个文件是什么（文件本身不离开浏览器）；把这个文件夹放到任意静态 Web 服务器上即可（[packaging/web/README.md](../packaging/web/README.md)） |
 
 <br>
 
@@ -334,22 +334,22 @@ RISC-V（riscv64）：`craft-anything-<ver>-linux-riscv64.tar.gz`，只有 tarba
 
 ## 许可与致谢
 
-Craft Anything 采用 [MIT](LICENSE-MIT) 或 [Apache-2.0](LICENSE-APACHE) 双许可，任你选择。
-Copyright (c) 2026 ArtCraft Team and the Craft Anything contributors ([CONTRIBUTORS.md](CONTRIBUTORS.md))。必需的声明在 [NOTICE](NOTICE)。
+Craft Anything 采用 [MIT](../LICENSE-MIT) 或 [Apache-2.0](../LICENSE-APACHE) 双许可，任你选择。
+Copyright (c) 2026 ArtCraft Team and the Craft Anything contributors ([CONTRIBUTORS.md](../CONTRIBUTORS.md))。必需的声明在 [NOTICE](../NOTICE)。
 
-随附的字体、图标、图片和其他资源各自保留其开源许可；每一项都在 [ATTRIBUTION.md](ATTRIBUTION.md) 里列出了作者、来源和许可。
+随附的字体、图标、图片和其他资源各自保留其开源许可；每一项都在 [ATTRIBUTION.md](../ATTRIBUTION.md) 里列出了作者、来源和许可。
 
 截图里展示的是为它们制作的示例项目：example.com、一个贪吃蛇游戏和一个小计算器程序。
 
-[`docs/brand/`](docs/brand/) 里的 ArtCraft 名称、标志图形和 logo 是 ArtCraft Team 的商标，不在本许可范围内。
+[`docs/brand/`](../docs/brand/) 里的 ArtCraft 名称、标志图形和 logo 是 ArtCraft Team 的商标，不在本许可范围内。
 它们只能在未作修改的前提下，作为本仓库和 Craft Anything 的一部分使用，并须遵守
-[`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt)。分支和修改版必须移除它们。
+[`docs/brand/LICENSE-brand.txt`](../docs/brand/LICENSE-brand.txt)。分支和修改版必须移除它们。
 
 <p align="center">
-  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="docs/brand/artcraft-mark.svg" width="28"></a><br>
+  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="../docs/brand/artcraft-mark.svg" width="28"></a><br>
   <sub>由 <a href="https://getartcraft.com/">ArtCraft</a> 团队与社区制作。</sub>
 </p>
 
 ---
 
-<sub>本页是 [README.md](README.md) 的简体中文翻译。如有出入，以英文版为准。</sub>
+<sub>本页是 [README.md](../README.md) 的简体中文翻译。如有出入，以英文版为准。</sub>

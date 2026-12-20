@@ -4443,7 +4443,7 @@ impl Conversation for AsksConsent {
         let ask = |id: &str, tool: &str| AgentEvent::ConsentNeeded { call_id: id.into(), tool: tool.into(), title: tool.into(), explanation: String::new() };
         self.events = vec![
             ask("1", "build_command_run"),
-            ask("2", "plugin_tool"),
+            ask("2", "rea_search_procedures"),
             AgentEvent::TurnDone { backend: "test".into(), input_tokens: 0, output_tokens: 0, tokens_unknown: false, cost_usd: None, cost_is_estimate: false },
         ];
     }
@@ -4463,8 +4463,7 @@ impl Conversation for AsksConsent {
     }
 }
 
-/// #1938: a tool outside the Build tools that needs consent is refused without a card, and the
-/// builder is told that nobody was asked and where a plugin's consent is set, not "the user said no".
+/// A tool outside the Build tools follows the project's other_tools approval policy.
 #[test]
 fn a_build_says_why_it_refused_a_tool_that_needs_consent() {
     let d = tempfile::tempdir().unwrap();
@@ -4495,7 +4494,180 @@ fn a_build_says_why_it_refused_a_tool_that_needs_consent() {
     assert_eq!(builder.allowed, ["1"], "the Build tools apply the approval policy themselves");
     let [(id, why)] = &builder.refused[..] else { panic!("{:?}", builder.refused) };
     assert_eq!(id, "2");
-    assert!(why.contains("plugin_tool") && why.contains("Nobody was asked") && why.contains("`consent`"), "{why}");
+    assert!(
+        why.contains("rea_search_procedures") && why.contains("Auto mode never allows") && why.contains("other_tools") && !why.contains("The person said no"),
+        "{why}"
+    );
+}
+
+/// A tool outside the Build tools follows the project's explicit other_tools refusal.
+#[test]
+fn a_build_refuses_a_plugin_tool_when_the_project_refuses_other_tools() {
+    let d = tempfile::tempdir().unwrap();
+    let mut ws = Workspace::create(d.path(), "Sim", "Recreate this game", TargetRef::None).unwrap();
+    ws.set_person(|m| {
+        m.approvals.insert(craft_anything_engine::workspace::ActionKind::OtherTools, craft_anything_engine::workspace::Approval::Refuse);
+    })
+    .unwrap();
+    let (tx, _rx) = std::sync::mpsc::channel();
+    let mut w = Worker {
+        wake: Default::default(),
+        engine: Arc::new(Engine::new(craft_anything_engine::testing::session())),
+        tx,
+        stop: CancelToken::default(),
+        preview: Arc::default(),
+        seen: HashSet::new(),
+        inbox: Inbox::new(ws.inbox_dir()),
+        editor: None,
+        notes: Arc::default(),
+        feed: Arc::new(Mutex::new(feed::FeedLog::open(&ws))),
+        keys: crate::KeyStore::file_only(ws.root.join("keys.toml")),
+        kept_checks: Mutex::default(),
+        long_step: Default::default(),
+        assets: false,
+        usage: None,
+        self_check: None,
+        reset_progress_after_notes: false,
+        taken_in_turn: Vec::new(),
+    };
+    let mut builder = AsksConsent::default();
+    w.turn(&mut ws, &mut builder, "Build it.", true, None).unwrap();
+    assert_eq!(builder.allowed, ["1"], "the Build tools apply the approval policy themselves");
+    let [(id, why)] = &builder.refused[..] else { panic!("{:?}", builder.refused) };
+    assert_eq!(id, "2");
+    assert!(why.contains("rea_search_procedures") && why.contains("project refuses") && why.contains("other_tools"), "{why}");
+}
+
+#[test]
+fn a_build_can_use_a_plugin_tool_when_the_project_allows_other_tools() {
+    let d = tempfile::tempdir().unwrap();
+    let mut ws = Workspace::create(d.path(), "Sim", "Recreate this game", TargetRef::None).unwrap();
+    ws.set_person(|m| {
+        m.approvals.insert(craft_anything_engine::workspace::ActionKind::OtherTools, craft_anything_engine::workspace::Approval::Allow);
+    })
+    .unwrap();
+    let (tx, _rx) = std::sync::mpsc::channel();
+    let mut w = Worker {
+        wake: Default::default(),
+        engine: Arc::new(Engine::new(craft_anything_engine::testing::session())),
+        tx,
+        stop: CancelToken::default(),
+        preview: Arc::default(),
+        seen: HashSet::new(),
+        inbox: Inbox::new(ws.inbox_dir()),
+        editor: None,
+        notes: Arc::default(),
+        feed: Arc::new(Mutex::new(feed::FeedLog::open(&ws))),
+        keys: crate::KeyStore::file_only(ws.root.join("keys.toml")),
+        kept_checks: Mutex::default(),
+        long_step: Default::default(),
+        assets: false,
+        usage: None,
+        self_check: None,
+        reset_progress_after_notes: false,
+        taken_in_turn: Vec::new(),
+    };
+    let mut builder = AsksConsent::default();
+    w.turn(&mut ws, &mut builder, "Build it.", true, None).unwrap();
+    assert_eq!(builder.allowed, ["1", "2"]);
+    assert!(builder.refused.is_empty());
+}
+
+struct AsksConsentWithInput {
+    events: Vec<AgentEvent>,
+    allowed: Vec<String>,
+    refused: Vec<(String, String)>,
+}
+
+impl Conversation for AsksConsentWithInput {
+    fn send(&mut self, _text: &str) {
+        self.events = vec![
+            AgentEvent::ToolStarted {
+                call_id: "rea-1".into(),
+                tool: "rea_inspect_byte_entropy".into(),
+                input: json!({"path": "/tmp/sample.bin", "block_size": 4096}),
+            },
+            AgentEvent::ConsentNeeded {
+                call_id: "rea-1".into(),
+                tool: "rea_inspect_byte_entropy".into(),
+                title: "REA byte entropy".into(),
+                explanation: "Needs approval".into(),
+            },
+            AgentEvent::TurnDone { backend: "test".into(), input_tokens: 0, output_tokens: 0, tokens_unknown: false, cost_usd: None, cost_is_estimate: false },
+        ];
+    }
+    fn poll(&mut self) -> Vec<AgentEvent> {
+        std::mem::take(&mut self.events)
+    }
+    fn answer_consent(&mut self, call_id: &str, allow: bool) {
+        assert!(allow);
+        self.allowed.push(call_id.into());
+    }
+    fn refuse_consent(&mut self, call_id: &str, why: &str) {
+        self.refused.push((call_id.into(), why.into()));
+    }
+    fn stop(&mut self) {}
+    fn is_busy(&self) -> bool {
+        !self.events.is_empty()
+    }
+}
+
+#[test]
+fn a_build_passes_tool_started_input_to_plugin_tool_approval() {
+    let d = tempfile::tempdir().unwrap();
+    let mut ws = Workspace::create(d.path(), "Sim", "Recreate this game", TargetRef::None).unwrap();
+    ws.set_person(|m| {
+        m.approvals.insert(craft_anything_engine::workspace::ActionKind::OtherTools, craft_anything_engine::workspace::Approval::Ask);
+    })
+    .unwrap();
+    let inbox_dir = ws.inbox_dir();
+    let stop = CancelToken::default();
+    let (tx, rx) = std::sync::mpsc::channel();
+    let mut w = Worker {
+        wake: Default::default(),
+        engine: Arc::new(Engine::new(craft_anything_engine::testing::session())),
+        tx,
+        stop: stop.clone(),
+        preview: Arc::default(),
+        seen: HashSet::new(),
+        inbox: Inbox::new(inbox_dir.clone()),
+        editor: None,
+        notes: Arc::default(),
+        feed: Arc::new(Mutex::new(feed::FeedLog::open(&ws))),
+        keys: crate::KeyStore::file_only(ws.root.join("keys.toml")),
+        kept_checks: Mutex::default(),
+        long_step: Default::default(),
+        assets: false,
+        usage: None,
+        self_check: None,
+        reset_progress_after_notes: false,
+        taken_in_turn: Vec::new(),
+    };
+    let answerer = std::thread::spawn(move || {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        while std::time::Instant::now() < deadline {
+            if let Some(req) = Inbox::new(inbox_dir.clone()).pending().into_iter().next() {
+                let detail = req.detail.clone();
+                Inbox::new(inbox_dir).answer(&req.id, &craft_anything_engine::inbox::Answer { allow: Some(true), ..Default::default() }).unwrap();
+                return detail;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        stop.cancel();
+        String::new()
+    });
+    let mut builder = AsksConsentWithInput { events: Vec::new(), allowed: Vec::new(), refused: Vec::new() };
+    w.turn(&mut ws, &mut builder, "Build it.", true, None).unwrap();
+    let detail = answerer.join().unwrap();
+    assert!(detail.contains("/tmp/sample.bin") && detail.contains("4096"), "expected real ToolStarted input in approval detail, got: {detail}");
+    assert_eq!(builder.allowed, ["rea-1"]);
+    assert!(builder.refused.is_empty());
+    let events: Vec<RunEvent> = rx.try_iter().collect();
+    let consent_pos = events.iter().position(|e| matches!(e, RunEvent::Agent(AgentEvent::ConsentNeeded { call_id, .. }) if call_id == "rea-1"));
+    let waiting_pos = events.iter().position(|e| matches!(e, RunEvent::Step { step: Step::Build, text } if text.contains("Waiting for your OK")));
+    let consent_count = events.iter().filter(|e| matches!(e, RunEvent::Agent(AgentEvent::ConsentNeeded { call_id, .. }) if call_id == "rea-1")).count();
+    assert_eq!(consent_count, 1, "ConsentNeeded must be emitted exactly once");
+    assert!(matches!((consent_pos, waiting_pos), (Some(c), Some(wt)) if c < wt), "ConsentNeeded must precede Waiting for your OK step: {events:?}");
 }
 
 /// A later request's run, reading the project from disk, reminds only a builder that never

@@ -1,20 +1,20 @@
 <p align="center">
   <a href="https://getartcraft.com/">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/brand/artcraft-logo-white.svg">
-      <img alt="ArtCraft" src="docs/brand/artcraft-logo.svg" width="200">
+      <source media="(prefers-color-scheme: dark)" srcset="../docs/brand/artcraft-logo-white.svg">
+      <img alt="ArtCraft" src="../docs/brand/artcraft-logo.svg" width="200">
     </picture>
   </a>
 </p>
 
 <p align="center">
-  <img src="assets/app-icon/hicolor/256x256/apps/ai.storyteller.craft-anything.png" width="128" height="128" alt="Craft Anything 圖示：藍色方塊上一隻版畫風格的渡鴉">
+  <img src="../assets/app-icon/hicolor/256x256/apps/ai.storyteller.craft-anything.png" width="128" height="128" alt="Craft Anything 圖示：藍色方塊上一隻版畫風格的渡鴉">
 </p>
 
 <h1 align="center">Craft Anything</h1>
 
 <p align="center">
-  <a href="README.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh.md">简体中文</a> · <b>繁體中文</b> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.it.md">Italiano</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.pt.md">Português</a> · <a href="README.th.md">ไทย</a> · <a href="README.tr.md">Türkçe</a>
+  <a href="../README.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh.md">简体中文</a> · <b>繁體中文</b> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.it.md">Italiano</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.pt.md">Português</a> · <a href="README.th.md">ไทย</a> · <a href="README.tr.md">Türkçe</a>
 </p>
 
 <p align="center">
@@ -43,7 +43,7 @@
 <br>
 
 <p align="center">
-  <img src="docs/images/project-website.png" alt="Craft Anything 中的網站專案：檢查結果列出還有哪些地方不一致、每個頁面有多相似，建置助手表示它的版本已就緒，一張核准卡在執行指令前先詢問，計畫顯示四個步驟已完成兩個" width="100%">
+  <img src="../docs/images/project-website.png" alt="Craft Anything 中的網站專案：檢查結果列出還有哪些地方不一致、每個頁面有多相似，建置助手表示它的版本已就緒，一張核准卡在執行指令前先詢問，計畫顯示四個步驟已完成兩個" width="100%">
   <br>
   <sub>網站專案：每次檢查都會說明成果有多相似，規則以外的動作都要經過你核准，計畫則顯示還剩下什麼。</sub>
 </p>
@@ -103,11 +103,11 @@
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/images/make.png" alt="製作畫面：選擇要重建網站、應用程式或遊戲，輸入網址，選擇淨室或深度，說出你想要什麼，然後按「開始」" width="100%"><br>
+      <img src="../docs/images/make.png" alt="製作畫面：選擇要重建網站、應用程式或遊戲，輸入網址，選擇淨室或深度，說出你想要什麼，然後按「開始」" width="100%"><br>
       <sub><b>製作：</b>選擇要重建什麼、說出你想要什麼，然後按「開始」。</sub>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/images/project-game.png" alt="已完成的貪食蛇遊戲專案：所有步驟都已完成，並有「執行遊戲」按鈕" width="100%"><br>
+      <img src="../docs/images/project-game.png" alt="已完成的貪食蛇遊戲專案：所有步驟都已完成，並有「執行遊戲」按鈕" width="100%"><br>
       <sub><b>就緒：</b>開始玩遊戲，或在下方提出修改。</sub>
     </td>
   </tr>
@@ -140,13 +140,13 @@
 它不會隔離你的電腦。你執行的程式設計代理仍然以你的身分行動，
 它能讀取、寫入或執行什麼，取決於它自己的權限。Craft Anything 能拒絕代理自身的哪些工具，
 因代理而異；關於 Claude Code 在聊天與提問中的工具，請參閱
-[`docs/claude-code.md`](docs/claude-code.md)。
+[`docs/claude-code.md`](../docs/claude-code.md)。
 
 可在標題列或「設定」中切換，也可以用 `settings_set deep_mode true`，或只針對單次 CLI 執行加上
 `--deep`（或 `--clean-room`）。
 
 <p align="center">
-  <img src="docs/images/workbench.png" alt="進階工作臺：函式清單、所選函式的 C 偽程式碼、代理透過工具呼叫回答問題，以及證據紀錄" width="100%">
+  <img src="../docs/images/workbench.png" alt="進階工作臺：函式清單、所選函式的 C 偽程式碼、代理透過工具呼叫回答問題，以及證據紀錄" width="100%">
   <br>
   <sub><b>進階：</b>函式、C 偽程式碼、代理，以及每個答案背後的證據。</sub>
 </p>
@@ -156,7 +156,7 @@
 建置需要你的電腦上有程式設計代理。目前優先支援 **Claude Code**：Craft Anything
 執行的是你自己那份未經修改的 `claude` 程式，使用你自己的登入；Craft Anything
 從不會看到或經手你的帳號。你的使用受你自己與 Anthropic 之間的協議規範。
-原因與做法請見 [docs/claude-code.md](docs/claude-code.md)。
+原因與做法請見 [docs/claude-code.md](../docs/claude-code.md)。
 Codex 轉接器已經存在，但還沒在實際安裝上驗證過。**GitHub Copilot** 可以透過 ACP 使用你已安裝的
 Copilot CLI：請另外用 `copilot login` 登入。其他支援 ACP 的代理（Gemini CLI、
 Qwen Code、opencode、goose、Hermes、Maki）可以依後端各自切換過去；其中只有 Maki
@@ -185,7 +185,7 @@ craft-anything-cli rebuild https://example.com "Recreate this website"
 韌體、封包擷取檔、資料庫與遊戲檔案。
 它自有的解碼器、反組譯器與反編譯器不需要任何外部程式就能運作；深度模式會用上全部，已安裝 Ghidra 時也會一併使用。
 它驅動桌面應用程式（egui）、CLI 與 MCP 伺服器，其中部分功能也能以 WebAssembly
-在瀏覽器中執行。完整清單請見 [docs/tools.md](docs/tools.md)。
+在瀏覽器中執行。完整清單請見 [docs/tools.md](../docs/tools.md)。
 
 ## <a id="get-started"></a>開始使用
 
@@ -241,9 +241,9 @@ craft-anything-cli rebuild - "Add a contact form" --project-folder "<your folder
 >   已發布在 [Releases 頁面](https://github.com/storytold/craft-anything/releases)；
 >   這些版本仍屬 alpha。
 >
-> [docs/STATUS.md](docs/STATUS.md) 有詳細說明以及每個部分的檢查方式，
-> [docs/tool-status.md](docs/tool-status.md) 是逐一列出工具的檢查清單，
-> [docs/ROADMAP.md](docs/ROADMAP.md) 則是逐項列出的計畫。歡迎提出 issue，
+> [docs/STATUS.md](../docs/STATUS.md) 有詳細說明以及每個部分的檢查方式，
+> [docs/tool-status.md](../docs/tool-status.md) 是逐一列出工具的檢查清單，
+> [docs/ROADMAP.md](../docs/ROADMAP.md) 則是逐項列出的計畫。歡迎提出 issue，
 > 或到 [Discord](https://discord.gg/artcraft) 告訴我們哪裡壞了。
 
 **負責任地使用。** 請只在你擁有或獲准檢查的軟體上使用 Craft Anything。它絕不會繞過 DRM、
@@ -350,7 +350,7 @@ AppImage 也內含 CLI：執行 `<AppImage> --cli <command>`（例如 MCP 用戶
 
 | 建置 | 檔案 | 說明 |
 |---|---|---|
-| 瀏覽器檢視器 | `craft-anything-web-<ver>.zip` | 在瀏覽器裡告訴你一個檔案是什麼（檔案不會離開瀏覽器）；可把資料夾放到任何靜態網頁伺服器上（[packaging/web/README.md](packaging/web/README.md)） |
+| 瀏覽器檢視器 | `craft-anything-web-<ver>.zip` | 在瀏覽器裡告訴你一個檔案是什麼（檔案不會離開瀏覽器）；可把資料夾放到任何靜態網頁伺服器上（[packaging/web/README.md](../packaging/web/README.md)） |
 
 <br>
 
@@ -401,23 +401,23 @@ AppImage 也內含 CLI：執行 `<AppImage> --cli <command>`（例如 MCP 用戶
 
 ## <a id="license-and-credits"></a>授權與致謝
 
-Craft Anything 採用 [MIT](LICENSE-MIT) 或 [Apache-2.0](LICENSE-APACHE) 雙重授權，由你擇一適用。
-Copyright (c) 2026 ArtCraft Team and the Craft Anything contributors. 必要的聲明請見 [NOTICE](NOTICE)。
+Craft Anything 採用 [MIT](../LICENSE-MIT) 或 [Apache-2.0](../LICENSE-APACHE) 雙重授權，由你擇一適用。
+Copyright (c) 2026 ArtCraft Team and the Craft Anything contributors. 必要的聲明請見 [NOTICE](../NOTICE)。
 
-隨附的字型、圖示、圖片與其他素材各自保有其開放授權；每一項的作者、來源與授權都列在 [ATTRIBUTION.md](ATTRIBUTION.md) 中。
+隨附的字型、圖示、圖片與其他素材各自保有其開放授權；每一項的作者、來源與授權都列在 [ATTRIBUTION.md](../ATTRIBUTION.md) 中。
 
 截圖中展示的是為截圖製作的範例專案：example.com、一個貪食蛇遊戲，以及一個小型計算機程式。
 
-[`docs/brand/`](docs/brand/) 中的 ArtCraft 名稱、文字標誌與標誌圖案是 ArtCraft Team 的商標，
+[`docs/brand/`](../docs/brand/) 中的 ArtCraft 名稱、文字標誌與標誌圖案是 ArtCraft Team 的商標，
 不在本授權範圍內。它們只能在未經修改的情況下，作為本儲存庫與 Craft Anything 的一部分使用，
-並須遵守 [`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt)。
+並須遵守 [`docs/brand/LICENSE-brand.txt`](../docs/brand/LICENSE-brand.txt)。
 分支（fork）與修改版本必須移除它們。
 
 <p align="center">
-  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="docs/brand/artcraft-mark.svg" width="28"></a><br>
+  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="../docs/brand/artcraft-mark.svg" width="28"></a><br>
   <sub>由 <a href="https://getartcraft.com/">ArtCraft</a> 團隊與社群製作。</sub>
 </p>
 
 ---
 
-<sub>本頁是 [README.md](README.md) 的繁體中文翻譯；內容如有出入，以英文版為準。</sub>
+<sub>本頁是 [README.md](../README.md) 的繁體中文翻譯；內容如有出入，以英文版為準。</sub>

@@ -11,10 +11,20 @@
   <img src="assets/app-icon/hicolor/256x256/apps/ai.storyteller.craft-anything.png" width="128" height="128" alt="Craft Anything icon: an engraved raven on a blue tile">
 </p>
 
-<h1 align="center">Craft Anything</h1>
+<h1 align="center">BreakItDown (Craft Anything Fork + REA Provider)</h1>
+
+> [!NOTE]
+> **BreakItDown** is a maintained fork of [Craft Anything](https://github.com/storytold/craft-anything)
+> (`v0.7.0`, `MIT OR Apache-2.0`) that integrates [REA](https://github.com/morluto/rea)
+> (`rea-agents@7.2.0`, `MIT`) over its supported local MCP stdio boundary (`rea --mcp`).
+> All **289** REA tools are audited in the canonical capability registry (`plugins_capability_registry_show`):
+> **70** unique and **13** materially distinct REA tools are exposed alongside **314** built-in Rust
+> tools (**397** deduplicated tools total), while **206** 1:1 overlaps route to one canonical built-in
+> provider. See [docs/breakitdown-architecture.md](docs/breakitdown-architecture.md) and
+> [NOTICE.md](NOTICE.md).
 
 <p align="center">
-  <b>English</b> · <a href="README.ja.md">日本語</a> · <a href="README.zh.md">简体中文</a> · <a href="README.zh-hant.md">繁體中文</a> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.it.md">Italiano</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.pt.md">Português</a> · <a href="README.th.md">ไทย</a> · <a href="README.tr.md">Türkçe</a>
+  <b>English</b> · <a href="language/README.ja.md">日本語</a> · <a href="language/README.zh.md">简体中文</a> · <a href="language/README.zh-hant.md">繁體中文</a> · <a href="language/README.ko.md">한국어</a> · <a href="language/README.es.md">Español</a> · <a href="language/README.fr.md">Français</a> · <a href="language/README.it.md">Italiano</a> · <a href="language/README.vi.md">Tiếng Việt</a> · <a href="language/README.pt.md">Português</a> · <a href="language/README.th.md">ไทย</a> · <a href="language/README.tr.md">Türkçe</a>
 </p>
 
 <p align="center">

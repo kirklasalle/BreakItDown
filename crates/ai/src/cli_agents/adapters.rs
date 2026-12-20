@@ -109,6 +109,11 @@ pub trait AgentAdapter: Send + Sync {
     fn acp_options(&self, options: &BackendOptions, _access: Access) -> Vec<String> {
         options.args.clone()
     }
+    /// Include configured run-time MCP tools in an ACP agent's allowlist on a Deep build.
+    /// The caller still restricts them to builder runs whose MCP server uses `--all-tools`.
+    fn exposes_runtime_mcp_tools(&self) -> bool {
+        false
+    }
     /// Session-only MCP startup flags for an agent that needs more than `session/new`'s server
     /// list. Questions never receive these flags, and the person's saved config isn't changed.
     fn acp_mcp_options(&self, _mcp: &McpCommand) -> Vec<String> {

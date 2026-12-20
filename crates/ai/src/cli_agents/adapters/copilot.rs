@@ -57,6 +57,10 @@ impl AgentAdapter for Copilot {
         true
     }
 
+    fn exposes_runtime_mcp_tools(&self) -> bool {
+        true
+    }
+
     fn model_in_use(&self, options: Option<&BackendOptions>) -> Option<String> {
         // No override means the CLI's saved model, not an implicit request for `auto`.
         Some(options.and_then(|options| options.cli_model.clone()).unwrap_or_else(|| "Copilot CLI default".into()))
@@ -153,7 +157,6 @@ fn catalogue(metadata: &super::super::acp::ModelMetadata, options: &BackendOptio
 
 /// CLI-level names for our built-in tools and the progressive-toolset helpers. Read them from
 /// the same catalogues as the MCP server so new built-ins aren't lost to a handwritten list.
-/// Runtime plugin tools stay out until their exposure has its own restriction test.
 fn mcp_tools() -> String {
     let specs = craft_anything_engine::tools::all().into_iter().chain(crate::tools());
     let mut names: Vec<String> = specs.map(|spec| format!("{MCP_NAME}-{}", spec.id)).collect();

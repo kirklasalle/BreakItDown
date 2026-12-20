@@ -19,6 +19,7 @@ pub mod java;
 #[cfg(test)]
 mod known_roots_tests;
 pub mod mcp_client;
+pub mod rea;
 pub mod rizin;
 pub mod table;
 pub mod version;
@@ -153,12 +154,16 @@ fn in_path_setting(id: &str, p: &Path) -> Option<PathBuf> {
     })
 }
 
-/// An executable in a managed install folder: `<dir>/<exe>`, `<dir>/bin/<exe>` or
-/// `<dir>/support/<exe>`, in `dir` itself or in one of its sub-folders, newest version first (an
-/// archive unpacks into one top folder, often versioned: `ghidra_12.2_PUBLIC/support/…`; a
-/// folder of JDKs holds `java-8-…` beside `java-25-…`).
+/// An executable in a managed install folder: `<dir>/<exe>`, `<dir>/bin/<exe>`,
+/// `<dir>/support/<exe>`, or `<dir>/node_modules/.bin/<exe>`, in `dir` itself or in one of its
+/// sub-folders, newest version first (an archive unpacks into one top folder, often versioned:
+/// `ghidra_12.2_PUBLIC/support/…`; a folder of JDKs holds `java-8-…` beside `java-25-…`).
 pub(crate) fn in_managed(dir: &Path, exes: &[&str]) -> Option<PathBuf> {
-    let here = |d: &Path| exes.iter().flat_map(|exe| [d.join(exe), d.join("bin").join(exe), d.join("support").join(exe)]).find(|p| p.is_file());
+    let here = |d: &Path| {
+        exes.iter()
+            .flat_map(|exe| [d.join(exe), d.join("bin").join(exe), d.join("support").join(exe), d.join("node_modules").join(".bin").join(exe)])
+            .find(|p| p.is_file())
+    };
     // A JDK folder may keep its home one `Contents/Home` deeper (macOS, and the guided install
     // unpacks Temurin so), which `java::home_in` resolves.
     let found = |d: &Path| here(d).or_else(|| java::home_in(d).and_then(|home| here(&home)));
@@ -489,5 +494,33 @@ mod tests {
         // found path may lie in `Cellar`, still under the same prefix.
         assert!(e.package_paths.iter().any(|p| found.starts_with(p.prefix)), "{found:?} is not under a Homebrew prefix");
         assert_eq!(label, "Homebrew");
+    }
+
+    #[test]
+    fn rea_is_found_in_managed_store_and_folder_override() {
+        let exe = if cfg!(windows) { "rea.cmd" } else { "rea" };
+        let store = tempfile::tempdir().unwrap();
+        let bin = store.path().join("rea").join("node_modules").join(".bin").join(exe);
+        std::fs::create_dir_all(bin.parent().unwrap()).unwrap();
+        std::fs::write(&bin, b"stub").unwrap();
+        struct NoOverrides;
+        impl ToolPathLookup for NoOverrides {
+            fn override_for(&self, _: &str) -> Option<PathBuf> {
+                None
+            }
+        }
+        assert_eq!(locate_configured("rea", &NoOverrides, store.path()), Some(bin));
+
+        let custom = tempfile::tempdir().unwrap();
+        let custom_bin = custom.path().join("node_modules").join(".bin").join(exe);
+        std::fs::create_dir_all(custom_bin.parent().unwrap()).unwrap();
+        std::fs::write(&custom_bin, b"custom").unwrap();
+        struct CustomOverride(PathBuf);
+        impl ToolPathLookup for CustomOverride {
+            fn override_for(&self, id: &str) -> Option<PathBuf> {
+                (id == "rea").then(|| self.0.clone())
+            }
+        }
+        assert_eq!(locate_configured("rea", &CustomOverride(custom.path().to_path_buf()), store.path()), Some(custom_bin));
     }
 }

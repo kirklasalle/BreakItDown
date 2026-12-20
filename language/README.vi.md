@@ -3,20 +3,20 @@
 <p align="center">
   <a href="https://getartcraft.com/">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/brand/artcraft-logo-white.svg">
-      <img alt="ArtCraft" src="docs/brand/artcraft-logo.svg" width="200">
+      <source media="(prefers-color-scheme: dark)" srcset="../docs/brand/artcraft-logo-white.svg">
+      <img alt="ArtCraft" src="../docs/brand/artcraft-logo.svg" width="200">
     </picture>
   </a>
 </p>
 
 <p align="center">
-  <img src="assets/app-icon/hicolor/256x256/apps/ai.storyteller.craft-anything.png" width="128" height="128" alt="Biểu tượng Craft Anything: một con quạ khắc trên ô gạch xanh">
+  <img src="../assets/app-icon/hicolor/256x256/apps/ai.storyteller.craft-anything.png" width="128" height="128" alt="Biểu tượng Craft Anything: một con quạ khắc trên ô gạch xanh">
 </p>
 
 <h1 align="center">Craft Anything</h1>
 
 <p align="center">
-  <a href="README.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh.md">简体中文</a> · <a href="README.zh-hant.md">繁體中文</a> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.it.md">Italiano</a> · <b>Tiếng Việt</b> · <a href="README.pt.md">Português</a> · <a href="README.th.md">ไทย</a> · <a href="README.tr.md">Türkçe</a>
+  <a href="../README.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh.md">简体中文</a> · <a href="README.zh-hant.md">繁體中文</a> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.it.md">Italiano</a> · <b>Tiếng Việt</b> · <a href="README.pt.md">Português</a> · <a href="README.th.md">ไทย</a> · <a href="README.tr.md">Türkçe</a>
 </p>
 
 <p align="center">
@@ -45,7 +45,7 @@
 <br>
 
 <p align="center">
-  <img src="docs/images/project-website.png" alt="Một dự án website trong Craft Anything: danh sách kiểm tra liệt kê những điểm chưa khớp và mức độ giống nhau của từng trang, trình dựng báo phiên bản của nó đã sẵn sàng, một thẻ phê duyệt hỏi trước khi chạy lệnh, và kế hoạch hiển thị hai trong bốn bước đã xong" width="100%">
+  <img src="../docs/images/project-website.png" alt="Một dự án website trong Craft Anything: danh sách kiểm tra liệt kê những điểm chưa khớp và mức độ giống nhau của từng trang, trình dựng báo phiên bản của nó đã sẵn sàng, một thẻ phê duyệt hỏi trước khi chạy lệnh, và kế hoạch hiển thị hai trong bốn bước đã xong" width="100%">
   <br>
   <sub>Một dự án website: mỗi kiểm tra cho biết mức độ giống nhau của bản dựng, bạn phê duyệt mọi thứ ngoài quy tắc, và kế hoạch hiển thị những gì còn lại.</sub>
 </p>
@@ -106,11 +106,11 @@ hỏi bạn bằng lời lẽ đơn giản khi quyết định thuộc về bạ
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/images/make.png" alt="Màn hình Tạo: chọn một website, ứng dụng hay trò chơi để tái tạo, nhập địa chỉ, chọn Phòng sạch hoặc Chuyên sâu, nói điều bạn muốn rồi nhấn Start" width="100%"><br>
+      <img src="../docs/images/make.png" alt="Màn hình Tạo: chọn một website, ứng dụng hay trò chơi để tái tạo, nhập địa chỉ, chọn Phòng sạch hoặc Chuyên sâu, nói điều bạn muốn rồi nhấn Start" width="100%"><br>
       <sub><b>Tạo:</b> chọn thứ muốn tái tạo, nói điều bạn muốn, nhấn Start.</sub>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/images/project-game.png" alt="Một dự án trò chơi rắn đã hoàn thành, mọi bước đều xong và có nút Chơi trò chơi" width="100%"><br>
+      <img src="../docs/images/project-game.png" alt="Một dự án trò chơi rắn đã hoàn thành, mọi bước đều xong và có nút Chơi trò chơi" width="100%"><br>
       <sub><b>Sẵn sàng:</b> chơi trò chơi, hoặc yêu cầu thay đổi bên dưới.</sub>
     </td>
   </tr>
@@ -143,13 +143,13 @@ Phòng sạch là quy tắc về những gì Craft Anything cung cấp và từ 
 nó không cô lập máy tính của bạn. Một coding agent bạn chạy vẫn hành động với tư cách là bạn, và những gì nó có thể
 đọc, ghi hay chạy tùy thuộc vào quyền của chính nó. Mỗi công cụ riêng của agent mà Craft Anything có thể
 từ chối thì khác nhau theo từng agent; với các công cụ của Claude Code trong trò chuyện và câu hỏi, xem
-[`docs/claude-code.md`](docs/claude-code.md).
+[`docs/claude-code.md`](../docs/claude-code.md).
 
 Chuyển đổi trên thanh tiêu đề hoặc trong Cài đặt, bằng `settings_set deep_mode true`, hoặc cho một lần chạy CLI bằng
 `--deep` (hoặc `--clean-room`).
 
 <p align="center">
-  <img src="docs/images/workbench.png" alt="Bàn làm việc Nâng cao: danh sách hàm, mã giả C của hàm đang chọn, agent trả lời câu hỏi bằng một lời gọi công cụ, và sổ bằng chứng" width="100%">
+  <img src="../docs/images/workbench.png" alt="Bàn làm việc Nâng cao: danh sách hàm, mã giả C của hàm đang chọn, agent trả lời câu hỏi bằng một lời gọi công cụ, và sổ bằng chứng" width="100%">
   <br>
   <sub><b>Nâng cao:</b> hàm, mã giả C, agent và bằng chứng đằng sau mỗi câu trả lời.</sub>
 </p>
@@ -159,7 +159,7 @@ Chuyển đổi trên thanh tiêu đề hoặc trong Cài đặt, bằng `settin
 Việc dựng cần một coding agent trên máy tính của bạn. **Claude Code** được hỗ trợ trước tiên: Craft
 Anything chạy chương trình `claude` gốc, không chỉnh sửa của bạn, dùng tài khoản đăng nhập của chính bạn; Craft Anything
 không bao giờ thấy hay xử lý tài khoản của bạn. Việc bạn dùng nó thuộc thỏa thuận của riêng bạn với
-Anthropic. Xem [docs/claude-code.md](docs/claude-code.md) để biết cách làm và lý do. Đã có adapter cho Codex
+Anthropic. Xem [docs/claude-code.md](../docs/claude-code.md) để biết cách làm và lý do. Đã có adapter cho Codex
 nhưng chưa được kiểm chứng trên bản cài đặt thật. **GitHub Copilot** có thể dùng Copilot CLI đã cài đặt
 của bạn qua ACP: đăng nhập riêng bằng `copilot login`. Các agent khác nói được ACP (Gemini CLI,
 Qwen Code, opencode, goose, Hermes, Maki) có thể chuyển sang dùng nó theo từng backend; trong số đó, chỉ Maki đã
@@ -188,7 +188,7 @@ thiết lập) cho chương trình native, .NET, Java, Android, Apple, Electron/
 firmware, bản ghi gói tin, cơ sở dữ liệu và tệp trò chơi. Các bộ giải mã, trình hợp ngữ và
 trình dịch ngược của riêng nó hoạt động mà không cần chương trình bên ngoài nào; chế độ Chuyên sâu dùng tất cả,
 cùng Ghidra khi đã cài đặt. Nó vận hành ứng dụng desktop (egui), CLI và máy chủ MCP, và một phần chạy trong
-trình duyệt dưới dạng WebAssembly. Danh sách đầy đủ có trong [docs/tools.md](docs/tools.md).
+trình duyệt dưới dạng WebAssembly. Danh sách đầy đủ có trong [docs/tools.md](../docs/tools.md).
 
 ## <a id="bat-dau"></a>Bắt đầu
 
@@ -244,9 +244,9 @@ chỉ xóa nó khỏi danh sách.
 > - **Đã phát hành:** bản phát hành công khai với trình cài đặt cho Windows, macOS, Linux và FreeBSD được
 >   đăng trên [trang Releases](https://github.com/storytold/craft-anything/releases); chúng vẫn là alpha.
 >
-> [docs/STATUS.md](docs/STATUS.md) có chi tiết và cách từng phần được kiểm tra,
-> [docs/tool-status.md](docs/tool-status.md) có danh sách kiểm tra từng công cụ, và
-> [docs/ROADMAP.md](docs/ROADMAP.md) có kế hoạch, từng mục một. Hãy gửi issue, hoặc cho chúng tôi biết lỗi trên [Discord](https://discord.gg/artcraft).
+> [docs/STATUS.md](../docs/STATUS.md) có chi tiết và cách từng phần được kiểm tra,
+> [docs/tool-status.md](../docs/tool-status.md) có danh sách kiểm tra từng công cụ, và
+> [docs/ROADMAP.md](../docs/ROADMAP.md) có kế hoạch, từng mục một. Hãy gửi issue, hoặc cho chúng tôi biết lỗi trên [Discord](https://discord.gg/artcraft).
 
 **Sử dụng có trách nhiệm.** Dùng Craft Anything với phần mềm bạn sở hữu hoặc được phép kiểm tra. Nó không bao giờ
 vượt qua DRM, đăng nhập hay chống gian lận. Các bản tái dựng tái tạo bố cục, phong cách và hành vi từ bằng chứng;
@@ -353,7 +353,7 @@ AppImage cũng mang theo CLI: chạy `<AppImage> --cli <lệnh>` (ví dụ
 
 | Bản dựng | Tệp | Ghi chú |
 |---|---|---|
-| Trình xem trên trình duyệt | `craft-anything-web-<ver>.zip` | Cho biết một tệp là gì, ngay trong trình duyệt (tệp không bao giờ rời khỏi trình duyệt); lưu trữ thư mục trên bất kỳ máy chủ web tĩnh nào ([packaging/web/README.md](packaging/web/README.md)) |
+| Trình xem trên trình duyệt | `craft-anything-web-<ver>.zip` | Cho biết một tệp là gì, ngay trong trình duyệt (tệp không bao giờ rời khỏi trình duyệt); lưu trữ thư mục trên bất kỳ máy chủ web tĩnh nào ([packaging/web/README.md](../packaging/web/README.md)) |
 
 <br>
 
@@ -404,25 +404,25 @@ AppImage cũng mang theo CLI: chạy `<AppImage> --cli <lệnh>` (ví dụ
 
 ## <a id="giay-phep-va-ghi-cong"></a>Giấy phép và ghi công
 
-Craft Anything được cấp phép kép theo [MIT](LICENSE-MIT) hoặc [Apache-2.0](LICENSE-APACHE), tùy bạn chọn.
-Bản quyền (c) 2026 ArtCraft Team và các contributor của Craft Anything. Các thông báo bắt buộc có trong [NOTICE](NOTICE).
+Craft Anything được cấp phép kép theo [MIT](../LICENSE-MIT) hoặc [Apache-2.0](../LICENSE-APACHE), tùy bạn chọn.
+Bản quyền (c) 2026 ArtCraft Team và các contributor của Craft Anything. Các thông báo bắt buộc có trong [NOTICE](../NOTICE).
 
 Phông chữ, biểu tượng, hình ảnh và tài sản khác đi kèm giữ giấy phép mở riêng của chúng; từng tài sản được liệt kê
-kèm tác giả, nguồn và giấy phép trong [ATTRIBUTION.md](ATTRIBUTION.md).
+kèm tác giả, nguồn và giấy phép trong [ATTRIBUTION.md](../ATTRIBUTION.md).
 
 Ảnh chụp màn hình cho thấy các dự án mẫu được tạo ra cho chúng: example.com, một trò chơi rắn và một chương trình
 máy tính nhỏ.
 
-Tên ArtCraft, wordmark và logo trong [`docs/brand/`](docs/brand/) là thương hiệu của
+Tên ArtCraft, wordmark và logo trong [`docs/brand/`](../docs/brand/) là thương hiệu của
 ArtCraft Team và không thuộc giấy phép này. Chúng chỉ được dùng nguyên vẹn, và chỉ như
-một phần của kho lưu trữ này và Craft Anything, theo [`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt).
+một phần của kho lưu trữ này và Craft Anything, theo [`docs/brand/LICENSE-brand.txt`](../docs/brand/LICENSE-brand.txt).
 Fork và phiên bản sửa đổi phải gỡ bỏ chúng.
 
 <p align="center">
-  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="docs/brand/artcraft-mark.svg" width="28"></a><br>
+  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="../docs/brand/artcraft-mark.svg" width="28"></a><br>
   <sub>Được thực hiện bởi đội ngũ <a href="https://getartcraft.com/">ArtCraft</a> và cộng đồng.</sub>
 </p>
 
 ---
 
-<sub>Trang này là bản dịch tiếng Việt của [README.md](README.md). Nếu có khác biệt, bản tiếng Anh là bản chuẩn.</sub>
+<sub>Trang này là bản dịch tiếng Việt của [README.md](../README.md). Nếu có khác biệt, bản tiếng Anh là bản chuẩn.</sub>

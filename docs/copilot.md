@@ -93,6 +93,8 @@ CLI starts. Shared picker warnings name the configured agent rather than assumin
 Chat and builds use an explicit allowlist of Craft Anything's built-in engine and AI MCP tools.
 Copilot's native file, shell, web and delegation tools are not exposed. The MCP server enforces
 Clean room or Deep mode, and build tools retain Craft Anything's approval policy and inbox.
+On Deep builds only, configured runtime MCP plugin tools are also added to Copilot's allowlist;
+the MCP server exposes them only when their plugin is enabled and their tool is registered.
 Copilot's built-in MCP servers and custom-instruction loading are disabled for these runs;
 the person's own CLI configuration and credentials are not rewritten.
 

@@ -584,6 +584,13 @@ pub const ENGINES: &[ExternalEngine] = &[
         path_setting: true,
         install: Install::Pinned(VINEFLOWER_PINS),
     },
+    manual(
+        "rea",
+        "REA (rea-agents)",
+        "Extended target analysis (UEFI, DeviceTree, YARA, BAML, Protobuf, V8, BEAM, API contracts, hardening)",
+        &["rea", "rea-agents"],
+        &["rea.cmd", "rea-agents.cmd", "rea.exe"],
+    ),
 ];
 
 #[cfg(test)]

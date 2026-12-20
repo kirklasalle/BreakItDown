@@ -59,6 +59,40 @@ the next start its tools are offered everywhere, in a toolset of their own (MCP 
 - Tool ids are `<plugin id>_<tool name>`, lower-cased with `_` for anything else; a clash is skipped
   and logged.
 
+### REA analysis provider
+
+BreakItDown integrates [REA](https://github.com/morluto/rea) (`rea-agents@7.2.0`, `MIT`) through
+its supported local MCP stdio interface (`rea --mcp`); it does not copy or reimplement REA's
+analysis tools. See [BreakItDown Architecture](breakitdown-architecture.md) and [NOTICE.md](../NOTICE.md).
+
+- **Automatic seeded registration & deduplication:** When no `[[plugins.mcp]]` entry uses
+  `id = "rea"` (and outside isolated test sessions without `engines.tools.rea`), BreakItDown
+  loads the audited `rea-agents@7.2.0` catalog (`crates/engine/src/rea_catalog_seed.json`) into
+  the `rea` toolset without spawning Node.js until a tool is called. Of the 289 audited REA tools,
+  **70** unique tools and **13** materially distinct tools are exposed; **206** 1:1 overlaps route
+  to canonical built-in Rust tools. Set `plugins.rea_expose_overlaps = true` in `config.toml` to
+  expose suppressed overlaps, and run `plugins_capability_registry_show` to inspect counts,
+  dispositions, upstream versions, and host availability.
+- **Managed install & overrides:** Run `engines_install {"engine": "rea"}` (requires Node.js
+  `22.23.4+`, `24.22.1+`, or `26.12.1+`) to install pinned `rea-agents@7.2.0` into
+  `<engine_store>/rea`, or set `Settings → Engines → REA (rea-agents)` to an existing executable
+  or prefix folder. Missing installs report `available: false` cleanly through `Requires::Engine("rea")`.
+- **Evidence, errors, and untrusted content:** `structuredContent` is unwrapped into BreakItDown
+  content-addressed `Evidence` (preserving `subject.sha256`, `confidence`, `coverage`,
+  `limitations`, and `locations`), `carries_target_content` is propagated from REA's
+  `returnsTargetContent` contract and `_meta.provenance.untrusted_content`, and structured MCP
+  error codes/remediations are preserved.
+- **Approvals & Clean room:** REA tools stay off in Clean room mode and default to `consent = true`.
+  For API-backed rebuilds, consent requests route through the project's `other_tools` approval
+  policy and Inbox with the tool call's actual `ToolStarted` arguments (Ask in manual mode; Refuse
+  in Auto mode unless the project overrides `other_tools`). Copilot Deep builds can use registered
+  runtime plugin tools; Clean room builds and non-build chats do not receive them. See
+  [GitHub Copilot](copilot.md).
+
+An explicit `[[plugins.mcp]]` entry with `id = "rea"` overrides the default command/args/env or
+disables the provider (`enabled = false`). Run `plugins_refresh` for `rea` to replace the seeded
+catalog with a newer server's advertised tools.
+
 ## Plugins: WASM components
 
 A build with `--features wasm-plugins` (it compiles wasmtime, so it's off by default) also loads
