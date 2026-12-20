@@ -163,10 +163,14 @@ and a **differential conformance oracle**. For each capability family below:
 servers); BreakItDown ships 380+ native capabilities inside one static Rust binary and in the
 browser WASM build.
 
-## 6. Stage S4 — Unified Cross-Layer Evidence Graph (`crates/evidence-graph`, `L2`)
+## 6. Stage S4 — Unified Cross-Layer Evidence Graph (`crates/evidence-graph`, `L2`) *(Completed in `v0.11.0`)*
 
-Today tools emit independent content-addressed `Evidence` JSON records. Stage S4 introduces a
-deterministic, persistent graph index under `*.bid/graph/`:
+Status: **Completed (`v0.11.0`)** — Pure-Rust, zero-`unsafe`, `wasm32-unknown-unknown`-compatible
+`breakitdown-evidence-graph` (`crates/evidence-graph`) deterministically indexes project and session
+`Evidence` and `Unknown` records into persistent, SHA-256 tamper-verifiable graphs under
+`*.bid/graph/`, with strict Clean-Room taint isolation (`clean-evidence-graph.json` vs
+`evidence-graph.json`), published Draft 2020-12 schema
+[`docs/schemas/evidence-graph.schema.json`](schemas/evidence-graph.schema.json), and four engine tools:
 
 - **Typed nodes:** `Artifact`, `Symbol`, `DataSchema`, `Endpoint`, `UiState`, `Capability`, `Unknown`.
 - **Evidence-backed edges:** `Calls`, `ReadsSchema`, `ExposesEndpoint`, `RendersState`,

@@ -39,6 +39,11 @@ pub const TOOLS: &[&str] = &[
     "core_journal_read",
     "core_report_save",
     "core_report_write",
+    // Unified evidence graph (strictly filters to clean-room, non-target-content records).
+    "graph_build",
+    "graph_query",
+    "graph_trace_flow",
+    "graph_coverage_gaps",
     // Generated pictures and models, and the keys that pay for them.
     "assets_image_generate",
     "assets_model_generate",

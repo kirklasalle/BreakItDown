@@ -1,0 +1,298 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EvidenceGraph",
+  "description": "Versioned, content-addressed cross-layer evidence graph persisted under `*.bid/graph/`.",
+  "type": "object",
+  "properties": {
+    "clean_room_only": {
+      "description": "True when built strictly from clean-room, non-target-content records (`clean-evidence-graph.json`).",
+      "type": "boolean"
+    },
+    "edges": {
+      "description": "Edges sorted strictly by `id`. Every edge cites `>= 1` evidence ID and connects existing nodes.",
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/GraphEdge"
+      }
+    },
+    "graph_id": {
+      "description": "`eg_` + 64 lowercase hex SHA-256 of canonical `(version, clean_room_only, nodes, edges, unresolved)`.",
+      "type": "string"
+    },
+    "indexed_records": {
+      "description": "Sorted list of indexed `Evidence` and `Unknown` records (used for incremental delta updates).",
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/IndexedRecord"
+      }
+    },
+    "nodes": {
+      "description": "Nodes sorted strictly by `id`.",
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/GraphNode"
+      }
+    },
+    "unresolved": {
+      "description": "Unresolved references sorted strictly by `id`.",
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/UnresolvedReference"
+      }
+    },
+    "version": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "version",
+    "graph_id",
+    "clean_room_only"
+  ],
+  "$defs": {
+    "EdgeKind": {
+      "description": "Edge categories connecting typed nodes in the unified evidence graph.",
+      "type": "string",
+      "enum": [
+        "calls",
+        "reads_schema",
+        "exposes_endpoint",
+        "renders_state",
+        "triggers_request",
+        "validates_input",
+        "depends_on"
+      ]
+    },
+    "GraphConfidence": {
+      "description": "Confidence level mirroring [`breakitdown_evidence::Confidence`] with `JsonSchema`.",
+      "type": "string",
+      "enum": [
+        "inferred",
+        "derived",
+        "observed"
+      ]
+    },
+    "GraphEdge": {
+      "description": "One directed, evidence-backed relationship in the unified evidence graph.",
+      "type": "object",
+      "properties": {
+        "carries_target_content": {
+          "description": "True if any backing observation carried target-derived content.",
+          "type": "boolean"
+        },
+        "confidence": {
+          "$ref": "#/$defs/GraphConfidence"
+        },
+        "evidence_ids": {
+          "description": "Non-empty sorted, deduplicated list of backing `ev_...` or `unk_...` IDs.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "from": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/EdgeKind"
+        },
+        "locations": {
+          "description": "Bounded, sorted, deduplicated call/reference locations.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GraphLocation"
+          }
+        },
+        "to": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "from",
+        "to",
+        "kind",
+        "confidence",
+        "evidence_ids"
+      ]
+    },
+    "GraphLocation": {
+      "description": "Target location span mirroring [`breakitdown_evidence::Location`] with `JsonSchema`.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "value"
+      ]
+    },
+    "GraphNode": {
+      "description": "One typed node in the unified cross-layer evidence graph.",
+      "type": "object",
+      "properties": {
+        "attributes": {
+          "description": "Bounded, deterministic metadata attributes merged across observations.",
+          "type": "object",
+          "additionalProperties": true
+        },
+        "carries_target_content": {
+          "description": "True if any backing observation carried target-derived content.",
+          "type": "boolean"
+        },
+        "confidence": {
+          "$ref": "#/$defs/GraphConfidence"
+        },
+        "evidence_ids": {
+          "description": "Sorted, deduplicated backing `ev_...` or `unk_...` IDs.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "key": {
+          "description": "Canonical deduplication key (e.g. `endpoint:http:POST:/api/orders/{}`).",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/NodeKind"
+        },
+        "label": {
+          "description": "Readable label shown in queries and flow stories.",
+          "type": "string"
+        },
+        "layer": {
+          "description": "Logical architectural layer (`ui`, `js`, `ipc`, `api`, `network`, `storage`, `native`, `firmware`, `security`, `epistemic`).",
+          "type": "string"
+        },
+        "locations": {
+          "description": "Bounded, sorted, deduplicated target locations.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GraphLocation"
+          }
+        },
+        "target_sha256s": {
+          "description": "Sorted, deduplicated subject SHA-256 digests associated with this node.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "key",
+        "label",
+        "layer",
+        "confidence"
+      ]
+    },
+    "IndexedRecord": {
+      "description": "Fingerprint of an indexed `Evidence` (`revision = None`) or `Unknown` (`revision = Some(r)`).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "revision": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "NodeKind": {
+      "description": "Node categories in the unified cross-layer evidence graph.",
+      "type": "string",
+      "enum": [
+        "artifact",
+        "symbol",
+        "data_schema",
+        "endpoint",
+        "ui_state",
+        "capability",
+        "unknown"
+      ]
+    },
+    "UnresolvedReference": {
+      "description": "A dangling reference, unpaired IPC channel, unresolved indirect call, or exposed security check.",
+      "type": "object",
+      "properties": {
+        "carries_target_content": {
+          "type": "boolean"
+        },
+        "domain": {
+          "type": "string"
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "from_node": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "locations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GraphLocation"
+          }
+        },
+        "reason": {
+          "type": "string"
+        },
+        "reference_kind": {
+          "type": "string"
+        },
+        "target_hint": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "from_node",
+        "reference_kind",
+        "target_hint",
+        "domain",
+        "reason",
+        "evidence_ids"
+      ]
+    }
+  }
+}

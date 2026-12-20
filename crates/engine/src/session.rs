@@ -366,6 +366,7 @@ impl Session {
         self.clear_ledger();
         self.targets.clear();
         self.active = None;
+        crate::tools::graph_tools::clear_cache(self);
         crate::tools::investigation_tools::cache(self, crate::tools::investigation_tools::Investigation::default());
     }
 
@@ -425,6 +426,7 @@ impl Session {
         let switched = self.project.as_ref().is_some_and(|open| crate::workspace::normalized(&open.root) != crate::workspace::normalized(&project.root));
         if switched {
             self.clear_ledger();
+            crate::tools::graph_tools::clear_cache(self);
             // The old project's targets aren't this one's: a report would name them, and
             // save_annotations would write their annotations into this project's store.
             self.targets.clear();

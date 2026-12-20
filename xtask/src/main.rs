@@ -22,6 +22,7 @@ const LAYERS: &[(&str, u8)] = &[
     ("breakitdown-disasm", 1),
     ("breakitdown-js", 1),
     ("breakitdown-analysis", 2),
+    ("breakitdown-evidence-graph", 2),
     ("breakitdown-platform", 2),
     ("breakitdown-engines", 3),
     ("breakitdown-engine", 4),
@@ -32,7 +33,8 @@ const LAYERS: &[(&str, u8)] = &[
 ];
 
 /// Crates that must build for wasm32-unknown-unknown (static analysis in the browser).
-const WASM_CRATES: &[&str] = &["breakitdown-evidence", "breakitdown-formats", "breakitdown-disasm", "breakitdown-js", "breakitdown-analysis"];
+const WASM_CRATES: &[&str] =
+    &["breakitdown-evidence", "breakitdown-formats", "breakitdown-disasm", "breakitdown-js", "breakitdown-analysis", "breakitdown-evidence-graph"];
 
 /// UI toolkits only the UI layer may use.
 const UI_ONLY: &[&str] = &["egui", "eframe", "winit", "rfd", "egui_extras", "egui_kittest"];
@@ -343,6 +345,7 @@ fn schemas(root: &Path, check: bool) -> bool {
         ("self-test.schema.json", breakitdown_engine::self_test::self_test_schema()),
         ("ghidra-stopped.schema.json", breakitdown_engine::tools::deep::stop_schema()),
         ("pseudocode-export.schema.json", breakitdown_engine::tools::program_facts_tools::source_export_schema()),
+        ("evidence-graph.schema.json", breakitdown_engine::tools::graph_tools::evidence_graph_schema()),
     ];
     let mut ok = true;
     for (name, schema) in files {

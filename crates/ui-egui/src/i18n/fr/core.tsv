@@ -1552,3 +1552,7 @@ API & schema contracts	API & schema contracts
 Runtime bundles & bytecode	Runtime bundles & bytecode
 APK v1-v4 signatures & lineage	APK v1-v4 signatures & lineage
 Release exposure audit	Release exposure audit
+Build evidence graph	Build evidence graph
+Query evidence graph	Query evidence graph
+Trace cross-layer flow	Trace cross-layer flow
+Find evidence coverage gaps	Find evidence coverage gaps

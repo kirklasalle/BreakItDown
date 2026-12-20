@@ -97,7 +97,7 @@ impl Project {
         if root.exists() && std::fs::read_dir(root).map(|mut d| d.next().is_some()).unwrap_or(true) {
             return Err(ToolError::invalid(format!("{} already exists", root.display())).with_remediation("Pick a new folder name."));
         }
-        for sub in ["evidence", "unknowns", "annotations"] {
+        for sub in ["evidence", "unknowns", "annotations", "graph"] {
             std::fs::create_dir_all(root.join(sub)).map_err(|e| ToolError::io(root.display(), e))?;
         }
         let meta = ProjectMeta { name: name.to_string(), purpose, format_version: FORMAT_VERSION, allowed_tools: Vec::new() };
@@ -234,6 +234,50 @@ impl Project {
 
     pub fn is_allowed(&self, tool: &str) -> bool {
         self.meta.allowed_tools.iter().any(|t| t == tool)
+    }
+
+    /// Path to the persisted evidence graph for the requested Clean-Room partition.
+    /// Clean room and Deep mode never share a graph file.
+    pub fn graph_path(&self, clean_room: bool) -> PathBuf {
+        let name = if clean_room { "clean-evidence-graph.json" } else { "evidence-graph.json" };
+        self.root.join("graph").join(name)
+    }
+
+    /// Atomically persist an evidence graph into `<project>.bid/graph/`.
+    pub fn save_evidence_graph(&self, graph: &breakitdown_evidence_graph::EvidenceGraph) -> Result<(), ToolError> {
+        let dir = self.root.join("graph");
+        std::fs::create_dir_all(&dir).map_err(|e| ToolError::io(dir.display(), e))?;
+        let bytes = serde_json::to_vec_pretty(graph).map_err(|e| ToolError::internal(format!("serialising evidence graph: {e}")))?;
+        write_atomic(&self.graph_path(graph.clean_room_only), &bytes)
+    }
+
+    /// Load and integrity-check a persisted evidence graph (bounded to 128 MiB).
+    /// Returns `Ok(None)` when absent; fails if newer, mismatched taint mode, or tampered.
+    pub fn load_evidence_graph(&self, clean_room: bool) -> Result<Option<breakitdown_evidence_graph::EvidenceGraph>, ToolError> {
+        const MAX_GRAPH_BYTES: u64 = 128 * 1024 * 1024;
+        let path = self.graph_path(clean_room);
+        let bytes = match breakitdown_platform::fs::read_file_capped(&path, MAX_GRAPH_BYTES) {
+            Ok(b) => b,
+            Err(e) if e.code == ErrorCode::NotFound => return Ok(None),
+            Err(e) => return Err(e),
+        };
+        let graph: breakitdown_evidence_graph::EvidenceGraph =
+            serde_json::from_slice(&bytes).map_err(|e| ToolError::new(ErrorCode::BadSettings, format!("{}: {e}", path.display())))?;
+        if graph.version > breakitdown_evidence_graph::EVIDENCE_GRAPH_VERSION {
+            return Err(ToolError::unsupported(format!(
+                "Evidence graph format {} is newer than supported version {}.",
+                graph.version,
+                breakitdown_evidence_graph::EVIDENCE_GRAPH_VERSION
+            ))
+            .with_remediation("Update BreakItDown to open this evidence graph."));
+        }
+        if graph.clean_room_only != clean_room {
+            return Err(ToolError::new(ErrorCode::EvidenceHashMismatch, format!("Evidence graph taint mode mismatch in {}", path.display())));
+        }
+        if !graph.verify_id() {
+            return Err(ToolError::new(ErrorCode::EvidenceHashMismatch, format!("Evidence graph {} failed integrity check", path.display())));
+        }
+        Ok(Some(graph))
     }
 }
 

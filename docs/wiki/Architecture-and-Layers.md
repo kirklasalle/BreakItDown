@@ -17,7 +17,7 @@ flowchart TB
 ## Key Invariants
 
 - **Memory safety:** `unsafe_code = "forbid"` workspace-wide; no module allows `unsafe`.
-- **WASM-safe static core:** `L0`–`L2` (`evidence`, `formats`, `disasm`, `js`, `analysis`) build for
+- **WASM-safe static core:** `L0`–`L2` (`evidence`, `formats`, `disasm`, `js`, `analysis`, `evidence-graph`) build for
   `wasm32-unknown-unknown` (`cargo xtask wasm`).
 - **Self-contained dependencies (Stage S1):** Zero external `storytold` git dependencies. All 27
   `MIT OR Apache-2.0` format, codec, and protocol crates live under `vendor/craft-libs/crates/`.

@@ -116,12 +116,12 @@ fn capability_registry_reports_deduplicated_union_in_both_modes() {
         let res = &out["result"];
         assert_eq!(res["upstream"]["craft_anything"], capability_registry::CRAFT_ANYTHING_VERSION);
         assert_eq!(res["upstream"]["rea"], format!("rea-agents@{}", capability_registry::REA_VERSION));
-        assert_eq!(res["counts"]["builtin_tools"], 325);
+        assert_eq!(res["counts"]["builtin_tools"], 329);
         assert_eq!(res["counts"]["rea_total_audited"], 289);
         assert_eq!(res["counts"]["rea_exposed_unique"], 49);
         assert_eq!(res["counts"]["rea_retained_distinct"], 13);
         assert_eq!(res["counts"]["rea_suppressed_duplicates"], 227);
-        assert_eq!(res["counts"]["combined_exposed_total"], 387);
+        assert_eq!(res["counts"]["combined_exposed_total"], 391);
 
         let reg = engine.registry();
         assert!(reg.get("db_sqlite_show").is_some());
@@ -137,6 +137,10 @@ fn capability_registry_reports_deduplicated_union_in_both_modes() {
         assert!(reg.get("runtime_bundle_show").is_some());
         assert!(reg.get("mobile_apk_signing_show").is_some());
         assert!(reg.get("security_release_audit").is_some());
+        assert!(reg.get("graph_build").is_some());
+        assert!(reg.get("graph_query").is_some());
+        assert!(reg.get("graph_trace_flow").is_some());
+        assert!(reg.get("graph_coverage_gaps").is_some());
         assert!(reg.get("rea_inspect_sqlite_database").is_none());
         assert!(reg.get("rea_list_adb_devices").is_none());
         assert!(reg.get("rea_inspect_binary_hardening").is_none());

@@ -1,0 +1,16 @@
+[package]
+name = "breakitdown-evidence-graph"
+description = "Deterministic cross-layer evidence graph index, flow slicer, and coverage-gap analyzer for BreakItDown"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+breakitdown-evidence = { workspace = true }
+schemars = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

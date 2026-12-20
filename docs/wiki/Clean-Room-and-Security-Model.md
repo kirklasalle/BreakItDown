@@ -6,9 +6,11 @@
    refuses all REA tools and all built-in tools that read target internals, and blocks coding-agent
    actions that reach a local original's folder or fetch a target website. It does **not** isolate
    the host OS from external coding agents or installed package scripts.
-2. **Untrusted target content tagging:** Target-derived outputs set `Effects::CARRIES_TARGET_CONTENT`
+2. **Untrusted target content tagging & graph isolation:** Target-derived outputs set `Effects::CARRIES_TARGET_CONTENT`
    and `Evidence::carries_target_content = true`, instructing agents and UI consumers to treat target
-   strings and metadata as untrusted data rather than instructions.
+   strings and metadata as untrusted data rather than instructions. The Stage S4 evidence graph
+   strictly partitions `<project>.bid/graph/clean-evidence-graph.json` from
+   `evidence-graph.json` so Clean room never reads Deep-mode or target-content records.
 3. **External tool approvals (`other_tools`):** Every REA tool requires consent (`consent = true`).
    - API-backed rebuilds route `ConsentNeeded` events through `Worker::approve_tool` and Inbox
      permission cards with real `ToolStarted` arguments (never `null`).
