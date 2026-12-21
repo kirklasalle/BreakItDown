@@ -11,7 +11,7 @@ use breakitdown_engine::orchestration_schema::{
 };
 use breakitdown_engine::project::write_atomic;
 use breakitdown_engine::workspace::{ORCHESTRATION_REPORT_FILE, SPEC_FILE, VERIFIER_SUITE_FILE, Workspace};
-use breakitdown_engine::{CancelToken, Engine, Session, Toolset};
+use breakitdown_engine::{CallOptions, Caller, CancelToken, Engine, Session, Toolset};
 use breakitdown_evidence::{ErrorCode, ToolError};
 use breakitdown_evidence_graph::EvidenceGraph;
 use breakitdown_platform::fs::read_file_capped;
@@ -19,6 +19,7 @@ use breakitdown_spec::BehavioralBlueprint;
 use breakitdown_verifier::{CaseOutcome, VerificationGrade, suite};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+use serde_json::json;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -312,6 +313,14 @@ pub fn run_specialist_pipeline(hub: &AiHub, req: PipelineRunRequest, cancel: Can
                 summary: stage_out.text.chars().take(240).collect(),
                 error: stage_out.error,
             });
+        }
+
+        // Deterministically build the evidence graph and best-effort compile spec.bid.json before Room 2.
+        if load_graph_for_mode(&req.workspace, req.clean_room).is_none() {
+            let _ = room1_engine.call("graph_build", json!({}), CallOptions::new(Caller::Agent));
+        }
+        if !req.workspace.join(SPEC_FILE).is_file() {
+            let _ = room1_engine.call("spec_compile", json!({"workspace": req.workspace, "seal_for_room2": req.clean_room}), CallOptions::new(Caller::Agent));
         }
 
         // Reload spec.bid.json after SpecArchitect in case it just compiled and sealed it.

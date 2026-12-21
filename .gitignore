@@ -1,5 +1,7 @@
 *~
 screenshots/
+!docs/screenshots/
+!docs/screenshots/**
 plan/
 plans/
 /target

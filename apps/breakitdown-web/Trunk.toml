@@ -1,4 +1,4 @@
-# Build with: trunk build --release   (from apps/craft-anything-web)
+# Build with: trunk build --release   (from apps/breakitdown-web)
 [build]
 target = "index.html"
 dist = "../../dist/web"

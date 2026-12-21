@@ -10,8 +10,8 @@ permissions:
   contents: write
 
 jobs:
-  build-cli:
-    name: Build CLI (${{ matrix.target }})
+  build-release:
+    name: Build Desktop + CLI (${{ matrix.target }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -19,33 +19,44 @@ jobs:
         include:
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
-            bin: breakitdown-cli
+            app_bin: breakitdown
+            cli_bin: breakitdown-cli
             archive: tar.gz
           - os: windows-latest
             target: x86_64-pc-windows-msvc
-            bin: breakitdown-cli.exe
+            app_bin: breakitdown.exe
+            cli_bin: breakitdown-cli.exe
             archive: zip
           - os: macos-latest
             target: aarch64-apple-darwin
-            bin: breakitdown-cli
+            app_bin: breakitdown
+            cli_bin: breakitdown-cli
             archive: tar.gz
     steps:
       - uses: actions/checkout@v4
+      - name: Install Linux GUI dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libxkbcommon-dev libwayland-dev libx11-dev libxrandr-dev \
+            libxi-dev libgl1-mesa-dev libgtk-3-dev
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
-      - name: Build release CLI
-        run: cargo build --release --locked --target ${{ matrix.target }} -p breakitdown-cli
+      - name: Build release Desktop + CLI
+        run: cargo build --release --locked --target ${{ matrix.target }} -p breakitdown -p breakitdown-cli
       - name: Package artifact (Unix)
         if: matrix.archive == 'tar.gz'
         shell: bash
         run: |
           VER="${GITHUB_REF_NAME:-dev}"
-          PKG="breakitdown-cli-${VER}-${{ matrix.target }}"
+          PKG="breakitdown-${VER}-${{ matrix.target }}"
           mkdir -p "dist/${PKG}"
-          cp "target/${{ matrix.target }}/release/${{ matrix.bin }}" "dist/${PKG}/${{ matrix.bin }}"
-          cp README.md NOTICE.md LICENSE-MIT LICENSE-APACHE "dist/${PKG}/"
+          cp "target/${{ matrix.target }}/release/${{ matrix.app_bin }}" "dist/${PKG}/${{ matrix.app_bin }}"
+          cp "target/${{ matrix.target }}/release/${{ matrix.cli_bin }}" "dist/${PKG}/${{ matrix.cli_bin }}"
+          cp README.md NOTICE.md NOTICE ATTRIBUTION.md LICENSE-MIT LICENSE-APACHE "dist/${PKG}/"
           tar -czf "dist/${PKG}.tar.gz" -C dist "${PKG}"
           (cd dist && sha256sum "${PKG}.tar.gz" > "${PKG}.tar.gz.sha256")
       - name: Package artifact (Windows)
@@ -53,25 +64,38 @@ jobs:
         shell: pwsh
         run: |
           $ver = if ($env:GITHUB_REF_NAME) { $env:GITHUB_REF_NAME } else { "dev" }
-          $pkg = "breakitdown-cli-$ver-${{ matrix.target }}"
+          $pkg = "breakitdown-$ver-${{ matrix.target }}"
           New-Item -ItemType Directory -Force -Path "dist/$pkg" | Out-Null
-          Copy-Item "target/${{ matrix.target }}/release/${{ matrix.bin }}" "dist/$pkg/${{ matrix.bin }}"
-          Copy-Item README.md, NOTICE.md, LICENSE-MIT, LICENSE-APACHE "dist/$pkg/"
+          Copy-Item "target/${{ matrix.target }}/release/${{ matrix.app_bin }}" "dist/$pkg/${{ matrix.app_bin }}"
+          Copy-Item "target/${{ matrix.target }}/release/${{ matrix.cli_bin }}" "dist/$pkg/${{ matrix.cli_bin }}"
+          Copy-Item README.md, NOTICE.md, NOTICE, ATTRIBUTION.md, LICENSE-MIT, LICENSE-APACHE "dist/$pkg/"
           Compress-Archive -Path "dist/$pkg/*" -DestinationPath "dist/$pkg.zip" -Force
           $hash = (Get-FileHash "dist/$pkg.zip" -Algorithm SHA256).Hash.ToLower()
           "$hash  $pkg.zip" | Out-File -Encoding ascii "dist/$pkg.zip.sha256"
       - uses: actions/upload-artifact@v4
         with:
-          name: cli-${{ matrix.target }}
+          name: release-${{ matrix.target }}
           path: |
             dist/*.tar.gz
             dist/*.zip
             dist/*.sha256
 
+  verify-web-wasm:
+    name: Verify Web Viewer (wasm32)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Check breakitdown-web for wasm32-unknown-unknown
+        run: cargo check --locked --target wasm32-unknown-unknown -p breakitdown-web
+
   publish-release:
     name: Publish GitHub Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build-cli
+    needs: [build-release, verify-web-wasm]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

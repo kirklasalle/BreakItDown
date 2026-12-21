@@ -162,3 +162,11 @@ Files only tests read; they are not shipped.
 | File | What | Source | Licence | How obtained |
 |---|---|---|---|---|
 | `crates/testkit/fixtures/unity_crunch/dxt1.crn`, `dxt5.crn` | 512×512 picture of Ferris the Rustacean as Unity's crunch fork writes it (DXT1, DXT5) | https://github.com/UniversalGameExtraction/texture2ddecoder, `resources/tests/textures/UNITYCRUNCH_DXT1.crn` and `UNITYCRUNCH_DXT5.crn` at commit 551fcbfbe86c05424ccc2ff942525c0ec7171d65 (added in its PR #1); sha256 `bfe5f953…84ef`, `5dc5e390…2735`. The picture: Ferris, https://rustacean.net, CC0 by Karen Rustad Tölva | MIT OR Apache-2.0 (the texture2ddecoder repository) | Downloaded unchanged and renamed |
+
+## Patched Upstream Graphics & Windowing Crates (`vendor/`)
+
+| Crate Path | Version | Licence | Patch Summary |
+|---|---|---|---|
+| `vendor/egui-wgpu` | `0.36.2` | `MIT OR Apache-2.0` | Software WARP texture filtering patch (`vendor/egui-wgpu/LICENSE-MIT`, `vendor/egui-wgpu/LICENSE-APACHE`) |
+| `vendor/wgpu-hal` | `30.0.1` | `MIT OR Apache-2.0` | macOS Metal shader-language probe patch (`vendor/wgpu-hal/LICENSE.MIT`, `vendor/wgpu-hal/LICENSE.APACHE`) |
+| `vendor/winit` | `0.30.13` | `Apache-2.0` | Windows 11 mixed-DPI scale change patch (`vendor/winit/LICENSE`) |

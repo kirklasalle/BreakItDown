@@ -1,4 +1,4 @@
-# Extending Craft Anything
+# Extending BreakItDown
 
 Every part people tend to change sits behind a seam: a trait or a table with built-in entries and one
 place to add yours. Follow `AGENTS.md` (never crash, layers, external programs through
@@ -23,7 +23,7 @@ place to add yours. Follow `AGENTS.md` (never crash, layers, external programs t
 ## Plugins: external MCP servers
 
 Any MCP server, local (stdio) or remote (Streamable HTTP), can add tools without changing code.
-Add it in Settings → Plugins, with `plugins_add` (`craft-anything-cli plugins-add --id notes
+Add it in Settings → Plugins, with `plugins_add` (`breakitdown-cli plugins-add --id notes
 --command notes-mcp --args '["--stdio"]'`), or list it in `config.toml`. A plugin added through the tool
 or the app always asks before each call; `plugins_remove` takes one away.
 
@@ -43,7 +43,7 @@ url = "https://mcp.example.com/mcp"   # https, or http:// to this computer
 headers = { Authorization = "Bearer …" }
 ```
 
-Then `craft-anything-cli plugins-refresh --allow-run` starts it once and caches its tool list; from
+Then `breakitdown-cli plugins-refresh --allow-run` starts it once and caches its tool list; from
 the next start its tools are offered everywhere, in a toolset of their own (MCP agents enable it with
 `enable_toolset`). `plugins-list` shows what's configured and cached.
 
@@ -127,10 +127,10 @@ a plugin exports the interfaces at the version it was built against
 (`craft-anything:plugin/tools@0.1.0`).
 
 - **Compatible means the same major version, and while it's 0.x the same minor too** (0.1.0 and
-  0.1.7 work together; 0.2.0 doesn't). Craft Anything loads a compatible plugin whatever its patch
-  version, and refuses an incompatible one by name ("exports … for API 0.2.0; this Craft Anything
+  0.1.7 work together; 0.2.0 doesn't). BreakItDown loads a compatible plugin whatever its patch
+  version, and refuses an incompatible one by name ("exports … for API 0.2.0; this BreakItDown
   speaks 0.1.0") instead of silently skipping it.
-- **A patch version only adds optional JSON fields**: in what a plugin returns (Craft Anything
+- **A patch version only adds optional JSON fields**: in what a plugin returns (BreakItDown
   ignores fields it doesn't know) and in what it's given (plugins must ignore unknown fields too).
 - **A minor version (while 0.x) or a major one** is anything else: a new or changed function, a
   field that becomes required, a changed meaning. The host's `API_VERSION`
@@ -159,7 +159,7 @@ crates/
   setup      L5  Connect to coding-agent apps; doctor; uninstall
   ui-egui    L6  The egui interface (Beginner + Experienced). The only crate that may use egui/eframe/winit/rfd.
   testkit        Test helpers and synthetic sample builders
-apps/  craft-anything (desktop) · craft-anything-cli (CLI + `mcp`) · craft-anything-web (browser viewer)
+apps/  craft-anything (desktop) · breakitdown-cli (CLI + `mcp`) · craft-anything-web (browser viewer)
 xtask/ cargo xtask layers | fmt [--check] | tools [--check] | wasm | secrets [--history] | ci | version [set X.Y.Z]
 ```
 

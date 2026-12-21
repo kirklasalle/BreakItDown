@@ -12,13 +12,13 @@
   <img alt="100% Safe Rust" src="https://img.shields.io/badge/Rust-100%25%20safe-b7410e?style=flat-square&logo=rust">
   <img alt="unsafe_code = forbid" src="https://img.shields.io/badge/unsafe__code-forbid-1f6feb?style=flat-square">
   <img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Release: v0.14.0" src="https://img.shields.io/badge/release-v0.14.0-2da44e?style=flat-square">
+  <img alt="Release: v0.15.0" src="https://img.shields.io/badge/release-v0.15.0-2da44e?style=flat-square">
 </p>
 
 <p align="center">
   <a href="#four-surfaces-one-engine">Surfaces</a> ·
   <a href="#architecture--two-room-clean-room-pipeline">Architecture</a> ·
-  <a href="#capabilities-s1s7">Capabilities</a> ·
+  <a href="#capabilities-s1s8">Capabilities</a> ·
   <a href="#quick-start">Quick Start</a> ·
   <a href="#status">Status</a> ·
   <a href="#documentation">Docs</a> ·
@@ -44,6 +44,19 @@ Every tool, workflow, and clean-room boundary runs through one layered engine (`
 | **Confined MCP server** | `breakitdown-cli mcp` (`crates/mcp`) | Stdio JSON-RPC 2.0 server requiring explicit `--automation-read-root` and `--automation-write-root` |
 | **Browser viewer (WASM)** | `breakitdown-web` (`apps/breakitdown-web`) | Local `wasm32-unknown-unknown` file and binary inspector; files never leave the browser |
 
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/breakitdown-home.png" alt="BreakItDown Simple Home workbench view" width="100%"><br>
+      <sub><b>Simple mode:</b> start a study, clean-room synthesis, or specialist pipeline from one workspace.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/breakitdown-workbench.png" alt="BreakItDown Advanced Workbench view" width="100%"><br>
+      <sub><b>Advanced workbench:</b> functions, pseudo-C, evidence ledger, and cross-layer inspection.</sub>
+    </td>
+  </tr>
+</table>
+
 ## Architecture & Two-Room Clean-Room Pipeline
 
 ```mermaid
@@ -68,7 +81,7 @@ flowchart LR
 | **L5** | `breakitdown-ai`, `breakitdown-mcp`, `breakitdown-setup` | Specialist orchestration, AI backends/agent loop, confined MCP server, and client setup |
 | **L6** | `breakitdown-ui-egui` | Pure-Rust `egui` desktop interface with 16 localized `core.tsv` catalogs |
 
-## Capabilities (`S1`–`S7`)
+## Capabilities (`S1`–`S8`)
 
 - **Supply-Chain Independence (`S1`, `v0.8.0`):** Zero external `storytold` git dependencies in `Cargo.toml` or `Cargo.lock`. All 27 `MIT OR Apache-2.0` format, codec, and protocol crates are vendored under `vendor/craft-libs/`.
 - **Standalone Identity & Storage (`S2`, `v0.9.0`):** Original BreakItDown isometric prism icon suite (`assets/app-icon/`), `dev.breakitdown.app`, `BREAKITDOWN_*` env vars, and `*.bid` / `breakitdown.json` primary workspaces (with transparent backward read/open compatibility for legacy `*.cany` / `craft.json`).
@@ -77,6 +90,7 @@ flowchart LR
 - **Behavioral Blueprints & Two-Room Clean Room (`S5`, `v0.12.0`):** Versioned `spec.bid.json` IR, cryptographic `clean-room-provenance.json`, `ForbiddenLexicon` zero-leak verifier (`spec_compile`, `spec_validate`, `spec_show`, `spec_provenance_verify`), and runtime Room 2 path/tool quarantine.
 - **Universal Differential Behavioral Verifiers (`S6`, `v0.13.0`):** `verify_cli_matrix`, `verify_http_protocol` (loopback-only SSRF guard, stateful Cookie jar, HAR 1.2 / PCAP replay), `verify_desktop_a11y` (cross-platform AX/UIA roles, walkthroughs, multi-size frame diff, blank-frame rejection), `verify_format_codec` (`valid`/`boundary`/`hostile` + round-trip), and `verify_blueprint_suite` reconciled against `spec.bid.json` with honest `verified_pass` / `verified_fail` / `partial` / `unverified` grading.
 - **Graph-Guided Specialist & Local-Model Orchestration (`S7`, `v0.14.0`):** Role-separated `Analyst -> SpecArchitect -> Builder <-> DifferentialVerifier` pipeline (`ai_specialist_slice_preview`, `ai_specialist_budget_evaluate`, `ai_specialist_pipeline_run`) with context-budget tiers (`CompactLocal` ≤16 tools / 2 KiB, `StandardLocal` ≤28 tools / 6 KiB, `Extended` ≤96 tools / 16 KiB), separate Room 1 / Room 2 engine sessions, `RoleScopedHost`, and `RefinementGovernor` stuck-loop, plateau, cost, token, consent, and oracle stopping rules. Supports local/API backends (`Ollama`, `llama.cpp`, OpenAI-compatible, Anthropic, OpenAI, Gemini, OpenRouter) and `AgentCli` adapters (`Claude Code`, `Copilot`, `Gemini CLI`, `OpenCode`, etc.).
+- **Standalone Polish, Cross-Platform Packaging & First-Class Specialist Mode (`S8`, `v0.15.0`):** Full user-facing BreakItDown identity across desktop UI, 16 localized `core.tsv` catalogs, CLI, web viewer, and cross-platform installers (`dev.breakitdown.app`, `Documents/BreakItDown` with automatic legacy `Documents/Craft Anything` project discovery); zero workspace Cargo manifest warnings; first-class `OrchestratorMode` (`Classic` | `Specialist`) across Settings UI, `rebuild_start`, and `breakitdown-cli rebuild --orchestrator`; and combined Desktop + CLI release archives.
 
 ## Quick Start
 
@@ -128,8 +142,8 @@ Each BreakItDown project directory keeps versioned, schema-validated records:
 ## Status
 
 > [!NOTE]
-> **Status (`v0.14.0`):** All seven standalone roadmap milestones (**Stages `S1`–`S7`**) are
-> complete (`v0.8.0`–`v0.14.0`):
+> **Status (`v0.15.0`):** All eight standalone roadmap milestones (**Stages `S1`–`S8`**) are
+> complete (`v0.8.0`–`v0.15.0`):
 >
 > - **Verified offline in pure Rust:** 338 built-in tools (incl. 21 graduated `wasm32`-safe static
 >   analyzers), 289-entry audited REA capability registry, unified cross-layer evidence graph,
@@ -140,7 +154,7 @@ Each BreakItDown project directory keeps versioned, schema-validated records:
 >   external decompiler/device workflows require Ghidra, JADX, Apktool, JEB, Frida, ADB, or
 >   `rea-agents@7.2.0`; live cloud/local AI builds require a configured API key, local LLM server,
 >   or signed-in coding agent CLI.
-> - **Current release artifact:** Prebuilt `breakitdown-cli` Windows x64 archive published on the
+> - **Current release artifact:** Prebuilt `breakitdown` desktop + `breakitdown-cli` Windows x64 archive published on the
 >   repository's Releases page. See [docs/standalone-roadmap.md](docs/standalone-roadmap.md) and
 >   [docs/breakitdown-architecture.md](docs/breakitdown-architecture.md) for the complete support
 >   matrix and honest per-target verification tiers.
@@ -156,7 +170,7 @@ consent and confines `breakitdown-cli mcp` to declared read/write roots.
 ## Documentation
 
 - [AGENTS.md](AGENTS.md) — Engineering charter, security boundaries, and verification rules
-- [docs/standalone-roadmap.md](docs/standalone-roadmap.md) — Full `S1`–`S7` milestone record
+- [docs/standalone-roadmap.md](docs/standalone-roadmap.md) — Full `S1`–`S8` milestone record
 - [docs/breakitdown-architecture.md](docs/breakitdown-architecture.md) — Architecture, REA capability registry, threat model, and support matrix
 - [docs/tools.md](docs/tools.md) — Generated engine tool catalog (`cargo xtask tools`)
 - [docs/file-formats.md](docs/file-formats.md) — Versioned file formats and migration rules

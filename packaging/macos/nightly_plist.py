@@ -16,7 +16,7 @@ from nightly_paths import OwnedBuildRoot
 
 MAX_TEMPLATE_BYTES = 256 * 1024
 
-IDENTIFIER = "ai.storyteller.craft-anything.nightly"
+IDENTIFIER = "dev.breakitdown.app.nightly"
 ASSOCIATIONS = ("CFBundleDocumentTypes", "CFBundleURLTypes", "UTExportedTypeDeclarations", "UTImportedTypeDeclarations")
 VERSION = re.compile(r"([0-9]+\.[0-9]+\.[0-9]+)-nightly\.([0-9]{8})\.[0-9]+\.[0-9]+\.g([0-9a-f]{12})\Z")
 
@@ -32,15 +32,15 @@ def render(template: bytes, version: str, commit: str) -> bytes:
     for key in ASSOCIATIONS:
         data.pop(key, None)
     data.update(
-        CFBundleDisplayName="CraftAnything Nightly",
-        CFBundleName="CraftAnything Nightly",
+        CFBundleDisplayName="BreakItDown Nightly",
+        CFBundleName="BreakItDown Nightly",
         CFBundleIdentifier=IDENTIFIER,
-        CFBundleExecutable="CraftAnything",
-        CFBundleIconFile="craft-anything-nightly",
+        CFBundleExecutable="BreakItDown",
+        CFBundleIconFile="breakitdown-nightly",
         CFBundleShortVersionString=match[1],
         CFBundleVersion=match[1],
-        CraftAnythingVersion=version,
-        CraftAnythingBuildCommit=commit,
+        BreakItDownVersion=version,
+        BreakItDownBuildCommit=commit,
     )
     return plistlib.dumps(data, fmt=plistlib.FMT_XML, sort_keys=False)
 

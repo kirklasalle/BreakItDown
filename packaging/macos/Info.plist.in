@@ -1,17 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Template: packaging/macos/package.sh substitutes @VERSION@ (full, e.g. 0.2.0-rc.1),
-     @SHORT_VERSION@ (numeric X.Y.Z) and @BUILD_SHA@. -->
+<!-- Template: packaging/macos/package.sh substitutes @VERSION@, @SHORT_VERSION@, and @BUILD_SHA@. -->
 <plist version="1.0">
 <dict>
   <key>CFBundleDevelopmentRegion</key>
   <string>en</string>
   <key>CFBundleDisplayName</key>
-  <string>Craft Anything</string>
+  <string>BreakItDown</string>
   <key>CFBundleName</key>
-  <string>Craft Anything</string>
+  <string>BreakItDown</string>
   <key>CFBundleExecutable</key>
-  <string>craft-anything</string>
+  <string>breakitdown</string>
   <key>CFBundleIdentifier</key>
   <string>dev.breakitdown.app</string>
   <key>CFBundleInfoDictionaryVersion</key>
@@ -24,16 +23,14 @@
   <string>@SHORT_VERSION@</string>
   <key>CFBundleVersion</key>
   <string>@SHORT_VERSION@</string>
-  <key>CraftAnythingVersion</key>
+  <key>BreakItDownVersion</key>
   <string>@VERSION@</string>
-  <key>CraftAnythingBuildCommit</key>
+  <key>BreakItDownBuildCommit</key>
   <string>@BUILD_SHA@</string>
   <key>CFBundleIconFile</key>
-  <string>craft-anything</string>
+  <string>breakitdown</string>
   <key>LSApplicationCategoryType</key>
   <string>public.app-category.developer-tools</string>
-  <!-- Must match MACOSX_DEPLOYMENT_TARGET in package.sh. Big Sur is the first release on
-       Apple silicon and has the Metal feature set wgpu targets. -->
   <key>LSMinimumSystemVersion</key>
   <string>11.0</string>
   <key>NSHighResolutionCapable</key>
@@ -43,12 +40,8 @@
   <key>NSRequiresAquaSystemAppearance</key>
   <false/>
   <key>NSHumanReadableCopyright</key>
-  <string>Copyright © the ArtCraft Team and the Craft Anything contributors. MIT OR Apache-2.0.</string>
-  <!-- Shown in the macOS Automation consent prompt when the app sends Apple Events to another
-       app through a plugin. Without this key macOS silently denies the events and the app
-       never appears in System Settings > Privacy > Automation (#1939). -->
+  <string>Copyright © Kirk LaSalle, BreakItDown contributors, and upstream Craft Anything contributors. MIT OR Apache-2.0.</string>
   <key>NSAppleEventsUsageDescription</key>
-  <string>Craft Anything will control the other app to read what it shows, only when you ask it to.</string>
-
+  <string>BreakItDown will control the other app to read what it shows, only when you ask it to.</string>
 </dict>
 </plist>

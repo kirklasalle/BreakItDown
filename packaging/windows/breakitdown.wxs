@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  BreakItDown MSI (WiX Toolset v5: `dotnet tool install -g wix`, plus the UI and Util extensions:
+  `wix extension add -g WixToolset.UI.wixext/5.0.2 WixToolset.Util.wixext/5.0.2`). Built by package.ps1:
+
+    wix build breakitdown.wxs -arch x64 -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext
+      -culture en-US -loc breakitdown.en-us.wxl -d Version=1.2.3 -d DisplayVersion=1.2.3-rc.1
+      -d BinDir=... -d IconPath=... -d BannerBmp=... -d DialogBmp=... -d HasCli=1 -o out.msi
+
+  UpgradeCode is fixed for BreakItDown forever (generated once for BreakItDown; never reuse another app's).
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package
+      Name="BreakItDown"
+      Manufacturer="BreakItDown Contributors"
+      Version="$(var.Version)"
+      UpgradeCode="D4B81E72-9A4C-4F3B-8E12-6C51A90D7E21"
+      Scope="perMachine"
+      Compressed="yes"
+      Language="1033">
+    <SummaryInformation Description="BreakItDown: software reverse engineering, behavioral blueprints, and clean-room synthesis" Manufacturer="BreakItDown Contributors" />
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+        DowngradeErrorMessage="A newer version of BreakItDown is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Launch Condition="Installed OR ALLUSERS = 1"
+        Message="BreakItDown must be installed for all users. Run the installer as an administrator with ALLUSERS=1." />
+
+    <Icon Id="BreakItDownIcon.exe" SourceFile="$(var.IconPath)" />
+    <Property Id="ARPPRODUCTICON" Value="BreakItDownIcon.exe" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/kirklasalle/BreakItDown" />
+    <Property Id="ARPURLUPDATEINFO" Value="https://github.com/kirklasalle/BreakItDown/releases" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/kirklasalle/BreakItDown/issues" />
+
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="INSTALLFOLDER" Name="BreakItDown" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Property Id="INSTALLFOLDER">
+      <RegistrySearch Id="PreviousInstallFolder" Root="HKLM" Key="Software\BreakItDown" Name="InstallDir" Type="raw" />
+    </Property>
+
+    <Feature Id="Main" Title="BreakItDown" Level="1">
+      <ComponentGroupRef Id="BreakItDownFiles" />
+    </Feature>
+
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <UI>
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Order="2" Condition="NOT Installed" />
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="2" />
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchBreakItDown"
+          Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
+    </UI>
+    <WixVariable Id="WixUIBannerBmp" Value="$(var.BannerBmp)" />
+    <WixVariable Id="WixUIDialogBmp" Value="$(var.DialogBmp)" />
+
+    <Property Id="BreakItDownVersion" Value="$(var.DisplayVersion)" />
+
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="BreakItDown $(var.DisplayVersion) is installed. You can start it any time from the Start menu." />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch BreakItDown" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <Property Id="WixShellExecTarget" Value="[#BreakItDownExe]" />
+    <CustomAction Id="LaunchBreakItDown" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixShellExec" Impersonate="yes" Return="ignore" />
+  </Package>
+
+  <Fragment>
+    <ComponentGroup Id="BreakItDownFiles" Directory="INSTALLFOLDER">
+      <Component Id="BreakItDownApp" Guid="A31F9C84-5D2E-4B19-9C64-2E80B741D53A">
+        <File Id="BreakItDownExe" Source="$(var.BinDir)\breakitdown.exe" KeyPath="yes">
+          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="BreakItDown"
+              Description="Software reverse engineering, behavioral blueprints, and clean-room synthesis" WorkingDirectory="INSTALLFOLDER" Advertise="yes"
+              Icon="BreakItDownIcon.exe" IconIndex="0" />
+        </File>
+
+        <RegistryValue Root="HKLM" Key="Software\Classes\Applications\breakitdown.exe" Name="FriendlyAppName" Value="BreakItDown" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\Applications\breakitdown.exe\shell\open\command" Value="&quot;[#BreakItDownExe]&quot; &quot;%1&quot;" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\breakitdown.exe" Value="[#BreakItDownExe]" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\BreakItDown" Name="InstallDir" Value="[INSTALLFOLDER]" Type="string" />
+      </Component>
+
+<?if $(var.HasCli) = 1 ?>
+      <Component Id="BreakItDownCli">
+        <File Id="BreakItDownCliExe" Source="$(var.BinDir)\breakitdown-cli.exe" KeyPath="yes" />
+        <RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\breakitdown-cli.exe" Value="[#BreakItDownCliExe]" Type="string" />
+      </Component>
+<?endif?>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

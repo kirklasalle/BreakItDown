@@ -1,12 +1,12 @@
 # BreakItDown Wiki
 
-Welcome to the **BreakItDown** documentation wiki (`v0.14.0`).
+Welcome to the **BreakItDown** documentation wiki (`v0.15.0`).
 
 BreakItDown is a standalone, pure-Rust software reverse-engineering, behavioral specification, and
 clean-room synthesis platform (`MIT OR Apache-2.0`). It ships a desktop app (`egui`), CLI, MCP
 server, and Web/WASM browser viewer powered by one layered engine (`L0`–`L6`).
 
-## At a Glance (`v0.14.0`)
+## At a Glance (`v0.15.0`)
 
 | Metric | Value |
 |---|---|
@@ -22,7 +22,7 @@ server, and Web/WASM browser viewer powered by one layered engine (`L0`–`L6`).
 - [[Architecture-and-Layers]] — `L0`–`L6` crate layering, `Evidence` model, and vendored libraries.
 - [[Capability-Registry-and-REA-Provider]] — Deduplication policy, schemas, and protocol bridging.
 - [[Clean-Room-and-Security-Model]] — Clean room vs Deep mode, `other_tools` consent, and sandboxing.
-- [[Standalone-Roadmap-S1-S7]] — Completed `S1`–`S7` roadmap (`v0.8.0`–`v0.14.0`).
+- [[Standalone-Roadmap-S1-S7]] — Completed `S1`–`S8` roadmap (`v0.8.0`–`v0.15.0`).
 
 ## Upstream Attribution
 

@@ -138,7 +138,7 @@ impl AgentAdapter for OpenCode {
     /// OpenCode 1.x has no `--standalone` and rejects it, so it's refused before it runs (#1111).
     fn missing_flags_error(&self) -> Option<(&'static str, &'static str)> {
         Some((
-            "This OpenCode's `run --help` doesn't list --standalone, so it looks like OpenCode 1.x. Craft Anything needs OpenCode 2.",
+            "This OpenCode's `run --help` doesn't list --standalone, so it looks like OpenCode 1.x. BreakItDown needs OpenCode 2.",
             "Install OpenCode 2 (`npm install -g @opencode/cli`) and remove the old `opencode-ai` package, or choose the OpenCode 2 program in Settings → AI.",
         ))
     }
@@ -202,7 +202,7 @@ impl AgentAdapter for OpenCode {
     }
 }
 
-/// OpenCode permission rules that keep a builder's own edit tool off Craft Anything's records
+/// OpenCode permission rules that keep a builder's own edit tool off BreakItDown's records
 /// (craft.json, feed.json, inbox/…, [`OWN_NAMES`] but checks/, where it keeps its notes), in
 /// either layout: app/ beside them, or the app in the project folder itself. A `--auto` builder
 /// never asks us, but a configured deny holds under `--auto`. Paths in the project are matched

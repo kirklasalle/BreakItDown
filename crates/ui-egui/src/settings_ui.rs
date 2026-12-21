@@ -267,7 +267,7 @@ fn page_height(ctx: &egui::Context) -> f32 {
 /// (egui leaves selectable labels out of Tab), for a report.
 fn about(ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
-    ui.label(theme::heading("Craft Anything", theme::SECTION));
+    ui.label(theme::heading("BreakItDown", theme::SECTION));
     ui.add_space(theme::space::XS);
     let version = format!("{} {}", tr("Version"), env!("CARGO_PKG_VERSION"));
     ui.horizontal(|ui| {
@@ -462,7 +462,7 @@ fn engines(app: &mut CraftApp, ui: &mut Ui) {
         },
     );
     ui.add_space(theme::space::MD);
-    row(ui, "Ghidra", "Adds its decompiler to Deep mode. Craft Anything can download and set it up for you.", |ui| {
+    row(ui, "Ghidra", "Adds its decompiler to Deep mode. BreakItDown can download and set it up for you.", |ui| {
         crate::engine_ui::ghidra_status(app, ui);
     });
     row(
@@ -473,7 +473,7 @@ fn engines(app: &mut CraftApp, ui: &mut Ui) {
     );
     ui.label(RichText::new(crate::engine_ui::ghidra_memory_guide()).color(t.text_faint).size(theme::CAPTION));
     ui.add_space(theme::space::SM);
-    row(ui, "Ghidra folder", "Leave empty to use the one Craft Anything sets up.", |ui| {
+    row(ui, "Ghidra folder", "Leave empty to use the one BreakItDown sets up.", |ui| {
         if path_field(ui, &mut app.settings.engines.ghidra.install_dir, "Ghidra folder", "managed") {
             app.settings_changed();
         }
@@ -1501,6 +1501,18 @@ fn builds(app: &mut CraftApp, ui: &mut Ui) {
     row(ui, "Builds at once", "How many projects may build at the same time. More wait their turn.", |ui| {
         changed |= number(ui, &mut b.parallel, 1..=8, "", "");
     });
+    row(
+        ui,
+        "Orchestrator",
+        "Classic runs one builder loop. Specialist runs the graph-guided Analyst -> SpecArchitect -> Builder <-> DifferentialVerifier pipeline with Two-Room Clean-Room isolation.",
+        |ui| {
+            let sel = usize::from(b.orchestrator == breakitdown_engine::OrchestratorMode::Specialist);
+            if let Some(i) = widgets::segmented(ui, &["Classic", "Specialist"], sel, theme::ControlSize::Medium) {
+                b.orchestrator = if i == 0 { breakitdown_engine::OrchestratorMode::Classic } else { breakitdown_engine::OrchestratorMode::Specialist };
+                changed = true;
+            }
+        },
+    );
     ui.add_space(theme::space::SM);
     if let Some(bytes) = app.pinned_copy_bytes {
         row(ui, "Pinned builds", "Size", |ui| {
@@ -1623,7 +1635,7 @@ fn plugins(app: &mut CraftApp, ui: &mut Ui) {
     ui.add(
         egui::Label::new(
             RichText::new(tr(
-                "Plugins add tools Craft Anything offers as its own: MCP servers (a command or an address; read their tools after adding) or WebAssembly components (a .wasm file, which can't touch your files or the network).",
+                "Plugins add tools BreakItDown offers as its own: MCP servers (a command or an address; read their tools after adding) or WebAssembly components (a .wasm file, which can't touch your files or the network).",
             ))
             .color(t.text_faint)
             .size(theme::CAPTION),
@@ -1800,7 +1812,7 @@ fn safety(app: &mut CraftApp, ui: &mut Ui) {
 /// now: the wording needs a native speaker's check before it joins the catalogs.
 pub(crate) fn not_loaded_warning(settings: &breakitdown_engine::Settings) -> Option<String> {
     let why = settings.not_loaded.as_deref()?;
-    Some(format!("{why}. Until that's fixed, Craft Anything uses its default settings and won't save over it."))
+    Some(format!("{why}. Until that's fixed, BreakItDown uses its default settings and won't save over it."))
 }
 
 /// What a settings save that failed says: a line in the person's language first, then what the
@@ -1892,7 +1904,7 @@ mod tests {
     fn settings_that_didnt_load_are_said_at_startup() {
         let loaded = breakitdown_engine::Settings::default();
         assert_eq!(not_loaded_warning(&loaded), None);
-        let why = r"C:\Users\me\AppData\Roaming\Craft Anything\config.toml couldn't be read (access denied)";
+        let why = r"C:\Users\me\AppData\Roaming\BreakItDown\config.toml couldn't be read (access denied)";
         let standing_in = breakitdown_engine::Settings { not_loaded: Some(why.into()), ..Default::default() };
         let said = not_loaded_warning(&standing_in).unwrap();
         assert!(said.contains("config.toml") && said.contains("access denied"), "{said}");

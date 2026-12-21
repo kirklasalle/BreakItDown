@@ -322,7 +322,7 @@ fn name_after(text: &str, sigil: char) -> Vec<String> {
 /// on (the headless profile leaves it off) and makes the model the default.
 fn overlay_yaml(mcp: Option<&McpCommand>, model: Option<&str>, desktop: &str) -> String {
     let q = |s: &str| format!("'{}'", s.replace('\'', "''"));
-    let mut out = String::from("# Craft Anything's overlay for this run. Generated; safe to delete.\n");
+    let mut out = String::from("# BreakItDown's overlay for this run. Generated; safe to delete.\n");
     if let Some(mcp) = mcp {
         let args: String = mcp.args.iter().map(|a| format!("\n          - {}", q(a))).collect();
         out.push_str(&format!(
@@ -360,7 +360,7 @@ mod tests {
     /// A tool server command for a run's project.
     fn mcp() -> McpCommand {
         McpCommand {
-            command: r"C:\Program Files\Craft Anything\breakitdown-cli.exe".into(),
+            command: r"C:\Program Files\BreakItDown\breakitdown-cli.exe".into(),
             args: vec!["mcp".into(), "--project".into(), r"C:\w\p\investigation.cany".into()],
             notes: None,
         }

@@ -483,6 +483,8 @@ mod tests {
         let root = workspace_root();
         assert!(!root.join("docs/images").exists(), "upstream docs/images/ screenshots must stay removed");
         assert!(!root.join("language").exists(), "upstream language/ marketing READMEs must stay removed");
+        assert!(root.join("docs/screenshots/breakitdown-home.png").is_file(), "missing BreakItDown home screenshot");
+        assert!(root.join("docs/screenshots/breakitdown-workbench.png").is_file(), "missing BreakItDown workbench screenshot");
         let readme = std::fs::read_to_string(root.join("README.md")).unwrap();
         for forbidden in [
             "getartcraft.com",

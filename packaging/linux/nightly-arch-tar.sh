@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stage the Craft Anything Nightly-only handoff for the Arch packager.
+# Stage the BreakItDown Nightly-only handoff for the Arch packager.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -12,8 +12,8 @@ stage="$work/$basename"
 mkdir -p "$work"
 cp -R "$source_tree" "$stage"
 mkdir "$stage/bin/.breakitdown-nightly"
-mv "$stage/bin/craft-anything" "$stage/bin/.breakitdown-nightly/craft-anything"
-cp "$here/nightly-arch-launch.sh" "$stage/bin/craft-anything"
-chmod 755 "$stage/bin/craft-anything"
+mv "$stage/bin/breakitdown" "$stage/bin/.breakitdown-nightly/breakitdown"
+cp "$here/nightly-arch-launch.sh" "$stage/bin/breakitdown"
+chmod 755 "$stage/bin/breakitdown"
 tar -C "$work" -czf "$destination/$basename.tar.gz" "$basename"
 echo "wrote $destination/$basename.tar.gz"

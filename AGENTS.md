@@ -67,7 +67,7 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY are used as in RFC 211
 
 ## Roadmap & Current Layout
 
-- Roadmap: [docs/standalone-roadmap.md](docs/standalone-roadmap.md) (Stages `S1`–`S7`; completed in `v0.8.0`–`v0.14.0`).
+- Roadmap: [docs/standalone-roadmap.md](docs/standalone-roadmap.md) (Stages `S1`–`S8`; completed in `v0.8.0`–`v0.15.0`).
 - Architecture & REA capability registry: [docs/breakitdown-architecture.md](docs/breakitdown-architecture.md).
 - Wiki source: [docs/wiki/](docs/wiki/).
 - Workspace crates use `breakitdown-*`, apps are `breakitdown` / `breakitdown-cli` / `breakitdown-web` (`dev.breakitdown.app`), and new projects use `*.bid` / `breakitdown.json` (with transparent read/open compatibility for legacy `*.cany` / `craft.json`).

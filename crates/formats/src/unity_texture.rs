@@ -234,13 +234,13 @@ pub fn mip0_size(format: i32, width: u32, height: u32) -> Option<usize> {
 
 /// Where a panic aborts (the web viewer's `web-release` build) a panic inside the crunch decoder
 /// can't be caught, and it is what a damaged stream causes, so crunched textures aren't decoded.
-#[cfg(panic = "abort")]
+#[cfg(any(target_arch = "wasm32", panic = "abort"))]
 fn decode_crunched(_block_bytes: u32, _width: u32, _height: u32, _data: &[u8]) -> Result<Vec<u8>, FormatError> {
     Err(FormatError::Unsupported("crunched textures in this build".into()))
 }
 
 /// Decode a crunched stream's full-size picture into RGBA, rows in stored order.
-#[cfg(not(panic = "abort"))]
+#[cfg(all(not(target_arch = "wasm32"), not(panic = "abort")))]
 fn decode_crunched(block_bytes: u32, width: u32, height: u32, data: &[u8]) -> Result<Vec<u8>, FormatError> {
     let too_large = || FormatError::TooLarge(format!("a {width}×{height} RGBA picture"));
     pixels::size(Layout::Rgba32, width, height).filter(|n| *n as u64 <= pixels::DEFAULT_MAX_RGBA_BYTES).ok_or_else(too_large)?;

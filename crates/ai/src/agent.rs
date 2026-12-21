@@ -362,7 +362,7 @@ fn write_failure_log(dir: &std::path::Path, backend: &str, e: &ToolError) -> Opt
     }
 }
 
-/// What a failure log keeps of an API error: Craft Anything's code for it, the HTTP status, the
+/// What a failure log keeps of an API error: BreakItDown's code for it, the HTTP status, the
 /// service's error code when it is a known one ([`crate::failure::KNOWN_PROVIDER_ERRORS`], written
 /// from that list), and the context window and request size the service gave. The service's
 /// message is left out, and so is a code that isn't known: a service, or a proxy in front of it,

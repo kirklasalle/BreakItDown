@@ -4,7 +4,7 @@
 set -eu
 dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd -P)
 readonly dir
-target="$dir/craft-anything-bin"
+target="$dir/breakitdown-bin"
 readonly target
 profile_root="${XDG_DATA_HOME:-$HOME/.local/share}/dev.breakitdown.app.nightly"
 readonly profile_root

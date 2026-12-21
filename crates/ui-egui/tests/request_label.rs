@@ -135,7 +135,7 @@ fn the_title_bar_shows_the_request_figures_after_the_first_request() {
     h.key_press(egui::Key::Enter);
     until(&mut h, "the list shows the spacing setting", |h| h.query_by_label_contains("request spacing: at most 600 per minute").is_some());
     h.get_by_label("AI requests");
-    h.get_by_label_contains("Other apps and other Craft Anything processes aren't included");
+    h.get_by_label_contains("Other apps and other BreakItDown processes aren't included");
     h.key_press(egui::Key::Tab);
     h.run_steps(2);
     assert!(h.query_all_by_label_contains("Success (HTTP 200)").next().is_some(), "a row shows the status of a success too");

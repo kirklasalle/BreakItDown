@@ -3,7 +3,7 @@
 BreakItDown is transitioning from its dual-engine fork checkpoint (`2170ac39`) into an **independent,
 standalone reverse-engineering and clean-room synthesis platform**. This document records the
 licensing boundaries, technical invariants, supply-chain decoupling steps, identity migration, and
-next-generation architecture milestones (`S1`–`S7`).
+next-generation architecture milestones (`S1`–`S8`).
 
 > **Foundation Baseline:** BreakItDown starts from the verified checkpoint combining
 > **Craft Anything** (`v0.7.0`, commit `147ae6fe`, `MIT OR Apache-2.0`) and **REA**
@@ -70,6 +70,7 @@ flowchart LR
     S4 --> S5
     S5 --> S6["S6: Universal Differential Verifiers"]
     S6 --> S7["S7: Specialist & Local-Model Orchestration"]
+    S7 --> S8["S8: Polish, Packaging & First-Class Specialist Mode"]
 ```
 
 ## 3. Stage S1 — Supply-Chain & Dependency Independence *(Completed in `v0.8.0`)*
@@ -244,7 +245,38 @@ headless tools (`ai_specialist_slice_preview`, `ai_specialist_budget_evaluate`,
 `ai_specialist_pipeline_run`) supporting both local/API (`OpenaiCompatible`, etc.) and `AgentCli`
 backends.
 
-## 10. Milestone Acceptance & Verification Matrix
+## 10. Stage S8 — Standalone Polish, Cross-Platform Packaging & First-Class Specialist Mode *(Completed in `v0.15.0`)*
+
+Status: **Completed (`v0.15.0`)** — Completed the full user-facing standalone transition,
+cross-platform installer migration, and first-class Specialist orchestrator wiring:
+
+- **`S8.1` — Version, hygiene, attribution & user-facing rebrand:** Bumped the workspace to
+  `0.15.0`, eliminated all workspace Cargo manifest warnings (removed unused `rayon`, `proptest`,
+  and `sha1`; added `rust-version.workspace = true` to `apps/breakitdown` and
+  `apps/breakitdown-cli`; gated `texture2ddecoder` off `wasm32`; moved `breakitdown-setup` to
+  `[dev-dependencies]`), documented patched `vendor/{egui-wgpu,wgpu-hal,winit}` crates in
+  `NOTICE.md` / `ATTRIBUTION.md`, switched the default projects folder to `Documents/BreakItDown`
+  with automatic legacy `Documents/Craft Anything` discovery
+  ([`docs/changes/s8-default-projects-folder.md`](changes/s8-default-projects-folder.md)), and
+  rebranded user-facing strings across `crates/ui-egui`, all 16 `core.tsv` locale files plus
+  `awaiting.txt`, `crates/engine`, `crates/ai`, `apps/breakitdown-web`, issue templates, and docs
+  while preserving persisted compatibility identifiers (`craft.json`, `*.cany`,
+  `CRAFT_ANYTHING_AGENT`, etc.).
+- **`S8.2` — Cross-platform packaging & release workflow:** Migrated `packaging/` scripts (Windows
+  `.wx*` with new GUIDs, Linux AppImage/Flatpak/nfpm, macOS DMG/plist, FreeBSD, web, and nightly
+  scripts) to `breakitdown` / `dev.breakitdown.app`, and expanded `.github/workflows/release.yml`
+  to build combined Desktop (`breakitdown`) + CLI (`breakitdown-cli`) archives and verify
+  `breakitdown-web` for `wasm32-unknown-unknown`.
+- **`S8.3` — First-class Specialist mode & genuine screenshots:** Added `OrchestratorMode`
+  (`Classic` | `Specialist`) to `BuildSettings`, Settings UI, `rebuild_start`, and
+  `breakitdown-cli rebuild --orchestrator`; wired deterministic Room 1 (`graph_build` →
+  `spec_compile`) and `run_specialist_pipeline` into `Worker::run` and `pipeline.rs` with
+  end-to-end test `rebuild_start_with_specialist_orchestrator_runs_end_to_end`; rendered genuine
+  BreakItDown screenshots (`docs/screenshots/breakitdown-{home,workbench}.png`) via
+  `crates/ui-egui/tests/readme_screenshots.rs`, embedded them in `README.md`, and extended the
+  `xtask` standalone README guard.
+
+## 11. Milestone Acceptance & Verification Matrix
 
 | Stage | Primary Layers / Crates | Key Deliverable | Required Automated Gates |
 |---|---|---|---|
@@ -255,3 +287,4 @@ backends.
 | **S5** | `L2`/`L4` (`crates/spec`, `engine`) | `spec.bid.json` IR + provable Two-Room Clean-Room isolation | Schema validation; sanitization tests verifying zero target-bytes/symbol leakage to Room 2; provenance manifest checks |
 | **S6** | `L3`/`L4` (`crates/verifier`, `engine`) | CLI, HTTP/RPC, desktop/a11y, and format differential verifiers | Deterministic pass/fail fixture suites per target family; honest `partial`/`unverified` grading; bounded timeouts |
 | **S7** | `L5` (`crates/ai`) | Role-sliced specialist pipeline for local & CLI agents | Context-budget slicing tests; stuck-loop termination tests; live smoke tests against at least one local & one CLI backend |
+| **S8** | Workspace-wide, `packaging/`, `.github/`, `crates/ui-egui`, `crates/ai` | `v0.15.0` standalone rebrand, zero manifest warnings, `Documents/BreakItDown` default + legacy discovery, `packaging/` migration, Desktop+CLI `release.yml`, `OrchestratorMode` (`Classic` \| `Specialist`), genuine README screenshots | `xtask fmt/layers/locks/i18n-coverage/tools/schemas/changes/secrets/wasm`; `clippy -D warnings`; full workspace tests; `readme_screenshots` & `rebuild_start_with_specialist_orchestrator_runs_end_to_end` |

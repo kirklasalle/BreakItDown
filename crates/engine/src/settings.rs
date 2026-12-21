@@ -123,7 +123,7 @@ pub struct Settings {
     pub runtime_study: bool,
     /// Recently opened projects and targets.
     pub recent: Vec<PathBuf>,
-    /// Where new projects are created; `None` = `Documents/Craft Anything`.
+    /// Where new projects are created; `None` = `Documents/BreakItDown`.
     pub projects_dir: Option<PathBuf>,
     /// More places projects are listed from: folders of projects, or projects started in a folder
     /// the person picked (added when they start one there).
@@ -133,7 +133,7 @@ pub struct Settings {
     pub existing_files: Option<crate::workspace::ExistingFiles>,
     /// Generated game assets: the budget a new project starts with and the picture model.
     pub assets: AssetSettings,
-    /// External MCP servers whose tools are offered as Craft Anything tools (`[[plugins.mcp]]`).
+    /// External MCP servers whose tools are offered as BreakItDown tools (`[[plugins.mcp]]`).
     pub plugins: crate::plugins::PluginSettings,
     /// How builds are checked and when refining stops (`[build]`).
     pub build: BuildSettings,
@@ -146,6 +146,14 @@ pub struct Settings {
 }
 
 /// How builds are checked and when refining stops.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum OrchestratorMode {
+    #[default]
+    Classic,
+    Specialist,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct BuildSettings {
@@ -167,6 +175,10 @@ pub struct BuildSettings {
     /// when the original has them too. Off by default: then only what the build makes worse
     /// than the original is flagged.
     pub a11y_floor: bool,
+    /// Rebuild orchestration mode: `classic` (single builder loop) or `specialist` (Stage S7
+    /// graph-guided Analyst -> SpecArchitect -> Builder <-> DifferentialVerifier pipeline).
+    #[serde(default)]
+    pub orchestrator: OrchestratorMode,
 }
 
 impl Default for BuildSettings {
@@ -179,6 +191,7 @@ impl Default for BuildSettings {
             picture_good_enough: None,
             parallel: 2,
             a11y_floor: false,
+            orchestrator: OrchestratorMode::Classic,
         }
     }
 }
@@ -421,6 +434,12 @@ impl Settings {
     /// Everywhere projects are listed from: the folder new projects go in, then the others, each once.
     pub fn project_locations(&self) -> Vec<PathBuf> {
         let mut v = vec![self.projects_dir()];
+        if self.projects_dir.is_none() {
+            let legacy = crate::workspace::legacy_default_projects_dir();
+            if legacy.is_dir() && !v.contains(&legacy) {
+                v.push(legacy);
+            }
+        }
         for f in &self.project_folders {
             if !v.contains(f) {
                 v.push(f.clone());
@@ -491,7 +510,7 @@ impl Settings {
         let e = match read {
             Ok(s) => {
                 if s.version > SETTINGS_VERSION {
-                    log::warn!("{} is from a newer Craft Anything (version {}); changes won't be saved over it", path.display(), s.version);
+                    log::warn!("{} is from a newer BreakItDown (version {}); changes won't be saved over it", path.display(), s.version);
                 }
                 return s;
             }
@@ -503,7 +522,7 @@ impl Settings {
             .and_then(|t| t.get("version").and_then(toml::Value::as_integer))
             .and_then(|n| u32::try_from(n).ok());
         if let Some(version) = newer.filter(|v| *v > SETTINGS_VERSION) {
-            log::warn!("{} is from a newer Craft Anything (version {version}) and unreadable here ({e}); using defaults without saving", path.display());
+            log::warn!("{} is from a newer BreakItDown (version {version}) and unreadable here ({e}); using defaults without saving", path.display());
             return Settings { version, ..Settings::default() };
         }
         match set_aside(path) {
@@ -579,7 +598,7 @@ impl Settings {
             Err(e) => return Err(ToolError::io(path.display(), e)),
         };
         if current.version > SETTINGS_VERSION || pending.version > SETTINGS_VERSION {
-            return Err(ToolError::new(ErrorCode::BadSettings, "Update Craft Anything to recover settings saved by a newer version."));
+            return Err(ToolError::new(ErrorCode::BadSettings, "Update BreakItDown to recover settings saved by a newer version."));
         }
         pending.ai = current.ai;
         pending.save_to(path)?;
@@ -599,14 +618,14 @@ impl Settings {
     fn save_to_with_dir_permissions(&self, path: &Path, set_private_dir: impl FnOnce(&Path) -> Result<(), ToolError>) -> Result<(), ToolError> {
         if let Some(why) = &self.not_loaded {
             return Err(ToolError::new(ErrorCode::BadSettings, format!("Settings weren't saved: {why}, so these are defaults standing in for it."))
-                .with_remediation("Nothing was written. Make that file readable or move it aside, then start Craft Anything again."));
+                .with_remediation("Nothing was written. Make that file readable or move it aside, then start BreakItDown again."));
         }
         if self.version > SETTINGS_VERSION {
             return Err(ToolError::new(
                 ErrorCode::BadSettings,
-                format!("{} was written by a newer Craft Anything (version {}), so this one doesn't change it.", path.display(), self.version),
+                format!("{} was written by a newer BreakItDown (version {}), so this one doesn't change it.", path.display(), self.version),
             )
-            .with_remediation("Update Craft Anything to change settings, or move config.toml aside to start fresh. Nothing was written."));
+            .with_remediation("Update BreakItDown to change settings, or move config.toml aside to start fresh. Nothing was written."));
         }
         let text = toml::to_string_pretty(self).map_err(|e| ToolError::new(ErrorCode::BadSettings, e.to_string()))?;
         // `config.toml` can hold plugin headers and environment (API keys), so it is owner-only,

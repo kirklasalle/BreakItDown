@@ -4,7 +4,7 @@ members = ["crates/*", "apps/*", "xtask"]
 exclude = ["vendor"]
 
 [workspace.package]
-version = "0.14.0"
+version = "0.15.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.97"
@@ -74,8 +74,6 @@ egui_kittest = "0.36"
 rfd = "0.17"
 # Pictures pasted from the clipboard, including native Wayland sessions.
 arboard = { version = "3.6", default-features = false, features = ["image-data", "wayland-data-control"] }
-rayon = "1"
-proptest = "1"
 # JavaScript (pure Rust, wasm-safe)
 oxc_allocator = "0.153"
 oxc_ast = "0.153"
@@ -120,7 +118,7 @@ debug = "line-tables-only"
 lto = "thin"
 codegen-units = 1
 
-# The browser build (apps/craft-anything-web, `trunk build --release`): small and fast to load.
+# The browser build (apps/breakitdown-web, `trunk build --release`): small and fast to load.
 [profile.web-release]
 inherits = "release"
 opt-level = "s"

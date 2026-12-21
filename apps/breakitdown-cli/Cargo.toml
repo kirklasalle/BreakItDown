@@ -3,6 +3,7 @@ name = "breakitdown-cli"
 description = "BreakItDown on the command line: every tool, confined MCP server, setup, doctor, and orchestration"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 publish = false
 

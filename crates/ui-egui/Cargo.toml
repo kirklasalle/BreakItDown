@@ -15,7 +15,6 @@ workspace = true
 breakitdown-engine = { workspace = true }
 breakitdown-engines = { workspace = true }
 breakitdown-ai = { workspace = true }
-breakitdown-setup = { workspace = true }
 breakitdown-platform = { workspace = true }
 egui = { workspace = true }
 # SVG icons (Lucide) rasterised at the exact on-screen size with resvg (pure Rust).
@@ -42,6 +41,7 @@ sys-locale = "0.3.2"
 muda = { version = "0.21.2", default-features = false }
 
 [dev-dependencies]
+breakitdown-setup = { workspace = true }
 breakitdown-testkit = { workspace = true }
 egui_kittest = { workspace = true, features = ["wgpu", "snapshot", "eframe"] }
 tempfile = "3"

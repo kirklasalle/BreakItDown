@@ -1688,7 +1688,7 @@ fn a_registered_kind_is_chosen_from_its_words_and_brings_its_checks() {
 }
 
 /// An OpenCode builder kept its own progress notes in inbox/build-progress.json, which stopped every
-/// run after it: every brief names Craft Anything's records, by the names the workspace uses.
+/// run after it: every brief names BreakItDown's records, by the names the workspace uses.
 #[test]
 fn every_brief_names_the_records_a_builder_must_not_write() {
     use breakitdown_engine::workspace::{MANIFEST, OWN_NAMES, progress::BUILD_PROGRESS_FILE};
@@ -1696,7 +1696,7 @@ fn every_brief_names_the_records_a_builder_must_not_write() {
     for k in ["app", "game", "website"] {
         let ws = Workspace::create(d.path(), k, "A thing", TargetRef::None).unwrap();
         let b = brief(&ws, k, false, false, None, false, None);
-        let records = format!("Craft Anything's own records there ({MANIFEST}, {}, everything in inbox/)", breakitdown_engine::feed::FEED_FILE);
+        let records = format!("BreakItDown's own records there ({MANIFEST}, {}, everything in inbox/)", breakitdown_engine::feed::FEED_FILE);
         assert!(b.contains(&records), "{k}: {b}");
     }
     assert!(BUILD_PROGRESS_FILE.starts_with("inbox/") && OWN_NAMES.contains(&"inbox"), "the brief's inbox/ is where the record is");
@@ -1747,8 +1747,8 @@ fn website_kind_compares_only_when_there_is_an_original() {
     let site = Workspace::create(d.path(), "Site", "Clone it", TargetRef::Website { url: "https://example.com".into() }).unwrap();
     let scratch = Workspace::create(d.path(), "Page", "A landing page", TargetRef::None).unwrap();
     let ids = |ws: &Workspace| kinds::WebsiteKind.checks(ws).iter().map(|c| c.id()).collect::<Vec<_>>();
-    assert_eq!(ids(&site), [CheckResult::WEB_VISUAL]);
-    assert_eq!(ids(&scratch), [CheckResult::BUILD]);
+    assert_eq!(ids(&site), [CheckResult::WEB_VISUAL, kinds::DifferentialVerifierCheck::ID]);
+    assert_eq!(ids(&scratch), [CheckResult::BUILD, kinds::DifferentialVerifierCheck::ID]);
 }
 
 /// #494: the website check, run for real with no site to look at, fails with a note that names the
@@ -1872,7 +1872,7 @@ fn other_pages_of_the_same_site_are_picked_from_its_links() {
     let d = tempfile::tempdir().unwrap();
     let ws = Workspace::create(d.path(), "Shop", "Clone it", TargetRef::Website { url: "https://shop.example.com/".into() }).unwrap();
     let cx = |ws| BriefCx { ws, deep: false, ghidra: false, editor: None, assets: false, image_model: None, sees_pictures: true, sandboxed: false };
-    // #1590: and it always says how to run the site without Craft Anything.
+    // #1590: and it always says how to run the site without BreakItDown.
     assert_eq!(kinds::WebsiteKind.brief_sections(&cx(&ws)), [kinds::website::HOW_TO_RUN]);
     std::fs::create_dir_all(ws.capture_dir()).unwrap();
     std::fs::write(ws.capture_dir().join(ROUTES_FILE), serde_json::to_vec(&r).unwrap()).unwrap();
@@ -3799,7 +3799,7 @@ fn apps_keep_the_sheet_only_when_deep_mode_decompiles_a_program() {
     let d = tempfile::tempdir().unwrap();
     let prog = Workspace::create(d.path(), "Tool", "Rebuild this app", TargetRef::Local { path: d.path().join("tool.exe") }).unwrap();
     let ids = AppKind.checks(&prog).iter().map(|c| c.id()).collect::<Vec<_>>();
-    assert_eq!(ids, ["build", "app-runs", "app-screenshot", "mechanics"]);
+    assert_eq!(ids, ["build", "app-runs", "app-screenshot", "mechanics", kinds::DifferentialVerifierCheck::ID]);
     assert!(brief(&prog, "app", true, false, None, false, None).contains(kinds::mechanics::MECHANICS_CONTRACT));
     assert!(!brief(&prog, "app", false, false, None, false, None).contains("app/mechanics.json"), "Clean room doesn't ask for it");
 
@@ -4026,7 +4026,7 @@ fn a_resumed_game_builder_hears_the_asset_choice_as_it_is_now() {
 fn a_resumed_api_builder_waits_for_the_runs_check() {
     let app = kind("app");
     for prompt in [super::follow_up("bigger title", app.as_ref(), true), continue_prompt(app.as_ref(), true)] {
-        assert!(prompt.contains("Craft Anything checks your build after your turn"), "{prompt}");
+        assert!(prompt.contains("BreakItDown checks your build after your turn"), "{prompt}");
         assert!(!prompt.contains("rebuild_check"), "{prompt}");
     }
 }
@@ -5520,7 +5520,7 @@ fn the_builders_conversation_travels_with_the_project() {
     let handoff = crate::cli_agents::AgentAdapter::handoff(&adapter, &kept_session(&ws).unwrap(), HANDOFF_CHARS);
     let first = resumed_elsewhere("THE BRIEF", "Last summary.", handoff.as_deref());
     assert!(first.starts_with("THE BRIEF") && first.contains("isn't on this computer"), "{first}");
-    assert!(first.contains("Craft Anything asked you: Make a notes app.") && first.contains("You answered: Built it with a sidebar."), "{first}");
+    assert!(first.contains("BreakItDown asked you: Make a notes app.") && first.contains("You answered: Built it with a sidebar."), "{first}");
     // Without a kept conversation, the last summary stands in for it.
     let bare = resumed_elsewhere("THE BRIEF", "Last summary.", None);
     assert!(bare.contains("Last summary.") && !bare.contains("as the project kept it"), "{bare}");

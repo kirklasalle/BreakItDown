@@ -47,7 +47,7 @@ pub mod workspace;
 pub use breakitdown_evidence as evidence;
 pub use registry::Registry;
 pub use session::Session;
-pub use settings::{Mode, Settings};
+pub use settings::{Mode, OrchestratorMode, Settings};
 pub use target::{Target, TargetKind};
 pub use tool::{
     AGENT_ENV, Caller, CancelToken, CliRunMode, Ctx, Effects, LEGACY_AGENT_ENV, Progress, Requires, ToolOutput, ToolSpec, Toolset, agent_env_value,

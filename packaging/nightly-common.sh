@@ -5,19 +5,19 @@ nightly_die() { printf 'error: %s\n' "$*" >&2; exit 2; }
 
 nightly_init() {
   local os="$1" arch="$2" target="$3" date_digits
-  [[ "${CRAFT_ANYTHING_BUILD_CHANNEL:-}" == nightly-v1 ]] || nightly_die 'CRAFT_ANYTHING_BUILD_CHANNEL must be nightly-v1'
-  [[ "${CRAFT_ANYTHING_VERSION:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+-nightly\.[0-9]{8}\.[0-9]+\.[0-9]+\.g[0-9a-f]{12}$ ]] || nightly_die 'an exact prepared nightly version is required'
-  [[ "${CRAFT_ANYTHING_BUILD_SHA:-}" =~ ^[0-9a-f]{40}$ ]] || nightly_die 'an exact source commit is required'
-  [[ "${CRAFT_ANYTHING_VERSION##*.g}" == "${CRAFT_ANYTHING_BUILD_SHA:0:12}" ]] || nightly_die 'version/source commit mismatch'
-  [[ "${CRAFT_ANYTHING_BUILD_DATE:-}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || nightly_die 'the original run-created UTC date is required'
-  date_digits="${CRAFT_ANYTHING_VERSION#*-nightly.}"
+  [[ "${BREAKITDOWN_BUILD_CHANNEL:-}" == nightly-v1 ]] || nightly_die 'BREAKITDOWN_BUILD_CHANNEL must be nightly-v1'
+  [[ "${BREAKITDOWN_VERSION:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+-nightly\.[0-9]{8}\.[0-9]+\.[0-9]+\.g[0-9a-f]{12}$ ]] || nightly_die 'an exact prepared nightly version is required'
+  [[ "${BREAKITDOWN_BUILD_SHA:-}" =~ ^[0-9a-f]{40}$ ]] || nightly_die 'an exact source commit is required'
+  [[ "${BREAKITDOWN_VERSION##*.g}" == "${BREAKITDOWN_BUILD_SHA:0:12}" ]] || nightly_die 'version/source commit mismatch'
+  [[ "${BREAKITDOWN_BUILD_DATE:-}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || nightly_die 'the original run-created UTC date is required'
+  date_digits="${BREAKITDOWN_VERSION#*-nightly.}"
   date_digits="${date_digits%%.*}"
-  [[ "${CRAFT_ANYTHING_BUILD_DATE//-/}" == "$date_digits" ]] || nightly_die 'version/original-run date mismatch'
+  [[ "${BREAKITDOWN_BUILD_DATE//-/}" == "$date_digits" ]] || nightly_die 'version/original-run date mismatch'
   [[ "${CARGO_TARGET_DIR:-}" == /* && "$CARGO_TARGET_DIR" != / ]] || nightly_die 'an absolute owned CARGO_TARGET_DIR base is required'
   [[ "${DIST:-}" == /* && "$DIST" != / ]] || nightly_die 'an absolute DIST output directory is required'
   [[ "/$CARGO_TARGET_DIR/" != *'/../'* && "/$DIST/" != *'/../'* ]] || nightly_die 'output paths must not contain parent traversal'
   ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$CRAFT_ANYTHING_BUILD_SHA" ]] || nightly_die 'prepared source is not the checked-out commit'
+  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$BREAKITDOWN_BUILD_SHA" ]] || nightly_die 'prepared source is not the checked-out commit'
   [[ -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'nightly packaging requires the frozen clean source'
   if [[ -n "${CRAFT_FONTS_DIR:-}" && ! -d "$CRAFT_FONTS_DIR/fonts" ]]; then
     nightly_die 'declared CRAFT_FONTS_DIR has no fonts directory'
@@ -36,19 +36,19 @@ nightly_init() {
 nightly_compile_gui() {
   # Signing material never reaches compilation (the Windows -CheckBuildEnvironment rule).
   nightly_refuse_signing_env
-  (cd "$ROOT" && CRAFT_ANYTHING_BUILD_CHANNEL=nightly-v1 CRAFT_ANYTHING_VERSION="$VERSION" \
-    cargo build --release --locked -p craft-anything --target "$NIGHTLY_RUST_TARGET")
-  NIGHTLY_GUI="$CARGO_TARGET_DIR/$NIGHTLY_RUST_TARGET/release/craft-anything"
+  (cd "$ROOT" && BREAKITDOWN_BUILD_CHANNEL=nightly-v1 BREAKITDOWN_VERSION="$VERSION" \
+    cargo build --release --locked -p breakitdown --target "$NIGHTLY_RUST_TARGET")
+  NIGHTLY_GUI="$CARGO_TARGET_DIR/$NIGHTLY_RUST_TARGET/release/breakitdown"
   [[ -f "$NIGHTLY_GUI" && ! -L "$NIGHTLY_GUI" ]] || nightly_die 'the owned GUI build did not produce a regular executable'
-  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$CRAFT_ANYTHING_BUILD_SHA" && -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'source changed during the build'
+  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$BREAKITDOWN_BUILD_SHA" && -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'source changed during the build'
 }
 
-# The flavor prints exactly `CraftAnything <prepared version> (nightly-v1)` -- so the check compares
+# The flavor prints exactly `BreakItDown <prepared version> (nightly-v1)` -- so the check compares
 # that line, not a substring a stable binary could also print.
 nightly_build_gui() {
   nightly_compile_gui
   local actual expected query_root
-  expected="CraftAnything $VERSION (nightly-v1)"
+  expected="BreakItDown $VERSION (nightly-v1)"
   actual="$("$NIGHTLY_GUI" --version)" || nightly_die 'side-effect-free nightly version verification failed'
   [[ "$actual" == "$expected" ]] || nightly_die "the built identity is not the prepared nightly: $actual"
   query_root="$NIGHTLY_WORK/launcher-query-profile"
@@ -56,7 +56,7 @@ nightly_build_gui() {
     || nightly_die 'the Launcher version query did not answer'
   [[ "$actual" == "$expected" ]] || nightly_die "the Launcher version query did not report the prepared identity: $actual"
   [[ ! -e "$query_root" && ! -L "$query_root" ]] || nightly_die 'the Launcher version query touched the profile root'
-  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$CRAFT_ANYTHING_BUILD_SHA" && -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'source changed during the version query'
+  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$BREAKITDOWN_BUILD_SHA" && -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'source changed during the version query'
 }
 
 # Signing material never reaches compilation (the Windows -CheckBuildEnvironment rule).

@@ -43,3 +43,12 @@ into this repository, and no proprietary target code, assets, or wording are inc
   `cargo xtask licenses` / `deny.toml`.
 - Optional external engines (Ghidra, JADX, Apktool, Vineflower, Rizin, adb, Frida, GDB, tshark,
   rtl_433, Hopper, IDA, Kuna, etc.) remain governed by their respective publishers' licenses.
+
+## Patched Upstream Graphics & Windowing Crates (`vendor/`)
+
+- `vendor/egui-wgpu` (`0.36.2`, `MIT OR Apache-2.0`) — software WARP texture filtering patch
+  (`vendor/egui-wgpu/LICENSE-MIT`, `vendor/egui-wgpu/LICENSE-APACHE`).
+- `vendor/wgpu-hal` (`30.0.1`, `MIT OR Apache-2.0`) — macOS Metal shader-language probe patch
+  (`vendor/wgpu-hal/LICENSE.MIT`, `vendor/wgpu-hal/LICENSE.APACHE`).
+- `vendor/winit` (`0.30.13`, `Apache-2.0`) — Windows 11 mixed-DPI scale change patch
+  (`vendor/winit/LICENSE`).

@@ -5,32 +5,30 @@
   <id>dev.breakitdown.app</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT OR Apache-2.0</project_license>
-  <name>Craft Anything</name>
-  <summary>Find out how any software works, then craft your own</summary>
+  <name>BreakItDown</name>
+  <summary>Software reverse engineering, behavioral blueprints, and clean-room synthesis</summary>
   <developer id="dev.breakitdown">
-    <name>Learning Machines LLC</name>
+    <name>BreakItDown Contributors</name>
   </developer>
   <description>
     <p>
-      Craft Anything shows anyone how a piece of software works, with answers backed by evidence,
-      then helps them rebuild it. Open a program, an app, a file or a website and get a plain
-      explanation of what it is, what it does and how it is put together.
+      BreakItDown is a standalone pure-Rust platform for inspecting software with content-addressed
+      evidence, compiling sanitized behavioral blueprints, synthesizing original clean-room
+      implementations, and verifying parity with differential harnesses.
     </p>
     <ul>
-      <li>Reads executables, libraries, archives, Android packages, WebAssembly and web bundles</li>
-      <li>A built-in disassembler with functions, call graphs and pseudo-C</li>
-      <li>Every answer carries its evidence, confidence and what is still unknown</li>
-      <li>Beginner and Experienced modes</li>
-      <li>Every action is a tool, scriptable from a CLI and an MCP server</li>
+      <li>Reads executables, libraries, archives, Android packages, firmware, WebAssembly, and web bundles</li>
+      <li>Built-in disassembler, pseudo-C lifter, and cross-layer evidence graph</li>
+      <li>Behavioral blueprints (spec.bid.json) and Two-Room Clean-Room isolation</li>
+      <li>Differential verifiers for CLI/I/O, HTTP/RPC/HAR/PCAP, desktop/a11y, and format codecs</li>
+      <li>Every action is a registered tool shared across Desktop UI, CLI, MCP, and specialist AI orchestration</li>
     </ul>
   </description>
   <launchable type="desktop-id">dev.breakitdown.app.desktop</launchable>
   <icon type="stock">dev.breakitdown.app</icon>
-  <!-- Only url types known to appstream 0.15 (Ubuntu 22.04, where CI validates): no vcs-browser. -->
-  <url type="homepage">https://getartcraft.com/apps/craft-anything</url>
-  <url type="bugtracker">https://github.com/storytold/craft-anything/issues</url>
-  <url type="help">https://github.com/storytold/craft-anything</url>
-  <url type="contact">https://discord.gg/artcraft</url>
+  <url type="homepage">https://github.com/kirklasalle/BreakItDown</url>
+  <url type="bugtracker">https://github.com/kirklasalle/BreakItDown/issues</url>
+  <url type="help">https://github.com/kirklasalle/BreakItDown/wiki</url>
   <categories>
     <category>Development</category>
     <category>Debugger</category>
@@ -41,11 +39,11 @@
     <keyword>binary analysis</keyword>
     <keyword>executable</keyword>
     <keyword>decompiler</keyword>
-    <keyword>inspect</keyword>
+    <keyword>clean-room</keyword>
   </keywords>
   <branding>
-    <color type="primary" scheme_preference="light">#efc39f</color>
-    <color type="primary" scheme_preference="dark">#8f4612</color>
+    <color type="primary" scheme_preference="light">#74aaff</color>
+    <color type="primary" scheme_preference="dark">#1659c4</color>
   </branding>
   <requires>
     <display_length compare="ge">760</display_length>
@@ -55,8 +53,8 @@
     <control>pointing</control>
   </supports>
   <provides>
-    <binary>craft-anything</binary>
-    <binary>craft-anything-cli</binary>
+    <binary>breakitdown</binary>
+    <binary>breakitdown-cli</binary>
   </provides>
   <content_rating type="oars-1.1"/>
   <releases>

@@ -162,6 +162,8 @@ pub struct RunOptions {
     /// When the person made the request: a stop of Ghidra after it holds even if the run starts
     /// later (it waited in the queue, or for a key store). Set when the options are made.
     pub asked: std::time::SystemTime,
+    /// Optional orchestration mode override (`classic` or `specialist`); `None` uses `settings.build.orchestrator`.
+    pub orchestrator: Option<breakitdown_engine::OrchestratorMode>,
 }
 
 impl Default for RunOptions {
@@ -181,6 +183,7 @@ impl Default for RunOptions {
             wake: Wake::default(),
             clean_room: None,
             asked: std::time::SystemTime::now(),
+            orchestrator: None,
         }
     }
 }
@@ -953,7 +956,7 @@ impl Worker {
             cost_totals: Some(crate::cli_agents::claude_cost::path_in(&config_dir)),
             resume: ws.manifest.agent_session_for_mode(&entry.config.model, deep).map(str::to_string),
             preamble: Some(
-                "You work inside Craft Anything for a person who doesn't code. The message below is your task.
+                "You work inside BreakItDown for a person who doesn't code. The message below is your task.
 
 "
                 .into(),
@@ -1048,10 +1051,42 @@ impl Worker {
             if let Some((name, ex)) = extractor {
                 self.extract(ws, kind, &name, ex)?;
             }
+            // Build the cross-layer evidence graph and best-effort compile spec.bid.json after a fresh study.
+            let _ = self.call("graph_build", json!({}));
+            if ws.manifest.target != TargetRef::None && !ws.spec_path().is_file() {
+                let _ = self.call("spec_compile", json!({"workspace": ws.root, "seal_for_room2": !run_deep}));
+            }
         } else {
             // An API builder over SSH still calls tools in this process, so only a coding agent
             // on the other computer has a tool server this one can't hand the program to.
             self.reopen_target(ws, kind, study::tools_run_remotely(remote, api.is_some()), run_deep)?;
+        }
+        let orchestrator = opts.orchestrator.unwrap_or_else(|| self.engine.session().settings.build.orchestrator);
+        if orchestrator == breakitdown_engine::OrchestratorMode::Specialist {
+            self.step(ws, Step::Build, Status::Building, "Running graph-guided specialist pipeline…")?;
+            let config_path = self.engine.session().config_dir().join("config.toml");
+            let spec_hub = AiHub::with_stores(self.engine.clone(), config_path, self.keys.clone());
+            let goal = request.unwrap_or(&ws.manifest.request).to_string();
+            let req = crate::orchestration::PipelineRunRequest {
+                workspace: ws.root.clone(),
+                request: goal,
+                clean_room: !run_deep,
+                policy: breakitdown_engine::orchestration_schema::RefinementBudgetPolicy { max_rounds: opts.max_rounds.max(1), ..Default::default() },
+                routing: crate::orchestration::SpecialistRouting { default_backend: Some(entry.config.name.clone()), ..Default::default() },
+                context_budget_override: entry.options.context_tokens,
+                dry_run: false,
+                consent_granted: true,
+            };
+            let report = crate::orchestration::run_specialist_pipeline(&spec_hub, req, self.stop.clone())?;
+            let grade = report.final_grade.as_str();
+            let stop_kind = report.stop_decision.kind_name();
+            let summary =
+                format!("Specialist pipeline finished: grade={grade}, stop={stop_kind}, stages={}, report={}.", report.stages.len(), report.report_id);
+            let final_status = if report.final_grade == breakitdown_verifier::VerificationGrade::VerifiedFail { Status::NeedsYou } else { Status::Ready };
+            self.emit(RunEvent::Step { step: Step::Check, text: format!("Verification grade: {grade} ({stop_kind}).") });
+            ws.set_status(final_status, &summary)?;
+            self.emit(RunEvent::Step { step: Step::Done, text: summary.clone() });
+            return Ok(summary);
         }
         // A coding agent resumes its own session; our loop resumes its kept transcript.
         let resumable = api.as_ref().is_none_or(crate::agent::ApiConversation::resumed);
@@ -1986,7 +2021,7 @@ fn kept_session(ws: &Workspace) -> Option<String> {
 }
 
 /// What an API-backend builder is told first: its tools differ from an agent app's.
-const API_BUILDER: &str = "Your tools: build_files_list, build_files_search, build_file_read, build_file_write and build_file_edit for the project's files (paths relative to the project folder, e.g. app/src/main.rs), and build_command_run for commands, which run in app/ (never start dev servers or watchers). Where the steps below mention Read, Write, Edit or Bash, use these. For the checklist step use build_checklist (the same shape as TodoWrite: todos with content, activeForm and status) and call it again as you go. Ask the person with core_person_ask only when a choice really changes the result. Other Craft Anything tools are available too; enable a toolset with enable_toolset when you need it. rebuild_check isn't available in this loop: Craft Anything checks your build after each turn instead.";
+const API_BUILDER: &str = "Your tools: build_files_list, build_files_search, build_file_read, build_file_write and build_file_edit for the project's files (paths relative to the project folder, e.g. app/src/main.rs), and build_command_run for commands, which run in app/ (never start dev servers or watchers). Where the steps below mention Read, Write, Edit or Bash, use these. For the checklist step use build_checklist (the same shape as TodoWrite: todos with content, activeForm and status) and call it again as you go. Ask the person with core_person_ask only when a choice really changes the result. Other BreakItDown tools are available too; enable a toolset with enable_toolset when you need it. rebuild_check isn't available in this loop: BreakItDown checks your build after each turn instead.";
 
 /// Added to the API loop's note for a builder that can't look at pictures.
 const BLIND_BUILDER: &str = " You can't look at pictures: use capture/README.md, capture/capture.json and the evidence instead.";

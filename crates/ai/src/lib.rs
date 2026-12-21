@@ -527,12 +527,12 @@ pub trait Conversation: Send {
         let prompt = if self.session_id().is_some() { failure::CONTINUE_TURN } else { text };
         self.send(prompt);
     }
-    /// Craft Anything sends the failed request again after `wait`. The live data shows that while the
+    /// BreakItDown sends the failed request again after `wait`. The live data shows that while the
     /// value is kept.
     fn waiting_to_retry(&mut self, _wait: Duration, _refused: bool) -> Option<requests::Shown> {
         None
     }
-    /// Craft Anything waited this long before the next [`Conversation::retry`].
+    /// BreakItDown waited this long before the next [`Conversation::retry`].
     fn waited_to_retry(&mut self, _waited: Duration) {}
     /// Why the last turn failed, supplied by its protocol or process boundary. An unknown
     /// failure is never retried automatically. Cleared when the next turn starts.

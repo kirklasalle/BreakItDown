@@ -3,7 +3,7 @@
 # package never reads or writes stable's settings, window state or recovery files.
 set -eu
 
-real_bin="$(dirname "$0")/.breakitdown-nightly/craft-anything"
+real_bin="$(dirname "$0")/.breakitdown-nightly/breakitdown"
 case "${1-}" in
   # The Launcher already named the profile (its version query does too); never pass it twice. A
   # plain version query answers without touching any profile.

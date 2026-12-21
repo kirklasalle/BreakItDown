@@ -478,3 +478,136 @@ fn main() {
     assert!(matches!(report.stop_decision, StopDecision::HaltedUnverifiedOracle { .. }));
     assert!(ws_dir.path().join("checks").join(ORCHESTRATION_REPORT_FILE).is_file());
 }
+
+#[test]
+fn rebuild_start_with_specialist_orchestrator_runs_end_to_end() {
+    use breakitdown_engine::{CallOptions, Caller, Consent};
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind loopback");
+    let addr = listener.local_addr().unwrap();
+    let seen_posts = Arc::new(Mutex::new(0usize));
+    let shutdown = Arc::new(AtomicBool::new(false));
+    let posts_bg = seen_posts.clone();
+    let shutdown_bg = shutdown.clone();
+
+    let server = thread::spawn(move || {
+        while !shutdown_bg.load(Ordering::SeqCst) {
+            let Ok((mut stream, _)) = listener.accept() else { break };
+            if shutdown_bg.load(Ordering::SeqCst) {
+                break;
+            }
+            let mut buf = Vec::new();
+            let mut tmp = [0u8; 4096];
+            let mut content_len = None;
+            let mut header_end = None;
+            loop {
+                let n = stream.read(&mut tmp).unwrap_or(0);
+                if n == 0 {
+                    break;
+                }
+                buf.extend_from_slice(&tmp[..n]);
+                if header_end.is_none()
+                    && let Some(pos) = buf.windows(4).position(|w| w == b"\r\n\r\n")
+                {
+                    header_end = Some(pos + 4);
+                    let headers = String::from_utf8_lossy(&buf[..pos]);
+                    for line in headers.lines() {
+                        if let Some((k, v)) = line.split_once(':')
+                            && k.trim().eq_ignore_ascii_case("content-length")
+                        {
+                            content_len = v.trim().parse::<usize>().ok();
+                        }
+                    }
+                }
+                if let (Some(he), Some(cl)) = (header_end, content_len)
+                    && buf.len() >= he + cl
+                {
+                    break;
+                }
+                if header_end.is_some() && content_len.is_none() {
+                    break;
+                }
+            }
+            let request_head = header_end.map(|he| String::from_utf8_lossy(&buf[..he]).into_owned()).unwrap_or_default();
+            if request_head.starts_with("GET ") {
+                let models_json = r#"{"data":[{"id":"local-test","context_window":16000}]}"#;
+                let resp = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{}",
+                    models_json.len(),
+                    models_json
+                );
+                let _ = stream.write_all(resp.as_bytes());
+                let _ = stream.flush();
+                continue;
+            }
+            if request_head.starts_with("POST ") {
+                *posts_bg.lock().unwrap_or_else(PoisonError::into_inner) += 1;
+                let sse = concat!(
+                    "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"local-test\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"Stage done.\"},\"finish_reason\":null}]}\n\n",
+                    "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"local-test\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":30,\"completion_tokens\":6}}\n\n",
+                    "data: [DONE]\n\n"
+                );
+                let resp = format!("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{}", sse.len(), sse);
+                let _ = stream.write_all(resp.as_bytes());
+                let _ = stream.flush();
+            }
+        }
+    });
+
+    let projects_dir = tempfile::tempdir().unwrap();
+    let mut session = breakitdown_engine::testing::session();
+    let cfg_path = session.config_dir().join("config.toml");
+    let mut ai_cfg = AiConfig::default();
+    ai_cfg.upsert(BackendEntry {
+        config: BackendConfig {
+            name: "LocalMock".into(),
+            kind: BackendKind::OpenaiCompatible,
+            model: "local-test".into(),
+            base_url: Some(format!("http://{addr}/v1")),
+            ssh_host: None,
+            enabled: true,
+        },
+        options: BackendOptions { context_tokens: Some(12_000), ..Default::default() },
+    });
+    session.settings.ai = ai_cfg.to_table().unwrap();
+    session.settings.save_to(&cfg_path).unwrap();
+    let engine = Engine::shared(session, breakitdown_ai::tools());
+
+    let started = engine
+        .call(
+            "rebuild_start",
+            json!({
+                "request": "Build a clean-room CLI helper",
+                "target": "-",
+                "projects_dir": projects_dir.path(),
+                "backend": "LocalMock",
+                "orchestrator": "specialist",
+                "rounds": 1
+            }),
+            CallOptions::new(Caller::Ui).with_consent(Consent::Granted),
+        )
+        .expect("rebuild_start specialist")
+        .to_json();
+    let project_path = PathBuf::from(started["result"]["project"].as_str().expect("project path"));
+
+    // Poll rebuild_status until the background run completes.
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+    loop {
+        let status = engine.call("rebuild_status", json!({"project": project_path}), CallOptions::new(Caller::Ui)).expect("rebuild_status").to_json();
+        if status["result"]["running"] == json!(false) {
+            break;
+        }
+        assert!(std::time::Instant::now() < deadline, "specialist rebuild timed out: {status}");
+        thread::sleep(std::time::Duration::from_millis(50));
+    }
+
+    shutdown.store(true, Ordering::SeqCst);
+    let _ = TcpStream::connect(addr);
+    let _ = server.join();
+
+    let report_path = project_path.join("checks").join(ORCHESTRATION_REPORT_FILE);
+    assert!(report_path.is_file(), "expected checks/{ORCHESTRATION_REPORT_FILE} at {}", report_path.display());
+    let report: OrchestrationReport = serde_json::from_slice(&std::fs::read(&report_path).unwrap()).unwrap();
+    assert!(report.verify_id());
+    assert_eq!(report.stages.len(), 4);
+    assert!(*seen_posts.lock().unwrap_or_else(PoisonError::into_inner) >= 4);
+}

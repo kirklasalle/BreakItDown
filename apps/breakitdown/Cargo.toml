@@ -3,6 +3,7 @@ name = "breakitdown"
 description = "BreakItDown desktop workbench: software reverse engineering, behavioral blueprints, and clean-room synthesis"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 publish = false
 build = "build.rs"

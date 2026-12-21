@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
 pub const PROJECT_EXTENSION: &str = "bid";
-/// Legacy project folder extension kept readable for existing Craft Anything projects.
+/// Legacy project folder extension kept readable for existing BreakItDown projects.
 pub const LEGACY_PROJECT_EXTENSION: &str = "cany";
 /// The current `project.toml` format version. Bumping it means appending a step to [`FORMAT_STEPS`].
 pub const FORMAT_VERSION: u32 = 1;
@@ -41,8 +41,8 @@ pub fn read_project_meta(text: &str) -> Result<ProjectMeta, ToolError> {
         Some(v) => v.as_integer().and_then(|n| u32::try_from(n).ok()).ok_or_else(|| bad(format!("format_version ({v}) isn't a whole number")))?,
     };
     if found > FORMAT_VERSION {
-        return Err(ToolError::unsupported(format!("This project was made by a newer Craft Anything (format {found})."))
-            .with_remediation("Update Craft Anything to open it."));
+        return Err(ToolError::unsupported(format!("This project was made by a newer BreakItDown (format {found})."))
+            .with_remediation("Update BreakItDown to open it."));
     }
     let reached = upgrade(&mut table, found, FIRST_FORMAT, FORMAT_STEPS).map_err(bad)?;
     table.insert("format_version".into(), toml::Value::Integer(reached.into()));

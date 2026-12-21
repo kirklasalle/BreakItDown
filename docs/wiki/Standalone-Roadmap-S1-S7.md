@@ -1,4 +1,4 @@
-# Standalone Roadmap (`S1`–`S7`)
+# Standalone Roadmap (`S1`–`S8`)
 
 Full technical details live in
 [`docs/standalone-roadmap.md`](https://github.com/kirklasalle/BreakItDown/blob/main/docs/standalone-roadmap.md).
@@ -14,3 +14,4 @@ Full technical details live in
 | **S5 — Behavioral Blueprints (`L2`/`L4`)** | Versioned `spec.bid.json` IR, `ForbiddenLexicon` zero-leak sanitizer, `clean-room-provenance.json`, `spec_*` tools & provable Two-Room Clean-Room quarantine | **Completed (`v0.12.0`)** |
 | **S6 — Universal Differential Verifiers (`L3`/`L4`)** | Repeatable CLI/native I/O, HTTP/RPC/HAR/PCAP replay, desktop/a11y, and format/codec differential verifiers (`verify_*` + `DifferentialVerifierCheck`) | **Completed (`v0.13.0`)** |
 | **S7 — Specialist & Local-Model Orchestration (`L5`)** | Graph-sliced `Analyst → SpecArchitect → Builder ↔ DifferentialVerifier` pipeline with `RoleScopedHost`, `RefinementGovernor` stop rules, Two-Room engine isolation, and `ai_specialist_*` tools supporting local/API and CLI backends | **Completed (`v0.14.0`)** |
+| **S8 — Standalone Polish, Packaging & Specialist Mode (`L0`–`L6`)** | `0.15.0` bump, zero manifest warnings, `Documents/BreakItDown` default with legacy discovery, full user-facing rebrand across UI + 16 locales, `packaging/` migration & Desktop+CLI+WASM `release.yml`, `OrchestratorMode` (`Classic` \| `Specialist`) across UI/CLI/rebuild, and genuine BreakItDown screenshots | **Completed (`v0.15.0`)** |

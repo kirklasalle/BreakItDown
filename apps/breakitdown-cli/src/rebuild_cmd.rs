@@ -59,6 +59,9 @@ pub struct RebuildArgs {
     /// within the project's asset budget). Change it later with `project-assets-allow`.
     #[arg(long)]
     pub generate_assets: bool,
+    /// Orchestration mode: `classic` (single builder loop) or `specialist` (Stage S7 pipeline).
+    #[arg(long, value_parser = ["classic", "specialist"])]
+    pub orchestrator: Option<String>,
 }
 
 pub fn rebuild(cli: &Cli, a: &RebuildArgs) -> u8 {
@@ -174,6 +177,11 @@ fn run(cli: &Cli, a: &RebuildArgs) -> Result<bool, ToolError> {
     // A follow-up shows in the project's feed as the person typed it.
     let shown = message.clone();
     let good_enough = engine.session().settings.build.good_enough;
+    let orchestrator = match a.orchestrator.as_deref() {
+        Some("specialist") => Some(breakitdown_engine::OrchestratorMode::Specialist),
+        Some("classic") => Some(breakitdown_engine::OrchestratorMode::Classic),
+        _ => None,
+    };
     let opts = RunOptions {
         backend: a.backend.clone(),
         message,
@@ -183,6 +191,7 @@ fn run(cli: &Cli, a: &RebuildArgs) -> Result<bool, ToolError> {
         good_enough,
         beginner: !cli.json,
         clean_room: Some(engine.session().clean_room()),
+        orchestrator,
         ..RunOptions::default()
     };
     let mut run = RebuildRun::start(&hub, ws, opts)?;

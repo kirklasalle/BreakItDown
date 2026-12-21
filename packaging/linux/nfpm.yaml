@@ -1,35 +1,22 @@
-# .deb and .rpm packages (nfpm: https://nfpm.goreleaser.com). Run by package.sh, which stages
-# the file tree, substitutes its path for ${STAGE} (nfpm doesn't expand env vars in `src`),
-# drops the lines marked `#cli` when the workspace has no apps/craft-anything-cli, and exports VERSION,
-# NFPM_ARCH and CRAFT_ANYTHING_MAINTAINER.
-#
-#   nfpm package -f packaging/linux/nfpm.yaml -p deb -t dist/release/
+# .deb and .rpm packages (nfpm: https://nfpm.goreleaser.com).
 name: ${NFPM_NAME}
 arch: ${NFPM_ARCH}
 platform: linux
 version: ${VERSION}
-# semver: 0.2.0-rc.1 becomes 0.2.0~rc.1 in deb/rpm, so pre-releases sort before the release.
 version_schema: semver
 release: 1
 section: devel
 priority: optional
-maintainer: ${CRAFT_ANYTHING_MAINTAINER}
-vendor: Learning Machines LLC
-homepage: https://getartcraft.com/apps/craft-anything
+maintainer: ${BREAKITDOWN_MAINTAINER}
+vendor: BreakItDown Contributors
+homepage: https://github.com/kirklasalle/BreakItDown
 license: MIT OR Apache-2.0
 description: |-
-  Find out how any software works, then craft your own.
-  Evidence-backed answers about programs, apps, files, websites and phones
-  (executables, archives, web bundles, Android packages, WebAssembly), from a
-  native desktop app, a CLI and an MCP server.
+  Software reverse engineering, behavioral blueprints, and clean-room synthesis.
+  Pure-Rust workbench with content-addressed evidence, unified evidence graph,
+  Two-Room Clean-Room isolation, differential verifiers, and specialist orchestration
+  across desktop UI, CLI, and confined MCP server.
 
-# The binaries link only glibc and libgcc_s directly. Windowing (X11/Wayland, xkbcommon) and the
-# GPU (Vulkan, EGL/GL) are loaded at runtime with dlopen, so they aren't ELF NEEDED entries and
-# the package tools can't find them: list them here. winit 0.30 loads, for X11: libX11,
-# libX11-xcb, libxcb, libXcursor, libXi, libxkbcommon and libxkbcommon-x11; for Wayland:
-# libwayland-client and libxkbcommon. wgpu needs libvulkan or libEGL. RandR goes through x11rb's
-# protocol code and fonts are found by scanning directories, so libXrandr and fontconfig aren't
-# loaded.
 overrides:
   deb:
     depends:
@@ -49,8 +36,6 @@ overrides:
       - libegl-mesa0
       - xdg-desktop-portal
   rpm:
-    # Soname provides rather than package names, so the same requirements resolve on Fedora/RHEL
-    # (libxkbcommon-x11, libX11-xcb, ...) and openSUSE (libxkbcommon-x11-0, libX11-xcb1, ...).
     depends:
       - libxkbcommon.so.0()(64bit)
       - libxkbcommon-x11.so.0()(64bit)
