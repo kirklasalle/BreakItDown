@@ -369,6 +369,22 @@ pub fn inspect_apk(apk: &[u8], idsig: Option<&[u8]>) -> Result<ApkSigningReport,
 
     let z = zip::parse(apk, 200_000).map_err(|e| FormatError::Malformed(e.to_string()))?;
     let mut warnings = Vec::new();
+    let mut seen_names: BTreeSet<&str> = BTreeSet::new();
+    let mut dup_names: Vec<String> = Vec::new();
+    let mut dup_seen: BTreeSet<&str> = BTreeSet::new();
+    let mut expected_signed_entries = 0usize;
+    for e in &z.entries {
+        if !seen_names.insert(e.name.as_str()) && dup_seen.insert(e.name.as_str()) {
+            dup_names.push(e.name.clone());
+        }
+        if !e.name.ends_with('/') && !e.name.to_ascii_uppercase().starts_with("META-INF/") {
+            expected_signed_entries = expected_signed_entries.saturating_add(1);
+        }
+    }
+    if !dup_names.is_empty() {
+        warnings.push(format!("duplicate ZIP entry name(s) detected ({}): {}", dup_names.len(), dup_names.join(", ")));
+    }
+    let has_duplicates = !dup_names.is_empty();
     let read_entry = |name: &str| -> Option<Vec<u8>> {
         let e = z.entries.iter().find(|e| e.name == name)?;
         zip::read_entry(apk, e, 16 << 20).ok()
@@ -396,7 +412,18 @@ pub fn inspect_apk(apk: &[u8], idsig: Option<&[u8]>) -> Result<ApkSigningReport,
                             (Some(mf), Some(s)) => Some(verify::verify_jar_integrity(mf, s, &read_entry)),
                             _ => None,
                         };
-                        let verified = p7.as_ref().is_some_and(|p| p.signature_valid.is_valid())
+                        let complete = integrity.as_ref().is_some_and(|i| {
+                            if i.files_matched < expected_signed_entries {
+                                let unsigned = expected_signed_entries - i.files_matched;
+                                warnings.push(format!("{}: {unsigned} non-META-INF entry/entries are unsigned by v1 manifest", e.name));
+                                false
+                            } else {
+                                true
+                            }
+                        });
+                        let verified = !has_duplicates
+                            && complete
+                            && p7.as_ref().is_some_and(|p| p.signature_valid.is_valid())
                             && integrity.as_ref().is_some_and(|i| i.manifest_digest_matches == Some(true) && i.files_mismatched == 0 && i.files_matched > 0);
                         v1.signers.push(ApkV1Signer {
                             file: e.name.clone(),
@@ -424,12 +451,22 @@ pub fn inspect_apk(apk: &[u8], idsig: Option<&[u8]>) -> Result<ApkSigningReport,
     if let Some(block) = apk_sign::parse(apk) {
         warnings.extend(block.warnings.iter().cloned());
         source_stamp = parse_source_stamp(apk, block.offset, block.size);
+        let mut cached_sha256: Option<Option<Vec<u8>>> = None;
+        let mut cached_sha512: Option<Option<Vec<u8>>> = None;
         for s in &block.signers {
             let v = verify::verify_apk_signer(apk, block.offset, s);
             let mut digests = Vec::new();
-            let digest_alg_matches = s.signed_digests.len() == 1 || v.verified;
             for (alg_id, raw_d) in &s.signed_digests {
-                let matches_apk = digest_alg_matches && v.digest_matches;
+                let computed = match alg_id {
+                    0x0101 | 0x0103 | 0x0201 | 0x0301 => {
+                        cached_sha256.get_or_insert_with(|| verify::apk_content_digest(apk, block.offset, verify::Digest::Sha256)).as_deref()
+                    }
+                    0x0102 | 0x0104 | 0x0202 => {
+                        cached_sha512.get_or_insert_with(|| verify::apk_content_digest(apk, block.offset, verify::Digest::Sha512)).as_deref()
+                    }
+                    _ => None,
+                };
+                let matches_apk = computed.is_some_and(|c| c == raw_d.as_slice());
                 digests.push(ApkDigestRecord {
                     signature_algorithm_id: *alg_id,
                     algorithm: alg_digest_name(*alg_id),
@@ -497,8 +534,15 @@ pub fn inspect_apk(apk: &[u8], idsig: Option<&[u8]>) -> Result<ApkSigningReport,
         None
     };
     let has_block = v2.present || v3.present || v3_1.present;
-    let cryptographically_verified =
-        v2.signers.iter().chain(v3.signers.iter()).chain(v3_1.signers.iter()).any(|s| s.signature_verified) || v1.signers.iter().any(|s| s.signature_verified);
+    let block_signers: Vec<_> = v2.signers.iter().chain(v3.signers.iter()).chain(v3_1.signers.iter()).collect();
+    let cryptographically_verified = if !block_signers.is_empty() {
+        // Fail closed: if ANY v2/v3/v3.1 block signer fails verification, do not report verified.
+        block_signers.iter().all(|s| s.signature_verified)
+    } else if !v1.signers.is_empty() {
+        !has_duplicates && v1.signers.iter().all(|s| s.signature_verified)
+    } else {
+        false
+    };
 
     let posture = ApkSigningPosture {
         v1_only: v1.present && !has_block && v4_idsig.is_none(),
@@ -560,5 +604,121 @@ mod tests {
         for m in breakitdown_testkit::mutations(&apk).into_iter().step_by(12) {
             let _ = inspect_apk(&m, None);
         }
+    }
+
+    #[test]
+    fn cryptographically_verified_is_false_when_block_signer_fails_even_if_v1_present() {
+        let mut apk = fx::signed_apk(false);
+        // Flip a byte inside the APK payload (covered by v2/v3 block digest) so block verification fails.
+        if let Some(pos) = apk.windows(4).position(|w| w == b"PK\x03\x04") {
+            let flip = pos + 35;
+            if flip < apk.len() {
+                apk[flip] ^= 0xff;
+            }
+        }
+        let rep = inspect_apk(&apk, None).expect("report still builds");
+        assert!(rep.schemes.v2.present || rep.schemes.v3.present);
+        assert!(!rep.posture.cryptographically_verified, "must fail closed when any block signer fails verification");
+    }
+
+    #[test]
+    fn v1_duplicate_entries_and_unsigned_payloads_fail_verification() {
+        fn stored_zip(entries: &[(&str, &[u8])]) -> Vec<u8> {
+            let mut out = Vec::new();
+            let mut cd = Vec::new();
+            for (name, body) in entries {
+                let off = out.len() as u32;
+                let nb = name.as_bytes();
+                let crc = crate::zip::crc32(body);
+                out.extend_from_slice(&0x0403_4b50u32.to_le_bytes());
+                out.extend_from_slice(&20u16.to_le_bytes());
+                out.extend_from_slice(&0u16.to_le_bytes());
+                out.extend_from_slice(&0u16.to_le_bytes());
+                out.extend_from_slice(&0u16.to_le_bytes());
+                out.extend_from_slice(&0u16.to_le_bytes());
+                out.extend_from_slice(&crc.to_le_bytes());
+                out.extend_from_slice(&(body.len() as u32).to_le_bytes());
+                out.extend_from_slice(&(body.len() as u32).to_le_bytes());
+                out.extend_from_slice(&(nb.len() as u16).to_le_bytes());
+                out.extend_from_slice(&0u16.to_le_bytes());
+                out.extend_from_slice(nb);
+                out.extend_from_slice(body);
+
+                cd.extend_from_slice(&0x0201_4b50u32.to_le_bytes());
+                cd.extend_from_slice(&20u16.to_le_bytes());
+                cd.extend_from_slice(&20u16.to_le_bytes());
+                cd.extend_from_slice(&0u16.to_le_bytes());
+                cd.extend_from_slice(&0u16.to_le_bytes());
+                cd.extend_from_slice(&0u16.to_le_bytes());
+                cd.extend_from_slice(&0u16.to_le_bytes());
+                cd.extend_from_slice(&crc.to_le_bytes());
+                cd.extend_from_slice(&(body.len() as u32).to_le_bytes());
+                cd.extend_from_slice(&(body.len() as u32).to_le_bytes());
+                cd.extend_from_slice(&(nb.len() as u16).to_le_bytes());
+                cd.extend_from_slice(&0u16.to_le_bytes());
+                cd.extend_from_slice(&0u16.to_le_bytes());
+                cd.extend_from_slice(&0u16.to_le_bytes());
+                cd.extend_from_slice(&0u16.to_le_bytes());
+                cd.extend_from_slice(&0u32.to_le_bytes());
+                cd.extend_from_slice(&off.to_le_bytes());
+                cd.extend_from_slice(nb);
+            }
+            let cd_off = out.len() as u32;
+            let cd_sz = cd.len() as u32;
+            out.extend_from_slice(&cd);
+            out.extend_from_slice(&0x0605_4b50u32.to_le_bytes());
+            out.extend_from_slice(&0u16.to_le_bytes());
+            out.extend_from_slice(&0u16.to_le_bytes());
+            out.extend_from_slice(&(entries.len() as u16).to_le_bytes());
+            out.extend_from_slice(&(entries.len() as u16).to_le_bytes());
+            out.extend_from_slice(&cd_sz.to_le_bytes());
+            out.extend_from_slice(&cd_off.to_le_bytes());
+            out.extend_from_slice(&0u16.to_le_bytes());
+            out
+        }
+
+        let dup_zip = stored_zip(&[
+            ("classes.dex", b"good"),
+            ("classes.dex", b"evil"),
+            ("META-INF/MANIFEST.MF", b"Manifest-Version: 1.0\r\n"),
+            ("META-INF/CERT.SF", b"Signature-Version: 1.0\r\n"),
+            ("META-INF/CERT.RSA", b"not-a-valid-pkcs7"),
+        ]);
+        let rep = inspect_apk(&dup_zip, None).unwrap();
+        assert!(rep.warnings.iter().any(|w| w.contains("duplicate ZIP entry")), "expected dup warning: {:?}", rep.warnings);
+        assert!(rep.warnings.iter().any(|w| w.contains("unsigned by v1 manifest")), "expected unsigned warning: {:?}", rep.warnings);
+        assert!(!rep.posture.cryptographically_verified);
+        assert!(rep.schemes.v1.signers.iter().all(|s| !s.signature_verified));
+    }
+
+    #[test]
+    fn per_digest_matches_apk_checks_each_digest_independently() {
+        let apk = fx::signed_apk(false);
+        let rep = inspect_apk(&apk, None).expect("valid signed APK");
+        let block = crate::apk_sign::parse(&apk).expect("signing block");
+        assert!(!rep.schemes.v2.signers.is_empty());
+        for d in &rep.schemes.v2.signers[0].digests {
+            let expected = match d.signature_algorithm_id {
+                0x0101 | 0x0103 | 0x0201 | 0x0301 => {
+                    verify::apk_content_digest(&apk, block.offset, verify::Digest::Sha256).is_some_and(|c| hex_lower(&c) == d.declared_digest_hex)
+                }
+                0x0102 | 0x0104 | 0x0202 => {
+                    verify::apk_content_digest(&apk, block.offset, verify::Digest::Sha512).is_some_and(|c| hex_lower(&c) == d.declared_digest_hex)
+                }
+                _ => false,
+            };
+            assert_eq!(d.matches_apk, expected, "digest {:?} mismatch", d);
+        }
+
+        // Flip a payload byte: every non-verity digest flag must turn false independently.
+        let mut tampered = apk.clone();
+        if let Some(pos) = tampered.windows(4).position(|w| w == b"PK\x03\x04") {
+            let flip = pos + 35;
+            if flip < tampered.len() {
+                tampered[flip] ^= 0xaa;
+            }
+        }
+        let trep = inspect_apk(&tampered, None).expect("tampered APK still parses");
+        assert!(trep.schemes.v2.signers[0].digests.iter().all(|d| !d.matches_apk));
     }
 }

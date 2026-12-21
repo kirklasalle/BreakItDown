@@ -1,10 +1,13 @@
 # Roadmap
 
 The shared plan for reaching the product described in the README, for people and agents alike.
+BreakItDown is a standalone fork currently at `v0.15.0` (Stages `S1`–`S8` completed and tracked in
+[standalone-roadmap.md](standalone-roadmap.md)). The historical upstream `R*.*` backlog below is
+preserved for reference and `cargo xtask pending` tracking.
 `docs/STATUS.md` says what works today; this file says what comes next, who owns it and what an
 agent may pick up; [roadmap-history.md](roadmap-history.md) keeps what's finished. Rebuilt on
 2026-11-02 from `main` at `2e4afc5`. The release state (R5.1 and the phase table) was refreshed on
-2026-12-07: v0.6.1 is the latest published release and v0.7.0 is a draft.
+2026-12-07: v0.6.1 is the latest published release and v0.7.0 is a draft upstream snapshot.
 
 ## How to use this file
 

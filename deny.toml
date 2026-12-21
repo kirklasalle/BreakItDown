@@ -48,8 +48,11 @@ exceptions = [
 ]
 
 [bans]
-multiple-versions = "allow"
+multiple-versions = "warn"
 wildcards = "deny"
+# ARCH-05: Dual rsa versions currently exist (`rsa 0.9.10` in breakitdown-formats
+# and `rsa 0.10.0-rc.18` in vendored craft-pkcs7). Consolidate once upstream `rsa 0.10`
+# ships a stable release.
 # Path dependencies are exempt only in crates marked `publish = false`. Our workspace crates
 # are not marked yet, so `cargo deny check bans` flags their internal path deps until they are.
 allow-wildcard-paths = true
@@ -57,5 +60,6 @@ allow-wildcard-paths = true
 [sources]
 unknown-registry = "deny"
 unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
 # All 27 craft-libs crates are vendored under vendor/craft-libs/; zero git deps allowed.
 allow-git = []

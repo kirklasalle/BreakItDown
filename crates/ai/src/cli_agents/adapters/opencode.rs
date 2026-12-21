@@ -10,6 +10,10 @@ impl AgentAdapter for OpenCode {
         &["opencode"]
     }
 
+    fn validate_access(&self, _access: Access) -> Result<(), ToolError> {
+        Ok(())
+    }
+
     /// OpenCode V2 exposes a catalogue through its authenticated CLI.
     fn has_model_catalog(&self) -> bool {
         true

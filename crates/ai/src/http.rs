@@ -16,6 +16,7 @@ pub const USER_AGENT: &str = "CraftAnything-dev";
 pub fn agent(connect: Duration, first_byte: Duration, body: Duration) -> ureq::Agent {
     ureq::Agent::config_builder()
         .http_status_as_error(false)
+        .max_redirects(0)
         .user_agent(USER_AGENT)
         .timeout_connect(Some(connect))
         .timeout_recv_response(Some(first_byte))

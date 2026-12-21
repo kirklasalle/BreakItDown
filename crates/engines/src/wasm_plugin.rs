@@ -58,6 +58,12 @@ fn resolve<'a>(exports: impl Iterator<Item = &'a str>, base: &str) -> Result<Opt
 pub const WIT: &str = include_str!("../wit/plugin.wit");
 /// Work allowed per call (roughly instructions); a plugin that runs past it is stopped.
 pub const FUEL_PER_CALL: u64 = 2_000_000_000;
+/// Wall-clock deadline per plugin call (enforced via wasmtime epoch interruption).
+pub const WALL_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
+/// Granularity of epoch ticks driving [`WALL_TIMEOUT`].
+const EPOCH_TICK: std::time::Duration = std::time::Duration::from_millis(100);
+/// Epoch ticks before a call is interrupted.
+const EPOCH_DEADLINE_TICKS: u64 = (WALL_TIMEOUT.as_millis() / EPOCH_TICK.as_millis()) as u64;
 /// Memory a plugin may grow to.
 pub const MAX_MEMORY: usize = 256 << 20;
 /// Largest component file read.
@@ -110,18 +116,14 @@ fn plugin_error(what: &str, e: impl std::fmt::Display) -> ToolError {
 impl WasmPlugin {
     /// Compile the component in `path` (a `.wasm` component, or its text form).
     pub fn load(path: &Path) -> Result<Self, ToolError> {
-        let meta = std::fs::metadata(path).map_err(|e| ToolError::io(path.display(), e))?;
-        if meta.len() > MAX_FILE {
-            return Err(ToolError::new(ErrorCode::OverLimit, format!("{} is larger than 64 MiB", path.display())));
-        }
-        let bytes = std::fs::read(path).map_err(|e| ToolError::io(path.display(), e))?;
+        let bytes = breakitdown_platform::fs::read_file_capped(path, MAX_FILE)?;
         Self::from_bytes(&bytes)
     }
 
     /// Compile a component from its bytes (binary or text).
     pub fn from_bytes(bytes: &[u8]) -> Result<Self, ToolError> {
         let mut config = Config::new();
-        config.wasm_component_model(true).consume_fuel(true);
+        config.wasm_component_model(true).consume_fuel(true).epoch_interruption(true);
         let engine = Engine::new(&config).map_err(|e| ToolError::internal(format!("WASM runtime: {e}")))?;
         let component = Component::new(&engine, bytes).map_err(|e| {
             ToolError::invalid(format!("not a usable WASM component: {e}"))
@@ -143,9 +145,12 @@ impl WasmPlugin {
 
     /// A fresh, limited instance.
     fn instance(&self) -> Result<(Store<StoreLimits>, Instance), ToolError> {
-        let mut store = Store::new(&self.engine, StoreLimitsBuilder::new().memory_size(MAX_MEMORY).instances(16).build());
+        let mem_limit = MAX_MEMORY.min(64 * 1024 * 1024);
+        let mut store =
+            Store::new(&self.engine, StoreLimitsBuilder::new().memory_size(mem_limit).memories(2).tables(4).table_elements(10_000).instances(16).build());
         store.limiter(|l| l);
         store.set_fuel(FUEL_PER_CALL).map_err(|e| ToolError::internal(format!("WASM fuel: {e}")))?;
+        store.set_epoch_deadline(EPOCH_DEADLINE_TICKS.max(1));
         let instance = self.linker.instantiate(&mut store, &self.component).map_err(|e| {
             plugin_error("couldn't start", e).with_remediation("Plugins may import nothing (no WASI): they get no files, network or environment.")
         })?;
@@ -170,7 +175,21 @@ impl WasmPlugin {
     where
         P: wasmtime::component::ComponentNamedList + wasmtime::component::Lower + Send + Sync,
     {
+        self.call_export_with_deadline(interface, name, params, EPOCH_DEADLINE_TICKS.max(1), false)
+    }
+
+    fn call_export_with_deadline<P>(&self, interface: &str, name: &str, params: P, deadline_ticks: u64, force_tick: bool) -> Result<String, ToolError>
+    where
+        P: wasmtime::component::ComponentNamedList + wasmtime::component::Lower + Send + Sync,
+    {
         let (mut store, instance) = self.instance()?;
+        store.set_epoch_deadline(deadline_ticks.max(1));
+        if force_tick {
+            for _ in 0..deadline_ticks.max(1) {
+                self.engine.increment_epoch();
+            }
+        }
+        let _epoch = EpochGuard::start(self.engine.clone(), EPOCH_TICK);
         let iface =
             instance.get_export_index(&mut store, None, interface).ok_or_else(|| ToolError::invalid(format!("the plugin doesn't export {interface}")))?;
         let idx =
@@ -178,8 +197,9 @@ impl WasmPlugin {
         let f = instance.get_typed_func::<P, (String,)>(&mut store, &idx).map_err(|e| plugin_error(&format!("has a {name} of the wrong type"), e))?;
         let (out,) = f.call(&mut store, params).map_err(|e| {
             let out_of_fuel = store.get_fuel().is_ok_and(|f| f == 0);
-            if out_of_fuel {
-                ToolError::new(ErrorCode::OverLimit, format!("The plugin's {name} ran past its work limit and was stopped"))
+            let interrupted = matches!(e.downcast_ref::<wasmtime::Trap>(), Some(wasmtime::Trap::Interrupt));
+            if out_of_fuel || interrupted {
+                ToolError::new(ErrorCode::OverLimit, format!("The plugin's {name} ran past its work or time limit and was stopped"))
             } else {
                 plugin_error(&format!("failed in {name}"), e)
             }
@@ -228,6 +248,36 @@ impl WasmPlugin {
     }
 }
 
+/// RAII ticker advancing a wasmtime [`Engine`] epoch until dropped (uses `mpsc` for instant wakeup).
+struct EpochGuard {
+    stop: Option<std::sync::mpsc::SyncSender<()>>,
+    handle: Option<std::thread::JoinHandle<()>>,
+}
+
+impl EpochGuard {
+    fn start(engine: Engine, tick: std::time::Duration) -> Self {
+        let (tx, rx) = std::sync::mpsc::sync_channel(0);
+        let handle = std::thread::Builder::new()
+            .name("wasm-epoch".into())
+            .spawn(move || {
+                while matches!(rx.recv_timeout(tick), Err(std::sync::mpsc::RecvTimeoutError::Timeout)) {
+                    engine.increment_epoch();
+                }
+            })
+            .ok();
+        Self { stop: Some(tx), handle }
+    }
+}
+
+impl Drop for EpochGuard {
+    fn drop(&mut self) {
+        drop(self.stop.take());
+        if let Some(h) = self.handle.take() {
+            let _ = h.join();
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -248,6 +298,14 @@ mod tests {
     fn a_plugin_that_loops_is_stopped() {
         let p = WasmPlugin::from_bytes(breakitdown_testkit::wasm_plugin::echo_plugin_wat(true).as_bytes()).unwrap();
         let e = p.call("spin", &json!({})).unwrap_err();
+        assert_eq!(e.code, ErrorCode::OverLimit, "{e:?}");
+    }
+
+    #[test]
+    fn epoch_interruption_stops_plugin_with_over_limit() {
+        let p = WasmPlugin::from_bytes(breakitdown_testkit::wasm_plugin::echo_plugin_wat(false).as_bytes()).unwrap();
+        let iface = p.tools_name().unwrap().to_string();
+        let e = p.call_export_with_deadline(&iface, "call", ("echo".to_string(), "{}".to_string()), 1, true).unwrap_err();
         assert_eq!(e.code, ErrorCode::OverLimit, "{e:?}");
     }
 

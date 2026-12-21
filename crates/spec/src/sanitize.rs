@@ -3,6 +3,7 @@
 //! addresses, absolute paths, target hosts, hashes, or secrets.
 
 use crate::{BehavioralBlueprint, SanitizationAudit, SanitizationFinding};
+use aho_corasick::AhoCorasick;
 use breakitdown_evidence::{Evidence, is_evidence_id};
 use breakitdown_evidence_graph::{EvidenceGraph, NodeKind};
 use serde_json::Value;
@@ -149,14 +150,69 @@ fn collect_evidence_target_strings(v: &Value, lex: &mut ForbiddenLexicon) {
 
 /// True for opaque content-addressed IDs (`ev_...`, `eg_...`, `sb_...`, `unk_...`, `crp_...`).
 fn is_opaque_id(s: &str) -> bool {
+    let has_hex_suffix =
+        |prefix: &str, hex_len: usize| s.strip_prefix(prefix).is_some_and(|rest| rest.len() == hex_len && rest.bytes().all(|b| b.is_ascii_hexdigit()));
     is_evidence_id(s)
-        || (s.len() == 67 && (s.starts_with("eg_") || s.starts_with("sb_") || s.starts_with("crp_")))
-        || (s.len() == 20 && s.starts_with("unk_"))
-        || (s.len() == 27 && (s.starts_with("gn_") || s.starts_with("ge_") || s.starts_with("gr_")))
+        || has_hex_suffix("eg_", 64)
+        || has_hex_suffix("sb_", 64)
+        || has_hex_suffix("crp_", 64)
+        || has_hex_suffix("unk_", 16)
+        || has_hex_suffix("gn_", 24)
+        || has_hex_suffix("ge_", 24)
+        || has_hex_suffix("gr_", 24)
+}
+
+/// Strip zero-width and soft-hyphen characters that could obfuscate leak patterns or lexicon tokens.
+fn strip_zero_width(s: &str) -> String {
+    s.chars().filter(|c| !matches!(*c, '\u{200B}' | '\u{200C}' | '\u{200D}' | '\u{2060}' | '\u{FEFF}' | '\u{00AD}')).collect()
+}
+
+/// Normalize to lowercase ASCII alphanumeric characters only (stripping `_`, `-`, whitespace, and zero-width chars).
+fn compact_ident(s: &str) -> String {
+    s.chars().filter(|c| c.is_ascii_alphanumeric()).map(|c| c.to_ascii_lowercase()).collect()
+}
+
+/// Compiled Aho-Corasick matcher for O(N) normalized `ForbiddenLexicon` scanning.
+struct LexiconMatcher {
+    exact: Option<AhoCorasick>,
+    compact: Option<AhoCorasick>,
+}
+
+impl LexiconMatcher {
+    fn compile(lex: &ForbiddenLexicon) -> Self {
+        let mut exact_pats: Vec<String> = Vec::new();
+        let mut compact_pats: Vec<String> = Vec::new();
+        let mut compact_seen: BTreeSet<String> = BTreeSet::new();
+        for tok in &lex.tokens {
+            let norm = strip_zero_width(tok).to_ascii_lowercase();
+            if norm.len() >= 6 && !SAFE_WORDS.contains(&norm.as_str()) {
+                exact_pats.push(norm);
+            }
+            let comp = compact_ident(tok);
+            if comp.len() >= 8 && !SAFE_WORDS.contains(&comp.as_str()) && compact_seen.insert(comp.clone()) {
+                compact_pats.push(comp);
+            }
+        }
+        let exact = (!exact_pats.is_empty()).then(|| AhoCorasick::new(&exact_pats).ok()).flatten();
+        let compact = (!compact_pats.is_empty()).then(|| AhoCorasick::new(&compact_pats).ok()).flatten();
+        Self { exact, compact }
+    }
+
+    fn matches(&self, normalized_lower: &str, compacted: &str) -> Option<usize> {
+        if let Some(m) = self.exact.as_ref().and_then(|ac| ac.find(normalized_lower)) {
+            return Some(m.end() - m.start());
+        }
+        if let Some(m) = self.compact.as_ref().and_then(|ac| ac.find(compacted)) {
+            return Some(m.end() - m.start());
+        }
+        None
+    }
 }
 
 /// Check standalone leak patterns that must never appear in a Room 2 blueprint even without a lexicon.
 fn check_leak_patterns(s: &str, location: &str, out: &mut Vec<SanitizationFinding>) {
+    let cleaned = strip_zero_width(s);
+    let s = cleaned.as_str();
     let lower = s.to_ascii_lowercase();
 
     // Hex addresses: 0x followed by >= 4 hex chars
@@ -198,7 +254,14 @@ fn check_leak_patterns(s: &str, location: &str, out: &mut Vec<SanitizationFindin
     }
 
     // Absolute URLs or data URIs
-    if lower.contains("http://") || lower.contains("https://") || lower.contains("ws://") || lower.contains("wss://") || lower.contains("data:") {
+    if lower.contains("http://")
+        || lower.contains("https://")
+        || lower.contains("ws://")
+        || lower.contains("wss://")
+        || lower.contains("file://")
+        || lower.contains("ftp://")
+        || lower.contains("data:")
+    {
         out.push(SanitizationFinding {
             category: "absolute_url_or_data_uri".into(),
             location: location.into(),
@@ -206,13 +269,24 @@ fn check_leak_patterns(s: &str, location: &str, out: &mut Vec<SanitizationFindin
         });
     }
 
-    // Absolute filesystem paths (Windows drive or Unix system/home prefixes)
-    let has_win_drive = s.len() >= 3
-        && s.as_bytes().first().is_some_and(u8::is_ascii_alphabetic)
-        && s.as_bytes().get(1) == Some(&b':')
-        && matches!(s.as_bytes().get(2), Some(b'\\') | Some(b'/'));
-    let has_unix_abs = ["/users/", "/home/", "/opt/", "/var/", "/etc/", "/usr/", "/tmp/"].iter().any(|p| lower.contains(p));
-    if has_win_drive || has_unix_abs {
+    // Absolute filesystem paths (Windows drive anywhere in string, UNC paths, or Unix system/home prefixes)
+    let raw_bytes = s.as_bytes();
+    let has_win_drive = raw_bytes.windows(3).enumerate().any(|(idx, w)| {
+        let boundary_ok = idx == 0 || !raw_bytes[idx - 1].is_ascii_alphanumeric();
+        boundary_ok && w[0].is_ascii_alphabetic() && w[1] == b':' && matches!(w[2], b'\\' | b'/')
+    });
+    let has_unc = s.match_indices(r"\\").any(|(idx, _)| {
+        let rest = &s[idx + 2..];
+        let mut chars = rest.chars();
+        matches!(chars.next(), Some(c) if c.is_ascii_alphanumeric() || c == '_' || c == '-' || c == '.')
+            && rest.split_once('\\').is_some_and(|(host, share)| {
+                !host.is_empty()
+                    && host.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_' | b'?'))
+                    && share.bytes().next().is_some_and(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_' | b'$'))
+            })
+    });
+    let has_unix_abs = ["/users/", "/home/", "/opt/", "/var/", "/etc/", "/usr/", "/tmp/", "/applications/", "/library/"].iter().any(|p| lower.contains(p));
+    if has_win_drive || has_unc || has_unix_abs {
         out.push(SanitizationFinding {
             category: "filesystem_path".into(),
             location: location.into(),
@@ -243,7 +317,7 @@ fn contains_prefixed_hex(s: &str, prefix: &str, min_hex: usize) -> bool {
     false
 }
 
-fn walk_json_strings(val: &Value, pointer: &str, lex: Option<&ForbiddenLexicon>, checked: &mut usize, findings: &mut Vec<SanitizationFinding>) {
+fn walk_json_strings(val: &Value, pointer: &str, matcher: Option<&LexiconMatcher>, checked: &mut usize, findings: &mut Vec<SanitizationFinding>) {
     match val {
         Value::String(s) => {
             if is_opaque_id(s) || pointer.ends_with("/sanitization_audit/findings") || pointer.starts_with("/sanitization_audit/") {
@@ -251,23 +325,21 @@ fn walk_json_strings(val: &Value, pointer: &str, lex: Option<&ForbiddenLexicon>,
             }
             *checked += 1;
             check_leak_patterns(s, pointer, findings);
-            if let Some(lexicon) = lex {
-                let lower = s.to_ascii_lowercase();
-                for tok in &lexicon.tokens {
-                    if lower.contains(tok.as_str()) {
-                        findings.push(SanitizationFinding {
-                            category: "forbidden_lexicon_match".into(),
-                            location: pointer.into(),
-                            detail: format!("Matched a forbidden Room 1 token (len={}).", tok.len()),
-                        });
-                        break;
-                    }
+            if let Some(m) = matcher {
+                let norm = strip_zero_width(s).to_ascii_lowercase();
+                let comp = compact_ident(s);
+                if let Some(len) = m.matches(&norm, &comp) {
+                    findings.push(SanitizationFinding {
+                        category: "forbidden_lexicon_match".into(),
+                        location: pointer.into(),
+                        detail: format!("Matched a forbidden Room 1 token (len={len})."),
+                    });
                 }
             }
         }
         Value::Array(arr) => {
             for (idx, item) in arr.iter().enumerate() {
-                walk_json_strings(item, &format!("{pointer}/{idx}"), lex, checked, findings);
+                walk_json_strings(item, &format!("{pointer}/{idx}"), matcher, checked, findings);
             }
         }
         Value::Object(map) => {
@@ -275,7 +347,7 @@ fn walk_json_strings(val: &Value, pointer: &str, lex: Option<&ForbiddenLexicon>,
                 if k == "sanitization_audit" {
                     continue;
                 }
-                walk_json_strings(v, &format!("{pointer}/{k}"), lex, checked, findings);
+                walk_json_strings(v, &format!("{pointer}/{k}"), matcher, checked, findings);
             }
         }
         _ => {}
@@ -286,9 +358,10 @@ fn walk_json_strings(val: &Value, pointer: &str, lex: Option<&ForbiddenLexicon>,
 /// [`ForbiddenLexicon`]. Never echoes leaked text in findings.
 pub fn verify_zero_leakage(blueprint: &BehavioralBlueprint, lexicon: &ForbiddenLexicon) -> SanitizationAudit {
     let val = serde_json::to_value(blueprint).unwrap_or(Value::Null);
+    let matcher = LexiconMatcher::compile(lexicon);
     let mut checked = 0usize;
     let mut findings = Vec::new();
-    walk_json_strings(&val, "", Some(lexicon), &mut checked, &mut findings);
+    walk_json_strings(&val, "", Some(&matcher), &mut checked, &mut findings);
     let violations = findings.len();
     findings.truncate(64);
     SanitizationAudit { checked_strings: checked, lexicon_entries_checked: lexicon.len(), violations, findings }
@@ -410,5 +483,84 @@ mod tests {
             "call _ZN12Foo3BarE at 0x401000 via https://secret.example.internal/x C:\\Users\\dev\\secret.bin ProprietaryCalcEngine".into();
         let dirty = verify_zero_leakage(&bp, &lex);
         assert!(dirty.violations >= 4, "expected >=4 violations, got {:?}", dirty.findings);
+    }
+
+    #[test]
+    fn catches_embedded_windows_paths_file_uris_unc_and_rejects_spoofed_ids() {
+        assert!(!is_opaque_id("ev_not_hex_payload"));
+        assert!(!is_opaque_id("crp_short"));
+        assert!(is_opaque_id(&format!("ev_{}", "a".repeat(64))));
+        assert!(is_opaque_id(&format!("crp_{}", "b".repeat(64))));
+
+        let lex = ForbiddenLexicon::default();
+        for leaked in ["found in C:\\secret\\file.rs", "read file:///etc/passwd", "open \\\\server\\share\\bin"] {
+            let mut bp = BehavioralBlueprint {
+                version: SPEC_BID_VERSION,
+                spec_id: String::new(),
+                sealed_for_room2: false,
+                title: "Clean".into(),
+                source_graph_id: None,
+                state_machines: Vec::new(),
+                contracts: SpecContracts::default(),
+                data_shapes: Vec::new(),
+                error_semantics: Vec::new(),
+                invariants: Vec::new(),
+                acceptance_cases: vec![AcceptanceCase {
+                    id: "ac_01".into(),
+                    surface: "cli".into(),
+                    stimulus: leaked.into(),
+                    expected_outcome: "ok".into(),
+                    provenance: ClauseProvenance {
+                        evidence_ids: vec![format!("ev_{}", "a".repeat(64))],
+                        unknown_ids: Vec::new(),
+                        assumption: None,
+                        confidence: GraphConfidence::Observed,
+                    },
+                }],
+                open_assumptions: Vec::new(),
+                sanitization_audit: SanitizationAudit::default(),
+            };
+            bp.spec_id = bp.compute_id();
+            let audit = verify_zero_leakage(&bp, &lex);
+            assert!(audit.violations >= 1, "expected leak finding for {leaked:?}, got {:?}", audit.findings);
+        }
+    }
+
+    #[test]
+    fn normalized_aho_corasick_catches_obfuscated_symbols_and_zero_width_leaks() {
+        let mut lex = ForbiddenLexicon::default();
+        lex.add_symbol("ProprietaryCalcEngine");
+
+        for leaked in ["invokes Proprietary_Calc_Engine internally", "invokes proprietary\u{200b}calcengine internally", "address 0x\u{200b}401000 leaked"] {
+            let mut bp = BehavioralBlueprint {
+                version: SPEC_BID_VERSION,
+                spec_id: String::new(),
+                sealed_for_room2: false,
+                title: "Clean".into(),
+                source_graph_id: None,
+                state_machines: Vec::new(),
+                contracts: SpecContracts::default(),
+                data_shapes: Vec::new(),
+                error_semantics: Vec::new(),
+                invariants: Vec::new(),
+                acceptance_cases: vec![AcceptanceCase {
+                    id: "ac_01".into(),
+                    surface: "cli".into(),
+                    stimulus: leaked.into(),
+                    expected_outcome: "ok".into(),
+                    provenance: ClauseProvenance {
+                        evidence_ids: vec![format!("ev_{}", "a".repeat(64))],
+                        unknown_ids: Vec::new(),
+                        assumption: None,
+                        confidence: GraphConfidence::Observed,
+                    },
+                }],
+                open_assumptions: Vec::new(),
+                sanitization_audit: SanitizationAudit::default(),
+            };
+            bp.spec_id = bp.compute_id();
+            let audit = verify_zero_leakage(&bp, &lex);
+            assert!(audit.violations >= 1, "expected obfuscated leak detection for {leaked:?}, got {:?}", audit.findings);
+        }
     }
 }

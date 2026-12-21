@@ -61,10 +61,15 @@ impl<'a> Reader<'a> {
 
     /// A NUL-terminated string starting at `off`, at most `max` bytes, lossily decoded.
     pub fn cstr(&self, off: usize, max: usize) -> Option<String> {
+        self.cstr_with_raw_len(off, max).map(|(s, _)| s)
+    }
+
+    /// A NUL-terminated string starting at `off`, returning `(decoded_text, raw_byte_len_without_nul)`.
+    pub fn cstr_with_raw_len(&self, off: usize, max: usize) -> Option<(String, usize)> {
         let rest = self.data.get(off..)?;
         let rest = rest.get(..max.min(rest.len()))?;
         let end = rest.iter().position(|&b| b == 0).unwrap_or(rest.len());
-        Some(String::from_utf8_lossy(rest.get(..end)?).into_owned())
+        Some((String::from_utf8_lossy(rest.get(..end)?).into_owned(), end))
     }
 
     /// Unsigned LEB128 at `off`: (value, bytes consumed). At most 10 bytes.

@@ -103,7 +103,10 @@ pub type Approver = Arc<dyn Fn(&str, &Value) -> bool + Send + Sync>;
 /// our tool server limits itself) is allowed. There is no project to check paths against in a chat,
 /// so nothing of the agent's own is let through.
 pub fn clean_room_chat_approver() -> Approver {
-    Arc::new(|tool, _input| !(matches!(tool, "Read" | "Write" | "WebFetch") || CommandShell::of_tool(tool).is_some()))
+    // Allowlist only harmless planning/non-IO actions; refuse Read, Write, WebFetch, PowerShell, WebSearch, etc.
+    Arc::new(|tool, _input| {
+        matches!(tool, "TodoWrite" | "AskUserQuestion") || tool.starts_with("mcp__breakitdown__") || tool.starts_with("mcp__craft-anything__")
+    })
 }
 
 /// Session metadata only: no prompt is sent to discover a model's selectable settings.
@@ -116,21 +119,47 @@ pub struct ModelMetadata {
 /// An ACP tool call in the approval policy's shape.
 fn policy_action(call: &Value) -> (String, Value) {
     let s = |p: &str| call.pointer(p).and_then(Value::as_str).map(str::to_string);
-    let path =
-        s("/locations/0/path").or_else(|| s("/rawInput/path")).or_else(|| s("/rawInput/file_path")).or_else(|| s("/rawInput/abs_path")).unwrap_or_default();
+    let mut paths: Vec<String> = Vec::new();
+    let mut push_path = |p: String| {
+        if !p.is_empty() && !paths.contains(&p) {
+            paths.push(p);
+        }
+    };
+    if let Some(locs) = call.get("locations").and_then(Value::as_array) {
+        for loc in locs {
+            if let Some(p) = loc.get("path").and_then(Value::as_str) {
+                push_path(p.to_string());
+            }
+        }
+    }
+    for ptr in ["/rawInput/path", "/rawInput/file_path", "/rawInput/abs_path"] {
+        if let Some(p) = s(ptr) {
+            push_path(p);
+        }
+    }
+    let path = paths.first().cloned().unwrap_or_default();
+    let extra_paths: Vec<String> = if paths.len() > 1 { paths[1..].to_vec() } else { Vec::new() };
+    let path_input = || {
+        let mut obj = json!({"file_path": path});
+        if !extra_paths.is_empty() {
+            obj["extra_paths"] = json!(extra_paths);
+        }
+        obj
+    };
     let command = match call.pointer("/rawInput/command") {
         Some(Value::String(c)) => c.clone(),
         Some(Value::Array(parts)) => parts.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(" "),
         _ => s("/title").unwrap_or_default(),
     };
     match call.get("kind").and_then(Value::as_str).unwrap_or("other") {
-        "edit" | "delete" | "move" => ("Write".into(), json!({"file_path": path})),
+        "edit" | "delete" | "move" => ("Write".into(), path_input()),
         // The agent picks the shell (cmd on Windows, perhaps), so its command isn't read as Bash
         // would read it.
         "execute" => (CommandShell::Unknown.approval_name().into(), json!({"command": command})),
-        "read" | "search" => ("Read".into(), json!({"file_path": path})),
+        "read" | "search" => ("Read".into(), path_input()),
         "fetch" => ("WebFetch".into(), call.get("rawInput").cloned().unwrap_or(Value::Null)),
-        "think" | "switch_mode" => ("TodoWrite".into(), Value::Null),
+        "think" => ("TodoWrite".into(), Value::Null),
+        "switch_mode" => ("SwitchMode".into(), call.get("rawInput").cloned().unwrap_or(Value::Null)),
         _ => {
             let title = s("/title").unwrap_or_else(|| "an unnamed tool".into());
             // A title that names a shell (`Bash`) runs in one we don't know.
@@ -138,6 +167,25 @@ fn policy_action(call: &Value) -> (String, Value) {
             (tool, call.get("rawInput").cloned().unwrap_or(Value::Null))
         }
     }
+}
+
+/// Evaluate an approver against a policy action, requiring every extra path in `extra_paths`
+/// to be approved as well (fail closed if any location is denied).
+fn approve_policy_action(approver: &Approver, tool: &str, input: &Value) -> bool {
+    if !approver(tool, input) {
+        return false;
+    }
+    if let Some(extras) = input.get("extra_paths").and_then(Value::as_array) {
+        for extra in extras {
+            let Some(path) = extra.as_str() else {
+                return false;
+            };
+            if !approver(tool, &json!({"file_path": path})) {
+                return false;
+            }
+        }
+    }
+    true
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -665,7 +713,7 @@ impl Shared {
                 Out::Decide { call_id, tool, input } => {
                     let (sh, tx2, busy2, approver, id) = (shared.clone(), tx.clone(), busy.clone(), self.approver.clone(), call_id.clone());
                     let spawned = std::thread::Builder::new().name("acp-approval".into()).spawn(move || {
-                        let allow = approver.is_some_and(|a| a(&tool, &input));
+                        let allow = approver.is_some_and(|a| approve_policy_action(&a, &tool, &input));
                         let mut g = sh.lock().unwrap_or_else(PoisonError::into_inner);
                         if let Some(s) = g.as_mut() {
                             let outs = s.core.answer(&id, allow);
@@ -1719,5 +1767,39 @@ printf '{"jsonrpc":"2.0","id":%s,"result":{"stopReason":"end_turn"}}\n' "$prompt
         let out = sent(&c.cancel());
         assert!(out.iter().any(|m| m["id"] == 5 && m["result"]["outcome"]["outcome"] == "cancelled"));
         assert!(out.iter().any(|m| m["method"] == "session/cancel" && m["params"]["sessionId"] == "s"));
+    }
+
+    #[test]
+    fn policy_action_checks_all_locations_and_fails_closed() {
+        let call = json!({
+            "kind": "edit",
+            "locations": [
+                {"path": "/workspace/app/ok.rs"},
+                {"path": "/secret/forbidden.rs"}
+            ]
+        });
+        let (tool, input) = policy_action(&call);
+        assert_eq!(tool, "Write");
+        assert_eq!(input["file_path"], "/workspace/app/ok.rs");
+        assert_eq!(input["extra_paths"], json!(["/secret/forbidden.rs"]));
+
+        let approver: Approver = Arc::new(|_tool, inp| inp.get("file_path").and_then(Value::as_str).is_some_and(|p| p.starts_with("/workspace/app/")));
+        assert!(!approve_policy_action(&approver, &tool, &input));
+
+        let read_call = json!({
+            "kind": "read",
+            "locations": [{"path": "/workspace/app/a.rs"}],
+            "rawInput": {"abs_path": "/secret/b.rs"}
+        });
+        let (rtool, rinput) = policy_action(&read_call);
+        assert_eq!(rtool, "Read");
+        assert!(!approve_policy_action(&approver, &rtool, &rinput));
+
+        let ok_call = json!({
+            "kind": "edit",
+            "locations": [{"path": "/workspace/app/a.rs"}, {"path": "/workspace/app/b.rs"}]
+        });
+        let (otool, oinput) = policy_action(&ok_call);
+        assert!(approve_policy_action(&approver, &otool, &oinput));
     }
 }

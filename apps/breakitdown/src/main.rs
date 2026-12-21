@@ -346,7 +346,7 @@ fn panic_text(payload: &(dyn std::any::Any + Send)) -> String {
 fn graphics_advice(error: &str) -> &'static str {
     if error.to_lowercase().contains("device is lost") {
         if cfg!(target_os = "macos") {
-            "The Mac's graphics stopped while the window opened. Install the latest macOS update, then try again. If it keeps happening, please report it with the log file (Craft Anything issue #742 covers the Metal shader case)."
+            "The Mac's graphics stopped while the window opened. Install the latest macOS update, then try again. If it keeps happening, please report it with the log file."
         } else {
             "The graphics driver stopped while the window opened. Update it, then try again. If it keeps happening, set the environment variable BREAKITDOWN_RENDERER=software to draw without the graphics card (slower), and start the app again."
         }
@@ -608,7 +608,7 @@ mod graphics_tests {
     fn a_lost_device_on_a_mac_does_not_point_at_the_windows_only_setting() {
         let advice = graphics_advice("WGPU error: Parent device is lost");
         assert!(!advice.contains("BREAKITDOWN_RENDERER"), "{advice}");
-        assert!(advice.contains("#742"));
+        assert!(advice.contains("latest macOS update"), "{advice}");
         assert!(!graphics_advice("No adapter").contains("BREAKITDOWN_RENDERER"));
     }
 

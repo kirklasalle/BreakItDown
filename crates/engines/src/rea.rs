@@ -67,19 +67,54 @@ pub fn install(store: &Path, cancel: Option<Cancel>, report: &dyn Fn(&str)) -> R
 
     let dir = store.join(ID);
     std::fs::create_dir_all(&dir).map_err(|e| ToolError::io(dir.display(), e))?;
-    report(&format!("Installing {PACKAGE}@{PINNED_VERSION} with Node.js {node_ver}…"));
+    report(&format!("Downloading and verifying {PACKAGE}@{PINNED_VERSION} tarball…"));
+    let tarball_url = format!("https://registry.npmjs.org/{PACKAGE}/-/{PACKAGE}-{PINNED_VERSION}.tgz");
+    let tarball_path = dir.join(format!("{PACKAGE}-{PINNED_VERSION}.tgz"));
+    let agent: ureq::Agent = ureq::Agent::config_builder().https_only(true).max_redirects(3).timeout_global(Some(Duration::from_secs(120))).build().into();
+    let mut resp = agent.get(&tarball_url).call().map_err(|e| {
+        ToolError::new(ErrorCode::ProgramFailed, format!("Couldn't download {tarball_url}: {e}"))
+            .with_remediation("Check your network connection and try again.")
+    })?;
+    if !(200..300).contains(&resp.status().as_u16()) {
+        return Err(ToolError::new(ErrorCode::ProgramFailed, format!("Downloading {tarball_url} returned HTTP {}.", resp.status().as_u16())));
+    }
+    let mut bytes = Vec::new();
+    let limit = 64 * 1024 * 1024u64;
+    std::io::Read::read_to_end(&mut std::io::Read::take(resp.body_mut().as_reader(), limit + 1), &mut bytes)
+        .map_err(|e| ToolError::new(ErrorCode::ProgramFailed, format!("Reading {tarball_url} failed: {e}")))?;
+    if bytes.len() as u64 > limit {
+        return Err(ToolError::new(ErrorCode::OverLimit, format!("{PACKAGE} tarball exceeded 64 MiB limit.")));
+    }
+    {
+        use base64::Engine as _;
+        use sha2::Digest as _;
+        let digest = sha2::Sha512::digest(&bytes);
+        let actual_sri = format!("sha512-{}", base64::engine::general_purpose::STANDARD.encode(digest));
+        if actual_sri != TARBALL_SHA512 {
+            return Err(ToolError::new(
+                ErrorCode::BadSettings,
+                format!("Integrity mismatch for {PACKAGE}@{PINNED_VERSION} tarball (expected {TARBALL_SHA512}, got {actual_sri})."),
+            )
+            .with_remediation("Refusing to install unverified package bytes."));
+        }
+    }
+    std::fs::write(&tarball_path, &bytes).map_err(|e| ToolError::io(tarball_path.display(), e))?;
+    report(&format!("Installing verified {PACKAGE}@{PINNED_VERSION} with Node.js {node_ver}…"));
     let npm_program = if cfg!(windows) { "npm.cmd" } else { "npm" };
     let mut npm = Process::new(npm_program)
-        .args(["install", "--prefix"])
+        .args(["install", "--ignore-scripts", "--prefix"])
         .arg(&dir)
-        .args(["--no-save", "--no-audit", "--no-fund", "--save-exact", &format!("{PACKAGE}@{PINNED_VERSION}")])
+        .args(["--no-save", "--no-audit", "--no-fund", "--save-exact"])
+        .arg(&tarball_path)
         .timeout(INSTALL_TIMEOUT)
         .label("npm")
         .remediation("Install Node.js (which includes npm) and check your network connection, then try again.");
     if let Some(c) = cancel {
         npm = npm.cancel(c);
     }
-    let npm_out = npm.run()?;
+    let npm_out = npm.run();
+    let _ = std::fs::remove_file(&tarball_path);
+    let npm_out = npm_out?;
     if !npm_out.success {
         let excerpt = breakitdown_platform::process::output_excerpt(&npm_out.end_text());
         return Err(ToolError::new(ErrorCode::ProgramFailed, format!("Installing {PACKAGE}@{PINNED_VERSION} failed (exit code {:?}).", npm_out.code))

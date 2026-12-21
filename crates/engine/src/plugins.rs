@@ -485,6 +485,7 @@ fn call_plugin(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, ToolError
     let route = plugins.routes.get(ctx.tool).ok_or_else(|| ToolError::internal(format!("no plugin serves {}", ctx.tool)))?;
     let (plugin, client) = plugins.servers.get(&route.server).ok_or_else(|| ToolError::internal(format!("plugin {} isn't loaded", route.server)))?;
     let mut slot = client.lock().unwrap_or_else(PoisonError::into_inner);
+    slot.label("MCP plugin call");
     if slot.is_none() {
         ctx.report(None, format!("Starting the {} plugin…", plugin.display_name()));
         let mut resolved = plugin.clone();

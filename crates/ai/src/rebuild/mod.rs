@@ -1064,7 +1064,10 @@ impl Worker {
         let orchestrator = opts.orchestrator.unwrap_or_else(|| self.engine.session().settings.build.orchestrator);
         if orchestrator == breakitdown_engine::OrchestratorMode::Specialist {
             self.step(ws, Step::Build, Status::Building, "Running graph-guided specialist pipeline…")?;
-            let config_path = self.engine.session().config_dir().join("config.toml");
+            let (config_path, consent_granted) = {
+                let s = self.engine.session();
+                (s.config_dir().join("config.toml"), !s.settings.ask_before_running || s.settings.auto_mode)
+            };
             let spec_hub = AiHub::with_stores(self.engine.clone(), config_path, self.keys.clone());
             let goal = request.unwrap_or(&ws.manifest.request).to_string();
             let req = crate::orchestration::PipelineRunRequest {
@@ -1073,16 +1076,16 @@ impl Worker {
                 clean_room: !run_deep,
                 policy: breakitdown_engine::orchestration_schema::RefinementBudgetPolicy { max_rounds: opts.max_rounds.max(1), ..Default::default() },
                 routing: crate::orchestration::SpecialistRouting { default_backend: Some(entry.config.name.clone()), ..Default::default() },
-                context_budget_override: entry.options.context_tokens,
+                context_budget_override: entry.options.context_tokens.filter(|&n| n > 0),
                 dry_run: false,
-                consent_granted: true,
+                consent_granted,
             };
             let report = crate::orchestration::run_specialist_pipeline(&spec_hub, req, self.stop.clone())?;
             let grade = report.final_grade.as_str();
             let stop_kind = report.stop_decision.kind_name();
             let summary =
                 format!("Specialist pipeline finished: grade={grade}, stop={stop_kind}, stages={}, report={}.", report.stages.len(), report.report_id);
-            let final_status = if report.final_grade == breakitdown_verifier::VerificationGrade::VerifiedFail { Status::NeedsYou } else { Status::Ready };
+            let final_status = if report.final_grade == breakitdown_verifier::VerificationGrade::VerifiedPass { Status::Ready } else { Status::NeedsYou };
             self.emit(RunEvent::Step { step: Step::Check, text: format!("Verification grade: {grade} ({stop_kind}).") });
             ws.set_status(final_status, &summary)?;
             self.emit(RunEvent::Step { step: Step::Done, text: summary.clone() });
@@ -1695,7 +1698,10 @@ impl Worker {
                         } else {
                             self.emit(RunEvent::Agent(e.clone()));
                             already_emitted = true;
-                            let input = tool_inputs.get(call_id).unwrap_or(&Value::Null);
+                            let Some(input) = tool_inputs.get(call_id) else {
+                                agent.refuse_consent(call_id, &format!("{tool}: missing tool input for approval check; refusing fail-closed."));
+                                continue;
+                            };
                             match self.approve_tool(ws, tool, input) {
                                 Ok(Ok(())) => agent.answer_consent(call_id, true),
                                 Ok(Err(why)) => agent.refuse_consent(call_id, &format!("{tool}: {why}")),

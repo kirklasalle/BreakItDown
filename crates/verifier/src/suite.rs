@@ -12,7 +12,6 @@ use crate::{CaseOutcome, CaseResult, FieldDiff, VERIFIER_SUITE_VERSION, Verifica
 use breakitdown_spec::BehavioralBlueprint;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 fn default_version() -> u32 {
@@ -81,9 +80,10 @@ pub fn run_suite(config: &VerifierSuiteConfig, blueprint: Option<&BehavioralBlue
 
     let spec_id = blueprint.map(|bp| bp.spec_id.clone());
     if let Some(bp) = blueprint {
-        let covered: BTreeSet<String> = cases.iter().filter_map(|c| c.backing_clause_id.clone()).collect();
+        let covered: Vec<(String, VerifierSurface)> = cases.iter().filter_map(|c| c.backing_clause_id.as_ref().map(|id| (id.clone(), c.surface))).collect();
         for ac in &bp.acceptance_cases {
-            if !covered.contains(ac.id.as_str()) {
+            let matching_surface = covered.iter().any(|(id, surf)| id == &ac.id && surf.matches_clause_surface(&ac.surface));
+            if !matching_surface {
                 cases.push(CaseResult {
                     id: format!("uncovered-{}", ac.id),
                     title: format!("Uncovered blueprint clause `{}` ({})", ac.id, ac.surface),
@@ -92,10 +92,23 @@ pub fn run_suite(config: &VerifierSuiteConfig, blueprint: Option<&BehavioralBlue
                     score: None,
                     duration_ms: 0,
                     diffs: Vec::new(),
-                    limitations: vec!["No runtime verifier harness case mapped to this blueprint acceptance clause.".into()],
+                    limitations: vec!["No matching-surface runtime verifier harness case mapped to this blueprint acceptance clause.".into()],
                     backing_clause_id: Some(ac.id.clone()),
                 });
             }
+        }
+        for assumption in &bp.open_assumptions {
+            cases.push(CaseResult {
+                id: format!("open-assumption-{}", assumption.unknown_id),
+                title: format!("Open blueprint assumption `{}`", assumption.unknown_id),
+                surface: VerifierSurface::BlueprintSuite,
+                outcome: CaseOutcome::Unverified,
+                score: None,
+                duration_ms: 0,
+                diffs: Vec::new(),
+                limitations: vec!["Blueprint carries an unresolved assumption; cannot claim full VerifiedPass.".into()],
+                backing_clause_id: Some(assumption.unknown_id.clone()),
+            });
         }
     }
 

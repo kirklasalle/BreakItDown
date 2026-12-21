@@ -85,13 +85,16 @@ pub fn backup_path(p: &Path) -> PathBuf {
     skill::backup_path(p)
 }
 
-/// The default registration: this machine's `breakitdown-cli` plus `mcp`.
+/// The default registration: this machine's `breakitdown-cli` plus `mcp` confined to the
+/// configured projects folder (falling back to the current directory if unavailable).
 pub fn default_command() -> Result<Vec<String>, ToolError> {
     let p = breakitdown_platform::self_cli_path().ok_or_else(|| {
         ToolError::new(ErrorCode::EngineMissing, "Couldn't find breakitdown-cli.")
             .with_remediation("Install BreakItDown (the CLI ships next to the app), or pass its path explicitly.")
     })?;
-    Ok(vec![p.display().to_string(), "mcp".into()])
+    let root = breakitdown_engine::Settings::load().projects_dir();
+    let root_s = root.display().to_string();
+    Ok(vec![p.display().to_string(), "mcp".into(), "--automation-read-root".into(), root_s.clone(), "--automation-write-root".into(), root_s])
 }
 
 /// Why reading a client config file failed before syntax parsing.

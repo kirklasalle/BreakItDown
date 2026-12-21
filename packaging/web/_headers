@@ -1,6 +1,9 @@
-# Netlify / Cloudflare Pages header rules (see HOSTING.md). Other hosts: set the same headers.
+# Netlify / Cloudflare Pages header rules (see README.md). Other hosts: set the same headers.
 /*
   X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  X-Frame-Options: DENY
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'
 
 /*.wasm
   Content-Type: application/wasm

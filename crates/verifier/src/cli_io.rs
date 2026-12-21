@@ -127,11 +127,9 @@ struct SandboxDir(PathBuf);
 
 impl SandboxDir {
     fn new(label: &str) -> std::io::Result<Self> {
-        let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
         let safe: String = label.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').take(24).collect();
-        let path = std::env::temp_dir().join(format!("bid-verify-{safe}-{}-{nanos}", std::process::id()));
-        std::fs::create_dir_all(&path)?;
-        Ok(Self(path))
+        let td = tempfile::Builder::new().prefix(&format!("bid-verify-{safe}-")).tempdir()?;
+        Ok(Self(td.keep()))
     }
 
     fn path(&self) -> &Path {
@@ -222,6 +220,13 @@ fn snapshot_sandbox(root: &Path, initial: &BTreeMap<String, String>) -> BTreeMap
             }
         }
     }
+    // Record deleted seed files so deleting a seed file cannot silently match an empty diff.
+    for rel in initial.keys() {
+        let p = root.join(rel);
+        if !p.exists() && std::fs::symlink_metadata(&p).is_err() {
+            out.insert(rel.clone(), (0, "DELETED".to_string()));
+        }
+    }
     out
 }
 
@@ -234,10 +239,18 @@ fn run_program(exe: &Path, base_args: &[String], case: &CliCaseSpec, sandbox: &P
         .args(base_args)
         .args(&case.args)
         .cwd(sandbox)
+        .env_clear()
         .timeout(timeout)
         .idle_timeout(timeout)
         .stdout_cap(MAX_STD_STREAM_BYTES)
         .stderr_cap(MAX_STDERR_STREAM_BYTES);
+    for key in
+        if cfg!(windows) { ["PATH", "SYSTEMROOT", "WINDIR", "COMSPEC", "TEMP", "TMP"].as_slice() } else { ["PATH", "LANG", "LC_ALL", "TMPDIR"].as_slice() }
+    {
+        if let Some(val) = std::env::var_os(key) {
+            proc = proc.env(key, val);
+        }
+    }
     for (k, v) in &case.env {
         proc = proc.env(k, v);
     }
@@ -522,13 +535,28 @@ fn run_one_case(req: &CliMatrixRequest, case: &CliCaseSpec) -> CaseResult {
     for ef in &case.expected_files {
         checks_total += 1;
         let target = cand_sb.path().join(&ef.rel_path);
-        let exists = target.is_file();
+        let sym_meta = std::fs::symlink_metadata(&target);
+        if sym_meta.as_ref().is_ok_and(|m| m.file_type().is_symlink()) {
+            push_diff(&mut diffs, FieldDiff::new(format!("fs:{}", ef.rel_path), "symlink_rejected", "regular file inside sandbox", "symlink"));
+            continue;
+        }
+        let exists = sym_meta.is_ok_and(|m| m.is_file());
         if exists != ef.exists {
             push_diff(&mut diffs, FieldDiff::new(format!("fs:{}", ef.rel_path), "file_existence", ef.exists.to_string(), exists.to_string()));
             continue;
         }
         if !exists {
             checks_passed += 1;
+            continue;
+        }
+        if !cand_sb
+            .path()
+            .canonicalize()
+            .ok()
+            .zip(target.canonicalize().ok())
+            .is_some_and(|(sb, t)| breakitdown_platform::fs::normalize_canonical(&t).starts_with(breakitdown_platform::fs::normalize_canonical(&sb)))
+        {
+            push_diff(&mut diffs, FieldDiff::new(format!("fs:{}", ef.rel_path), "path_escape", "file inside sandbox", "path outside sandbox"));
             continue;
         }
         let Ok(bytes) = read_file_capped(&target, MAX_SNAPSHOT_FILE_BYTES) else {

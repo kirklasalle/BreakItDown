@@ -11,11 +11,14 @@ const MAX_HASH_FILES: usize = 512;
 const MAX_HASH_FILE_BYTES: u64 = 4 * 1024 * 1024;
 const SKIP_DIRS: &[&str] = &[".git", "target", "node_modules", ".next", ".turbo", "__pycache__", ".venv"];
 
-fn usd_to_millicents(usd: f64) -> u64 {
-    if !usd.is_finite() || usd <= 0.0 {
-        return 0;
+fn usd_to_millicents(usd: f64) -> Option<u64> {
+    if !usd.is_finite() || usd < 0.0 {
+        return None;
     }
-    (usd * 100_000.0).round() as u64
+    if usd == 0.0 {
+        return Some(0);
+    }
+    Some((usd * 100_000.0).round() as u64)
 }
 
 /// Compute a deterministic failure signature `fs_<16 hex>` for stuck-loop oscillation detection.
@@ -109,10 +112,13 @@ impl RefinementGovernor {
             if self.policy.consent_policy == ConsentRoundPolicy::RefuseAdditional {
                 return StopDecision::ConsentRefused { reason: "Consent policy refuses additional refinement rounds.".into() };
             }
-            if let Some(last) = observations.last()
-                && last.consent_granted == Some(false)
-            {
-                return StopDecision::ConsentRefused { reason: format!("Consent was refused after round {}.", last.round) };
+            if let Some(last) = observations.last() {
+                if last.consent_granted == Some(false) {
+                    return StopDecision::ConsentRefused { reason: format!("Consent was refused after round {}.", last.round) };
+                }
+                if self.policy.consent_policy == ConsentRoundPolicy::AskEachRound && last.consent_granted != Some(true) {
+                    return StopDecision::ConsentRefused { reason: format!("Consent is required before starting round {} (AskEachRound).", next_round) };
+                }
             }
         }
         if let Some(limit_tokens) = self.policy.max_total_tokens {
@@ -126,8 +132,26 @@ impl RefinementGovernor {
             }
         }
         if let Some(limit_usd) = self.policy.max_total_cost_usd {
-            let spent_mc: u64 = observations.iter().filter_map(|o| o.cost_usd).map(usd_to_millicents).fold(0, u64::saturating_add);
-            let limit_mc = usd_to_millicents(limit_usd);
+            let Some(limit_mc) = usd_to_millicents(limit_usd) else {
+                return StopDecision::CostBudgetExhausted {
+                    spent_millicents: u64::MAX,
+                    limit_millicents: 0,
+                    reason: "Invalid non-finite or negative max_total_cost_usd; halting fail-closed.".into(),
+                };
+            };
+            let mut spent_mc = 0u64;
+            for o in observations {
+                if let Some(c) = o.cost_usd {
+                    let Some(mc) = usd_to_millicents(c) else {
+                        return StopDecision::CostBudgetExhausted {
+                            spent_millicents: u64::MAX,
+                            limit_millicents: limit_mc,
+                            reason: format!("Round {} reported non-finite or negative cost; halting fail-closed.", o.round),
+                        };
+                    };
+                    spent_mc = spent_mc.saturating_add(mc);
+                }
+            }
             if spent_mc >= limit_mc {
                 return StopDecision::CostBudgetExhausted {
                     spent_millicents: spent_mc,
@@ -154,15 +178,23 @@ impl RefinementGovernor {
             return StopDecision::HaltedUnverifiedOracle { reason: format!("Round {} has no active differential oracle; cannot refine blindly.", obs.round) };
         }
 
-        // 2. Explicit consent refusal.
+        // 2. Explicit consent refusal / AskEachRound enforcement.
         if obs.consent_granted == Some(false) {
             return StopDecision::ConsentRefused { reason: format!("Consent refused for further refinement after round {}.", obs.round) };
         }
+        if self.policy.consent_policy == ConsentRoundPolicy::AskEachRound && obs.consent_granted != Some(true) {
+            return StopDecision::ConsentRefused { reason: format!("Consent is required after round {} (AskEachRound).", obs.round) };
+        }
 
-        // 3. Per-round cost cap.
+        // 3. Per-round cost cap (fail closed on non-finite/negative cost).
         if let (Some(round_usd), Some(limit_usd)) = (obs.cost_usd, self.policy.max_round_cost_usd) {
-            let round_mc = usd_to_millicents(round_usd);
-            let limit_mc = usd_to_millicents(limit_usd);
+            let (Some(round_mc), Some(limit_mc)) = (usd_to_millicents(round_usd), usd_to_millicents(limit_usd)) else {
+                return StopDecision::RoundCostExceeded {
+                    round_millicents: u64::MAX,
+                    limit_millicents: 0,
+                    reason: format!("Round {} reported invalid cost ({round_usd}); halting fail-closed.", obs.round),
+                };
+            };
             if round_mc > limit_mc {
                 return StopDecision::RoundCostExceeded {
                     round_millicents: round_mc,
@@ -172,10 +204,28 @@ impl RefinementGovernor {
             }
         }
 
-        // 4. Total cost cap.
+        // 4. Total cost cap (fail closed on non-finite/negative cost).
         if let Some(limit_usd) = self.policy.max_total_cost_usd {
-            let spent_mc = prior.iter().chain(std::iter::once(obs)).filter_map(|o| o.cost_usd).map(usd_to_millicents).fold(0u64, u64::saturating_add);
-            let limit_mc = usd_to_millicents(limit_usd);
+            let Some(limit_mc) = usd_to_millicents(limit_usd) else {
+                return StopDecision::CostBudgetExhausted {
+                    spent_millicents: u64::MAX,
+                    limit_millicents: 0,
+                    reason: "Invalid non-finite or negative max_total_cost_usd; halting fail-closed.".into(),
+                };
+            };
+            let mut spent_mc = 0u64;
+            for o in prior.iter().chain(std::iter::once(obs)) {
+                if let Some(c) = o.cost_usd {
+                    let Some(mc) = usd_to_millicents(c) else {
+                        return StopDecision::CostBudgetExhausted {
+                            spent_millicents: u64::MAX,
+                            limit_millicents: limit_mc,
+                            reason: format!("Round {} reported invalid cost; halting fail-closed.", o.round),
+                        };
+                    };
+                    spent_mc = spent_mc.saturating_add(mc);
+                }
+            }
             if spent_mc >= limit_mc {
                 return StopDecision::CostBudgetExhausted {
                     spent_millicents: spent_mc,
@@ -236,18 +286,19 @@ impl RefinementGovernor {
             }
         }
 
-        // 8. Score plateau detection.
+        // 8. Score plateau detection (ignore NaN/infinite scores and clamp min_score_delta >= 0).
         if self.policy.plateau_rounds > 0
-            && let Some(cur_score) = obs.score
+            && let Some(cur_score) = obs.score.filter(|s| s.is_finite())
         {
+            let min_delta = if self.policy.min_score_delta.is_finite() { self.policy.min_score_delta.max(0.0) } else { 0.0 };
             let mut best_prior: Option<f64> = None;
             let mut plateau_streak = 0u32;
             for o in prior.iter().chain(std::iter::once(obs)) {
-                if let Some(s) = o.score {
+                if let Some(s) = o.score.filter(|v| v.is_finite()) {
                     match best_prior {
                         None => best_prior = Some(s),
                         Some(best) => {
-                            if s - best >= self.policy.min_score_delta {
+                            if s - best >= min_delta {
                                 best_prior = Some(s);
                                 plateau_streak = 0;
                             } else {
@@ -260,10 +311,7 @@ impl RefinementGovernor {
             if plateau_streak >= self.policy.plateau_rounds {
                 return StopDecision::StuckScorePlateau {
                     rounds: plateau_streak,
-                    reason: format!(
-                        "Verification score plateaued at {cur_score:.2} for {plateau_streak} rounds (min delta {:.2}).",
-                        self.policy.min_score_delta
-                    ),
+                    reason: format!("Verification score plateaued at {cur_score:.2} for {plateau_streak} rounds (min delta {min_delta:.2})."),
                 };
             }
         }
@@ -277,5 +325,41 @@ impl RefinementGovernor {
         }
 
         StopDecision::Continue
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn obs(round: u32, cost_usd: Option<f64>, consent_granted: Option<bool>) -> RoundObservation {
+        RoundObservation {
+            round,
+            grade: VerificationGrade::VerifiedFail,
+            score: Some(50.0),
+            oracle_verified: true,
+            tokens_used: 100,
+            cost_usd,
+            failure_signature: "fs_0000000000000001".into(),
+            workspace_hash: format!("ws_{round:016x}"),
+            consent_granted,
+        }
+    }
+
+    #[test]
+    fn ask_each_round_requires_consent_on_round_two_and_non_finite_cost_fails_closed() {
+        let policy =
+            RefinementBudgetPolicy { consent_policy: ConsentRoundPolicy::AskEachRound, max_rounds: 4, max_total_cost_usd: Some(10.0), ..Default::default() };
+        let gov = RefinementGovernor::new(policy);
+
+        assert!(matches!(gov.check_pre_round(2, &[obs(1, Some(0.5), None)]), StopDecision::ConsentRefused { .. }));
+        assert!(matches!(gov.check_pre_round(2, &[obs(1, Some(0.5), Some(true))]), StopDecision::Continue));
+
+        for bad in [f64::NAN, f64::INFINITY, -1.0] {
+            assert!(
+                matches!(gov.check_pre_round(2, &[obs(1, Some(bad), Some(true))]), StopDecision::CostBudgetExhausted { .. }),
+                "cost {bad} must fail closed"
+            );
+        }
     }
 }

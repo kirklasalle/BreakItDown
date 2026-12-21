@@ -524,6 +524,10 @@ fn build_file_edit(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, ToolE
     let p: EditParams = parse_params(params)?;
     let ws = workspace(ctx)?;
     let path = in_project_or_app(&ws, &p.path, false)?;
+    if ctx.session.clean_room() && ws.has_sealed_two_room_spec() && ws.is_room1_quarantined(&path) {
+        return Err(two_room_refusal(&ws, &path));
+    }
+    approve(ctx, "Write", &json!({"file_path": path.display().to_string()}))?.map_err(refused)?;
     let text = read_text_for_edit(&path, &p.path)?;
     let count = if p.old_text.is_empty() { 0 } else { text.matches(p.old_text.as_str()).count() };
     let new = match (count, p.replace_all) {
@@ -534,7 +538,13 @@ fn build_file_edit(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, ToolE
                 .with_remediation("Include more surrounding text so it appears once, or set replace_all."));
         }
     };
-    write_checked(ctx, &path, &new)?;
+    if new.len() > MAX_WRITE {
+        return Err(ToolError::invalid("That file is too big to write in one go (8 MB at most)."));
+    }
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| ToolError::io(dir.display(), e))?;
+    }
+    crate::project::write_atomic(&path, new.as_bytes())?;
     Ok(ToolOutput::Value(json!({"edited": shown(&ws, &path), "replaced": if p.replace_all { count } else { 1 }})))
 }
 

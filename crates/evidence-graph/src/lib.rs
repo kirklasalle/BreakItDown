@@ -380,6 +380,7 @@ impl EvidenceGraph {
         let payload = json!({
             "version": self.version,
             "clean_room_only": self.clean_room_only,
+            "indexed_records": &self.indexed_records,
             "nodes": &self.nodes,
             "edges": &self.edges,
             "unresolved": &self.unresolved,
@@ -457,8 +458,9 @@ impl EvidenceGraph {
         let mut active_unk: BTreeMap<&str, &Unknown> = BTreeMap::new();
         for u in unknowns {
             if clean_room_only {
-                let cites_tainted =
-                    u.evidence_for.iter().chain(u.evidence_against.iter()).any(|id| all_ev_ids.contains(id.as_str()) && !clean_ev_ids.contains(id.as_str()));
+                let cites_tainted = u.evidence_for.iter().chain(u.evidence_against.iter()).any(|id| {
+                    (all_ev_ids.contains(id.as_str()) && !clean_ev_ids.contains(id.as_str())) || (id.starts_with("ev_") && !clean_ev_ids.contains(id.as_str()))
+                });
                 if cites_tainted {
                     skipped_clean_room += 1;
                     continue;
@@ -488,16 +490,20 @@ impl EvidenceGraph {
             builder.seed_from(ex);
             let prev: BTreeSet<&str> = ex.indexed_records.iter().map(|r| r.id.as_str()).collect();
             let mut delta_count = 0usize;
+            let mut added_ev = false;
             for (id, ev) in &active_ev {
                 if !prev.contains(*id) {
                     extract::extract_evidence(&mut builder, ev);
                     delta_count += 1;
+                    added_ev = true;
                 }
             }
             for (id, u) in &active_unk {
-                if !prev.contains(*id) {
+                if !prev.contains(*id) || (added_ev && (!u.evidence_for.is_empty() || !u.evidence_against.is_empty())) {
                     extract::extract_unknown(&mut builder, u);
-                    delta_count += 1;
+                    if !prev.contains(*id) {
+                        delta_count += 1;
+                    }
                 }
             }
             (prev.len(), delta_count)

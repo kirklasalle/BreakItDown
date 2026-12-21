@@ -12,6 +12,10 @@ impl AgentAdapter for Copilot {
         &["copilot"]
     }
 
+    fn validate_access(&self, _access: Access) -> Result<(), ToolError> {
+        Ok(())
+    }
+
     fn args(&self, _cx: &ArgsCx) -> Vec<String> {
         // The native runner refuses `requires_acp` before it asks for arguments.
         Vec::new()

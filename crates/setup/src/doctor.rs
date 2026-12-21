@@ -141,7 +141,18 @@ pub fn doctor(host: &Host, req: &DoctorRequest) -> DoctorReport {
                     .fix(format!("{setup_cmd} (replaces it)"))
             }
             Ok(Some(e)) => {
-                let desired = cli.as_ref().map(|p| c.desired_entry(&[p.display().to_string(), "mcp".into()]));
+                let root = breakitdown_engine::Settings::load().projects_dir();
+                let root_s = root.display().to_string();
+                let desired = cli.as_ref().map(|p| {
+                    c.desired_entry(&[
+                        p.display().to_string(),
+                        "mcp".into(),
+                        "--automation-read-root".into(),
+                        root_s.clone(),
+                        "--automation-write-root".into(),
+                        root_s.clone(),
+                    ])
+                });
                 // The app starts a bare name from PATH, so look for it there (and in the usual
                 // install folders), not in doctor's own folder.
                 let program_ok = entry_command(&e).and_then(|v| v.into_iter().next()).is_some_and(|p| {
@@ -186,7 +197,9 @@ pub fn doctor(host: &Host, req: &DoctorRequest) -> DoctorReport {
     if req.self_test
         && let Some(p) = cli.as_ref().filter(|p| p.is_file())
     {
-        checks.push(mcp_self_test(&p.display().to_string(), &["mcp".to_string()], Duration::from_secs(20)));
+        let tmp = std::env::temp_dir().display().to_string();
+        let args = vec!["mcp".to_string(), "--automation-read-root".to_string(), tmp.clone(), "--automation-write-root".to_string(), tmp];
+        checks.push(mcp_self_test(&p.display().to_string(), &args, Duration::from_secs(20)));
     }
 
     checks.extend(req.extra.iter().cloned());

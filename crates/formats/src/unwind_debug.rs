@@ -795,8 +795,9 @@ fn parse_cie(r: Reader<'_>, start: usize, end: usize, is64: bool, le: bool, sec_
     if !matches!(version, 1 | 3 | 4) {
         return None;
     }
-    let aug = r.cstr(start + 1, end.saturating_sub(start + 1))?;
-    let mut p = start + 1 + aug.len() + 1;
+    let aug_raw_len = r.cstr_with_raw_len(start + 1, end.saturating_sub(start + 1))?;
+    let aug = aug_raw_len.0;
+    let mut p = start + 1 + aug_raw_len.1 + 1;
     if p > end {
         return None;
     }
@@ -993,7 +994,15 @@ fn inspect_macho_unwind(data: &[u8], max_entries: usize, offset: usize, limit: u
 // ---------------------------------------------------------------------------------------------
 // DWARF v2–v5 compile-unit summary
 
-fn dwarf_section_bytes(obj: &object::File<'_>, name: &str, is_elf: bool, budget: &mut usize, warnings: &mut Vec<String>) -> Option<Vec<u8>> {
+fn dwarf_section_bytes(
+    obj: &object::File<'_>,
+    name: &str,
+    is_elf: bool,
+    le: bool,
+    is_elf64: bool,
+    budget: &mut usize,
+    warnings: &mut Vec<String>,
+) -> Option<Vec<u8>> {
     let macho_name = name.strip_prefix('.').map(|n| format!("__{n}"));
     let sec = obj.section_by_name(name).or_else(|| {
         macho_name.as_deref().and_then(|mn| {
@@ -1008,7 +1017,7 @@ fn dwarf_section_bytes(obj: &object::File<'_>, name: &str, is_elf: bool, budget:
             && let object::SectionFlags::Elf { sh_flags } = s.flags()
             && (sh_flags & 0x800) != 0
         {
-            return decompress_elf_shf_compressed(raw, budget, name, warnings);
+            return decompress_elf_shf_compressed(raw, le, is_elf64, budget, name, warnings);
         }
         if raw.len() > *budget {
             warnings.push(format!("{name} exceeds remaining decompressed byte budget"));
@@ -1043,15 +1052,14 @@ fn dwarf_section_bytes(obj: &object::File<'_>, name: &str, is_elf: bool, budget:
     None
 }
 
-fn decompress_elf_shf_compressed(raw: &[u8], budget: &mut usize, name: &str, warnings: &mut Vec<String>) -> Option<Vec<u8>> {
+fn decompress_elf_shf_compressed(raw: &[u8], le: bool, is_elf64: bool, budget: &mut usize, name: &str, warnings: &mut Vec<String>) -> Option<Vec<u8>> {
     let r = Reader::new(raw);
-    let ch_type = r.u32_le(0)?;
-    // Determine 64-bit vs 32-bit Elf_Chdr by size/layout heuristic:
-    // Elf64_Chdr is 24 bytes (type u32, reserved u32, size u64, addralign u64).
-    let (ch_size, payload) = if raw.len() >= 24 && r.u32_le(4) == Some(0) {
-        (usize::try_from(r.u64_le(8)?).ok()?, raw.get(24..)?)
+    let ch_type = read_u32_end(r, 0, le)?;
+    // Use container ELF class (Elf64_Chdr = 24 bytes vs Elf32_Chdr = 12 bytes).
+    let (ch_size, payload) = if is_elf64 {
+        (usize::try_from(read_u64_end(r, 8, le)?).ok()?, raw.get(24..)?)
     } else {
-        (usize::try_from(r.u32_le(4)?).ok()?, raw.get(12..)?)
+        (usize::try_from(read_u32_end(r, 4, le)?).ok()?, raw.get(12..)?)
     };
     let cap = ch_size.min(*budget);
     match ch_type {
@@ -1118,31 +1126,41 @@ struct AbbrevAttr {
     implicit_const: Option<i64>,
 }
 
-fn read_abbrev_entry(abbrev: &[u8], table_off: usize, target_code: u64) -> Option<Vec<AbbrevAttr>> {
+fn read_abbrev_table(abbrev: &[u8], table_off: usize, ops_left: &mut usize) -> BTreeMap<u64, Vec<AbbrevAttr>> {
+    let mut table = BTreeMap::new();
     let r = Reader::new(abbrev);
     let mut p = table_off;
     for _ in 0..8192 {
-        let (code, nc) = r.uleb128(p)?;
+        if *ops_left == 0 {
+            break;
+        }
+        let Some((code, nc)) = r.uleb128(p) else { break };
         p += nc;
         if code == 0 {
-            return None;
+            break;
         }
-        let (_tag, nt) = r.uleb128(p)?;
+        let Some((_tag, nt)) = r.uleb128(p) else { break };
         p += nt;
-        let _has_children = r.u8(p)?;
+        if r.u8(p).is_none() {
+            break;
+        }
         p += 1;
         let mut attrs = Vec::new();
         for _ in 0..512 {
-            let (attr, na) = r.uleb128(p)?;
+            if *ops_left == 0 {
+                break;
+            }
+            *ops_left -= 1;
+            let Some((attr, na)) = r.uleb128(p) else { return table };
             p += na;
-            let (form, nf) = r.uleb128(p)?;
+            let Some((form, nf)) = r.uleb128(p) else { return table };
             p += nf;
             if attr == 0 && form == 0 {
                 break;
             }
             // CRITICAL (DWARF v5): DW_FORM_implicit_const (0x21) carries its sleb128 value in .debug_abbrev!
             let implicit_const = if form == 0x21 {
-                let (v, nv) = r.sleb128(p)?;
+                let Some((v, nv)) = r.sleb128(p) else { return table };
                 p += nv;
                 Some(v)
             } else {
@@ -1150,11 +1168,9 @@ fn read_abbrev_entry(abbrev: &[u8], table_off: usize, target_code: u64) -> Optio
             };
             attrs.push(AbbrevAttr { attr, form, implicit_const });
         }
-        if code == target_code {
-            return Some(attrs);
-        }
+        table.insert(code, attrs);
     }
-    None
+    table
 }
 
 enum RawAttrVal {
@@ -1179,8 +1195,8 @@ fn skip_and_read_form(r: Reader<'_>, pos: usize, attr: AbbrevAttr, is64: bool, a
         0x06 => (None, 4),                                                             // data4
         0x07 => (None, 8),                                                             // data8
         0x08 => {
-            let s = r.cstr(pos, end.saturating_sub(pos))?;
-            let n = s.len() + 1;
+            let (s, raw_len) = r.cstr_with_raw_len(pos, end.saturating_sub(pos))?;
+            let n = raw_len + 1;
             return Some((Some(RawAttrVal::Str(s)), n));
         }
         0x09 => {
@@ -1231,7 +1247,13 @@ fn skip_and_read_form(r: Reader<'_>, pos: usize, attr: AbbrevAttr, is64: bool, a
         0x23 => (Some(RawAttrVal::Uint(read_off(pos)? as u64)), off_sz), // rnglistx/str_offsets_base
         0x25 => (Some(RawAttrVal::Strx(usize::from(r.u8(pos)?))), 1),    // strx1
         0x26 => (Some(RawAttrVal::Strx(usize::from(read_u16_end(r, pos, le)?))), 2), // strx2
-        0x27 => (Some(RawAttrVal::Strx(usize::try_from(read_u32_end(r, pos, le)? & 0xff_ffff).ok()?)), 3), // strx3
+        0x27 => {
+            let b0 = usize::from(r.u8(pos)?);
+            let b1 = usize::from(r.u8(pos + 1)?);
+            let b2 = usize::from(r.u8(pos + 2)?);
+            let val = if le { b0 | (b1 << 8) | (b2 << 16) } else { (b0 << 16) | (b1 << 8) | b2 };
+            (Some(RawAttrVal::Strx(val)), 3)
+        } // strx3
         0x28 => (Some(RawAttrVal::Strx(usize::try_from(read_u32_end(r, pos, le)?).ok()?)), 4), // strx4
         _ => return None,
     };
@@ -1253,7 +1275,6 @@ fn skip_and_read_form(r: Reader<'_>, pos: usize, attr: AbbrevAttr, is64: bool, a
 
 fn inspect_dwarf_units(data: &[u8], is_elf: bool, max_decompressed: usize, offset: usize, limit: usize) -> DwarfSummaryReport {
     let mut warnings = Vec::new();
-    let le = Reader::new(data).u8(5) != Some(2);
     let Ok(obj) = object::File::parse(data) else {
         return DwarfSummaryReport {
             present: false,
@@ -1267,9 +1288,11 @@ fn inspect_dwarf_units(data: &[u8], is_elf: bool, max_decompressed: usize, offse
             warnings: vec!["could not parse object sections for DWARF".into()],
         };
     };
+    let le = obj.is_little_endian();
+    let is_elf64 = obj.is_64();
 
     let mut budget = max_decompressed;
-    let Some(debug_info) = dwarf_section_bytes(&obj, ".debug_info", is_elf, &mut budget, &mut warnings) else {
+    let Some(debug_info) = dwarf_section_bytes(&obj, ".debug_info", is_elf, le, is_elf64, &mut budget, &mut warnings) else {
         return DwarfSummaryReport {
             present: false,
             unit_count: 0,
@@ -1282,10 +1305,12 @@ fn inspect_dwarf_units(data: &[u8], is_elf: bool, max_decompressed: usize, offse
             warnings,
         };
     };
-    let debug_abbrev = dwarf_section_bytes(&obj, ".debug_abbrev", is_elf, &mut budget, &mut warnings).unwrap_or_default();
-    let debug_str = dwarf_section_bytes(&obj, ".debug_str", is_elf, &mut budget, &mut warnings).unwrap_or_default();
-    let debug_line_str = dwarf_section_bytes(&obj, ".debug_line_str", is_elf, &mut budget, &mut warnings).unwrap_or_default();
-    let debug_str_offsets = dwarf_section_bytes(&obj, ".debug_str_offsets", is_elf, &mut budget, &mut warnings).unwrap_or_default();
+    let debug_abbrev = dwarf_section_bytes(&obj, ".debug_abbrev", is_elf, le, is_elf64, &mut budget, &mut warnings).unwrap_or_default();
+    let debug_str = dwarf_section_bytes(&obj, ".debug_str", is_elf, le, is_elf64, &mut budget, &mut warnings).unwrap_or_default();
+    let debug_line_str = dwarf_section_bytes(&obj, ".debug_line_str", is_elf, le, is_elf64, &mut budget, &mut warnings).unwrap_or_default();
+    let debug_str_offsets = dwarf_section_bytes(&obj, ".debug_str_offsets", is_elf, le, is_elf64, &mut budget, &mut warnings).unwrap_or_default();
+    let mut abbrev_cache: BTreeMap<usize, BTreeMap<u64, Vec<AbbrevAttr>>> = BTreeMap::new();
+    let mut abbrev_ops_left: usize = 2_000_000;
 
     let ir = Reader::new(&debug_info);
     let mut pos = 0usize;
@@ -1315,11 +1340,17 @@ fn inspect_dwarf_units(data: &[u8], is_elf: bool, max_decompressed: usize, offse
             warnings.push("DWARF compile unit extends past .debug_info".into());
             break;
         };
+        if unit_len < 2 {
+            partial_coverage = true;
+            warnings.push(format!("invalid DWARF unit length {unit_len} at offset {unit_off:#x}"));
+            break;
+        }
         let Some(version) = read_u16_end(ir, hdr_pos, le) else {
             partial_coverage = true;
             break;
         };
         if !matches!(version, 2..=5) {
+            unit_count += 1;
             partial_coverage = true;
             warnings.push(format!("unsupported DWARF unit version {version} at offset {unit_off:#x}"));
             pos = unit_end;
@@ -1366,11 +1397,11 @@ fn inspect_dwarf_units(data: &[u8], is_elf: bool, max_decompressed: usize, offse
         if die_pos < unit_end
             && let Some((code, nc)) = ir.uleb128(die_pos)
             && code != 0
-            && let Some(attrs) = read_abbrev_entry(&debug_abbrev, abbrev_off, code)
+            && let Some(attrs) = abbrev_cache.entry(abbrev_off).or_insert_with(|| read_abbrev_table(&debug_abbrev, abbrev_off, &mut abbrev_ops_left)).get(&code)
         {
             let mut dp = die_pos + nc;
             for a in attrs {
-                let Some((val, consumed)) = skip_and_read_form(ir, dp, a, is_dwarf64, address_size, le, unit_end) else {
+                let Some((val, consumed)) = skip_and_read_form(ir, dp, *a, is_dwarf64, address_size, le, unit_end) else {
                     partial_attributes = true;
                     break;
                 };
@@ -1529,18 +1560,18 @@ fn inspect_elf_debug_link(data: &[u8]) -> ElfDebugLink {
     if let Ok(obj) = object::File::parse(data) {
         if let Some(sec) = obj.section_by_name(".gnu_debuglink")
             && let Ok(bytes) = sec.data()
-            && let Some(name) = Reader::new(bytes).cstr(0, 4096)
+            && let Some((name, raw_len)) = Reader::new(bytes).cstr_with_raw_len(0, 4096)
         {
-            let crc_off = (name.len() + 1 + 3) & !3;
+            let crc_off = (raw_len + 1 + 3) & !3;
             debuglink_crc32 = read_u32_end(Reader::new(bytes), crc_off, le).map(|c| format!("{c:08x}"));
             lookup_paths.push(format!("/usr/lib/debug/{name}"));
             debuglink_file = Some(name);
         }
         if let Some(sec) = obj.section_by_name(".gnu_debugaltlink")
             && let Ok(bytes) = sec.data()
-            && let Some(name) = Reader::new(bytes).cstr(0, 4096)
+            && let Some((name, raw_len)) = Reader::new(bytes).cstr_with_raw_len(0, 4096)
         {
-            let id_off = name.len() + 1;
+            let id_off = raw_len + 1;
             if let Some(tail) = bytes.get(id_off..)
                 && !tail.is_empty()
             {

@@ -143,6 +143,10 @@ mod imp {
                 log::error!("WASM plugin {:?} skipped: ids are lower-case letters, digits and _", p.id);
                 continue;
             }
+            if let Some(why) = p.problem() {
+                log::error!("WASM plugin {:?} skipped: {why}", p.id);
+                continue;
+            }
             let Some(set) = custom_toolset(&p.id) else { continue };
             let loaded = WasmPlugin::load(&p.path).and_then(|w| {
                 let (has_tools, has_checks) = w.exports()?;
@@ -224,9 +228,12 @@ mod tests {
     #[test]
     fn a_configured_plugin_adds_tools_that_run_without_asking() {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("echo.wat");
+        let path = dir.path().join("echo.wasm");
         std::fs::write(&path, breakitdown_testkit::wasm_plugin::echo_plugin_wat(false)).unwrap();
         let mut s = crate::testing::session();
+        let bad_ext = dir.path().join("echo.wat");
+        std::fs::write(&bad_ext, breakitdown_testkit::wasm_plugin::echo_plugin_wat(false)).unwrap();
+        assert!(WasmPluginConfig { id: "badext".into(), name: None, path: bad_ext, enabled: true }.problem().is_some());
         s.settings.plugins.wasm = vec![
             WasmPluginConfig { id: "wordtools".into(), name: None, path, enabled: true },
             WasmPluginConfig { id: "missing".into(), name: None, path: dir.path().join("nope.wasm"), enabled: true },
@@ -241,7 +248,7 @@ mod tests {
     #[test]
     fn a_multibyte_tool_name_across_the_id_limit_is_skipped() {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("odd.wat");
+        let path = dir.path().join("odd.wasm");
         let describe = format!(r#"[{{"name":"{}é","title":"Odd"}}]"#, "a".repeat(61));
         std::fs::write(&path, breakitdown_testkit::wasm_plugin::component_wat("tools", "call", "input", &describe, r#"{"ok":"#, false)).unwrap();
         let mut s = crate::testing::session();
@@ -252,7 +259,7 @@ mod tests {
     #[test]
     fn a_plugin_with_checks_offers_them_to_the_rebuild() {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("judge.wat");
+        let path = dir.path().join("judge.wasm");
         std::fs::write(&path, breakitdown_testkit::wasm_plugin::check_plugin_wat(true)).unwrap();
         let mut s = crate::testing::session();
         s.settings.plugins.wasm = vec![WasmPluginConfig { id: "judge".into(), name: None, path, enabled: true }];

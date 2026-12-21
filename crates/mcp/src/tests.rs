@@ -511,6 +511,7 @@ fn restricted_mode_allows_web_and_capture_tools_when_operator_permits() {
     let out = run_with(opts, &[req(1, "tools/list", json!({}))]);
     let names = tool_names(&response(&out, 1));
     assert!(names.contains(&"web_site_open".to_string()));
+    assert!(!names.contains(&"web_walkthrough_record".to_string()), "--allow-web must keep EXECUTES_FOREIGN_CODE walkthroughs off");
     assert!(!names.contains(&"web_site_capture".to_string()), "--allow-web is only for web tools");
     assert!(!names.contains(&"web_page_states_capture".to_string()));
     assert!(!names.contains(&"build_command_run".to_string()));
@@ -870,4 +871,54 @@ fn stdio_cancel_running_job_transcript() {
     assert!(!ws.app_dir().join("finished.txt").exists(), "cancelled running job must be aborted before completion");
     assert!(out.iter().all(|m| m["id"] != json!(1)), "cancelled running call must not emit a response: {out:?}");
     assert_eq!(out, vec![craft_mcp_server::response(json!(2), json!({}))]);
+}
+
+#[test]
+fn settings_set_is_refused_over_mcp_and_hidden_in_restricted_mode() {
+    let out = run_with(
+        ServerOptions { restricted: true, all_tools: true, ..Default::default() },
+        &[req(1, "tools/list", json!({})), req(2, "tools/call", json!({"name": "settings_set", "arguments": {"key": "deep_mode", "value": true}}))],
+    );
+    let listed = response(&out, 1)["result"]["tools"].as_array().unwrap().clone();
+    assert!(!listed.iter().any(|t| t["name"] == "settings_set"), "settings_set must be hidden in restricted mode");
+    let res = response(&out, 2)["result"].clone();
+    assert_eq!(res["isError"], true);
+
+    let out2 = run(&[req(1, "tools/call", json!({"name": "settings_set", "arguments": {"key": "deep_mode", "value": true}}))]);
+    let res2 = response(&out2, 1)["result"].clone();
+    assert_eq!(res2["isError"], true, "MCP must refuse settings_set even without --restricted");
+}
+
+#[test]
+fn restricted_allow_web_rejects_cdp_endpoint_on_all_web_tools() {
+    let out = run_with(
+        ServerOptions { restricted: true, allow_web: true, all_tools: true, ..Default::default() },
+        &[
+            req(1, "tools/call", json!({"name": "web_page_screenshot_take", "arguments": {"cdp_endpoint": "http://127.0.0.1:9222"}})),
+            req(2, "tools/call", json!({"name": "web_walkthrough_record", "arguments": {}})),
+        ],
+    );
+    let r1 = response(&out, 1)["result"].clone();
+    assert_eq!(r1["isError"], true, "{r1}");
+    assert!(r1["content"][0]["text"].as_str().unwrap().contains("cdp_endpoint"));
+    let r2 = response(&out, 2)["result"].clone();
+    assert_eq!(r2["isError"], true, "web_walkthrough_record requires consent and must stay off in restricted mode: {r2}");
+}
+
+#[test]
+fn allowed_tools_option_restricts_listed_and_callable_tools() {
+    let allowed = BTreeSet::from(["core_session_show".to_string()]);
+    let out = run_with(
+        ServerOptions { all_tools: true, allowed_tools: Some(allowed), ..Default::default() },
+        &[
+            req(1, "tools/list", json!({})),
+            req(2, "tools/call", json!({"name": "core_session_show", "arguments": {}})),
+            req(3, "tools/call", json!({"name": "core_targets_list", "arguments": {}})),
+        ],
+    );
+    let listed = response(&out, 1)["result"]["tools"].as_array().unwrap().clone();
+    assert_eq!(listed.len(), 1);
+    assert_eq!(listed[0]["name"], "core_session_show");
+    assert_eq!(response(&out, 2)["result"]["isError"], false);
+    assert_eq!(response(&out, 3)["result"]["isError"], true);
 }

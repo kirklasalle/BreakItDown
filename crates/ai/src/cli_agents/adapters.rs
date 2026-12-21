@@ -145,10 +145,16 @@ pub trait AgentAdapter: Send + Sync {
     fn validate_options(&self, _options: &BackendOptions) -> Result<(), ToolError> {
         Ok(())
     }
-    /// Refuse an access mode this agent cannot hold. The default allows every mode. A refusal
-    /// is kept beside [`validate_options`](Self::validate_options) and reported by `send`.
-    /// Model-list discovery sends no prompt, so it does not apply this check.
-    fn validate_access(&self, _access: Access) -> Result<(), ToolError> {
+    /// Refuse an access mode this agent cannot hold. The default fails closed on Clean room modes
+    /// because an adapter must opt in once it can keep target files out of reach. A refusal is
+    /// kept beside [`validate_options`](Self::validate_options) and reported by `send`. Model-list
+    /// discovery sends no prompt, so it does not apply this check.
+    fn validate_access(&self, access: Access) -> Result<(), ToolError> {
+        if matches!(access, Access::CleanRoomAnalyse | Access::CleanRoomBuild | Access::CleanRoomQuestion) {
+            return Err(ToolError::new(ErrorCode::FeatureMissing, "This agent CLI cannot enforce Clean room read isolation.").with_remediation(
+                "Switch to Deep mode, or choose an agent with Clean room support (Claude Code, Codex, Gemini CLI, OpenCode, or GitHub Copilot).",
+            ));
+        }
         Ok(())
     }
     /// The model shown in Settings: an explicit choice or the CLI's own default. `None` means
@@ -416,7 +422,19 @@ impl AgentAdapter for Plain {
 /// slashes and quotes so the hook's shell reads them the same on every platform.
 pub fn notes_hook_settings(cli: &str, dir: &std::path::Path) -> String {
     let fwd = |s: &str| s.replace('\\', "/");
-    let command = format!("\"{}\" builder-notes \"{}\"", fwd(cli), fwd(&dir.display().to_string()));
+    let quote_arg = |s: &str| -> String {
+        let f = fwd(s);
+        if cfg!(windows) {
+            // Strip/escape characters interpreted by cmd.exe or sh hooks on Windows.
+            let clean: String = f.chars().filter(|c| !matches!(*c, '\r' | '\n' | '\0')).collect();
+            let esc = clean.replace('"', "\\\"").replace('%', "%%").replace('!', "^!").replace('$', "\\$").replace('`', "\\`");
+            format!("\"{esc}\"")
+        } else {
+            // POSIX single-quoting prevents $, `, \, and " expansion completely.
+            format!("'{}'", f.replace('\'', "'\\''"))
+        }
+    };
+    let command = format!("{} builder-notes {}", quote_arg(cli), quote_arg(&dir.display().to_string()));
     json!({"hooks": {"PostToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": command, "timeout": 10}]}]}}).to_string()
 }
 
@@ -491,6 +509,10 @@ impl ClaudeCode {
 impl AgentAdapter for ClaudeCode {
     fn ids(&self) -> &'static [&'static str] {
         &["claude-code", "claude"]
+    }
+
+    fn validate_access(&self, _access: Access) -> Result<(), ToolError> {
+        Ok(())
     }
 
     fn answers_questions(&self) -> bool {
@@ -942,6 +964,10 @@ impl AgentAdapter for Codex {
         &["codex"]
     }
 
+    fn validate_access(&self, _access: Access) -> Result<(), ToolError> {
+        Ok(())
+    }
+
     fn resumes(&self) -> bool {
         true
     }
@@ -1236,6 +1262,10 @@ impl AgentAdapter for GeminiCli {
         &["gemini-cli", "gemini"]
     }
 
+    fn validate_access(&self, _access: Access) -> Result<(), ToolError> {
+        Ok(())
+    }
+
     /// Gemini CLI reads its message from stdin and appends `-p` to it, so a long one can't pass
     /// Windows' command-line limit, which is 8,191 characters through npm's `gemini.cmd`.
     fn prompt_on_stdin(&self) -> bool {
@@ -1475,5 +1505,43 @@ mod codex_login_tests {
         assert_eq!(codex_login_status(true, "Not logged in", ""), Some(false));
         assert_eq!(codex_login_status(false, "", "could not read credentials"), None);
         assert_eq!(codex_login_status(true, "", ""), None);
+    }
+
+    #[test]
+    fn notes_hook_settings_quotes_special_shell_chars() {
+        let raw = super::notes_hook_settings("/opt/my 'cli' $(id)", std::path::Path::new("/tmp/notes %COMSPEC%"));
+        let val: serde_json::Value = serde_json::from_str(&raw).unwrap();
+        let cmd = val["hooks"]["PostToolUse"][0]["hooks"][0]["command"].as_str().unwrap();
+        if cfg!(windows) {
+            assert!(cmd.contains("%%COMSPEC%%"), "{cmd}");
+            assert!(cmd.contains("\\$(id)"), "{cmd}");
+        } else {
+            assert!(cmd.contains("'/opt/my '\\''cli'\\'' $(id)'"), "{cmd}");
+            assert!(cmd.contains("'/tmp/notes %COMSPEC%'"), "{cmd}");
+        }
+    }
+
+    #[test]
+    fn default_validate_access_fails_closed_for_clean_room() {
+        use super::{Access, AgentAdapter, Antigravity, ClaudeCode, Codex, Copilot, DeepSeekHarness, Devin, GeminiCli, Hermes, Maki, OpenCode, Plain};
+        let clean = [Access::CleanRoomAnalyse, Access::CleanRoomBuild, Access::CleanRoomQuestion];
+        let deep = [Access::Analyse, Access::Build, Access::Question];
+
+        let unverified: [&dyn AgentAdapter; 6] = [&Plain, &Antigravity, &DeepSeekHarness, &Devin, &Hermes, &Maki];
+        for adapter in unverified {
+            for access in clean {
+                assert!(adapter.validate_access(access).is_err(), "{:?} must refuse {access:?}", adapter.ids());
+            }
+            for access in deep {
+                assert!(adapter.validate_access(access).is_ok(), "{:?} should allow {access:?}", adapter.ids());
+            }
+        }
+
+        let supported: [&dyn AgentAdapter; 5] = [&ClaudeCode { folder: None }, &Codex, &GeminiCli, &OpenCode, &Copilot];
+        for adapter in supported {
+            for access in clean.into_iter().chain(deep) {
+                assert!(adapter.validate_access(access).is_ok(), "{:?} should allow {access:?}", adapter.ids());
+            }
+        }
     }
 }

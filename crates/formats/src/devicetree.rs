@@ -415,12 +415,12 @@ pub fn inspect(data: &[u8], limits: &FdtLimits) -> Result<FdtReport, FormatError
                 }
                 let rest = blob.get(pos..struct_end).ok_or_else(|| FormatError::Truncated("truncated FDT node name".into()))?;
                 let nul = rest.iter().position(|&b| b == 0).ok_or_else(|| FormatError::Malformed("unterminated FDT node name".into()))?;
+                const MAX_FDT_NODE_NAME_BYTES: usize = 4096;
+                if nul > MAX_FDT_NODE_NAME_BYTES {
+                    return Err(FormatError::TooLarge(format!("FDT node name exceeds {MAX_FDT_NODE_NAME_BYTES} bytes")));
+                }
                 let name_bytes = rest.get(..nul).ok_or_else(|| FormatError::Malformed("invalid node name slice".into()))?;
                 let name = std::str::from_utf8(name_bytes).map_err(|_| FormatError::Malformed("non-UTF-8 FDT node name".into()))?.to_string();
-                decoded_bytes = decoded_bytes.saturating_add(name.len());
-                if decoded_bytes > limits.max_decoded_bytes {
-                    return Err(FormatError::TooLarge(format!("FDT decoded bytes exceed limit ({})", limits.max_decoded_bytes)));
-                }
                 pos = align4(pos.checked_add(nul + 1).ok_or_else(|| FormatError::Malformed("node name offset overflow".into()))?)?;
                 if pos > struct_end {
                     return Err(FormatError::Malformed("padded FDT node name extends past dt_struct".into()));
@@ -439,6 +439,12 @@ pub fn inspect(data: &[u8], limits: &FdtLimits) -> Result<FdtReport, FormatError
                     }
                     ("/".to_string(), None)
                 };
+
+                let retained = path.len().saturating_add(parent.as_deref().map_or(0, str::len));
+                decoded_bytes = decoded_bytes.saturating_add(retained);
+                if decoded_bytes > limits.max_decoded_bytes {
+                    return Err(FormatError::TooLarge(format!("FDT decoded bytes exceed limit ({})", limits.max_decoded_bytes)));
+                }
 
                 let index = nodes.len();
                 nodes.push(FdtNode { path: path.clone(), parent, offset: tok_off, properties: Vec::new() });
@@ -759,5 +765,36 @@ mod tests {
         for m in breakitdown_testkit::mutations(&dtb).into_iter().step_by(3) {
             let _ = inspect(&m, &FdtLimits::default());
         }
+    }
+
+    #[test]
+    fn deep_fdt_with_long_node_names_is_bounded() {
+        let mut st = Vec::new();
+        let long_name = "a".repeat(500);
+        for _ in 0..20 {
+            st.extend_from_slice(&FDT_BEGIN_NODE.to_be_bytes());
+            st.extend_from_slice(long_name.as_bytes());
+            st.push(0);
+            while st.len() % 4 != 0 {
+                st.push(0);
+            }
+        }
+        for _ in 0..20 {
+            st.extend_from_slice(&FDT_END_NODE.to_be_bytes());
+        }
+        st.extend_from_slice(&FDT_END.to_be_bytes());
+        let off_rsv = 40u32;
+        let rsv = [0u8; 16];
+        let off_struct = off_rsv + rsv.len() as u32;
+        let off_strings = off_struct + st.len() as u32;
+        let totalsize = off_strings;
+        let mut dtb = Vec::with_capacity(totalsize as usize);
+        for w in [FDT_MAGIC, totalsize, off_struct, off_strings, off_rsv, 17, 16, 0, 0, st.len() as u32] {
+            dtb.extend_from_slice(&w.to_be_bytes());
+        }
+        dtb.extend_from_slice(&rsv);
+        dtb.extend_from_slice(&st);
+        let tight = FdtLimits { max_decoded_bytes: 2048, ..FdtLimits::default() };
+        assert!(inspect(&dtb, &tight).is_err(), "quadratic path amplification must be capped by max_decoded_bytes");
     }
 }

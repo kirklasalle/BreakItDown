@@ -402,8 +402,24 @@ fn decode_image(path: &Path) -> Result<RgbaImage, String> {
 }
 
 fn is_blank(img: &RgbaImage) -> bool {
-    let Some(first) = img.rgba.get(..4) else { return true };
-    img.rgba.as_chunks::<4>().0.iter().all(|px| px == first)
+    let chunks = img.rgba.as_chunks::<4>().0;
+    if chunks.is_empty() {
+        return true;
+    }
+    let mut sum = 0.0f64;
+    let mut sum_sq = 0.0f64;
+    let mut alpha_sum = 0.0f64;
+    for px in chunks {
+        let luma = 0.299 * f64::from(px[0]) + 0.587 * f64::from(px[1]) + 0.114 * f64::from(px[2]);
+        sum += luma;
+        sum_sq += luma * luma;
+        alpha_sum += f64::from(px[3]);
+    }
+    let n = chunks.len() as f64;
+    let mean = sum / n;
+    let var = (sum_sq / n - mean * mean).max(0.0);
+    // Reject solid or near-constant frames (including 1-bit compression noise) and fully transparent frames.
+    var.sqrt() < 1.0 || (alpha_sum / n) < 1.0
 }
 
 fn downsample_luma(img: &RgbaImage, size: usize) -> Vec<f64> {

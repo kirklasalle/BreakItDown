@@ -736,7 +736,10 @@ pub fn apk_content_digest(apk: &[u8], block_offset: u64, d: Digest) -> Option<Ve
     let mut eocd = None;
     let mut i = apk.len().checked_sub(22)?;
     while i >= from {
-        if apk.get(i..i + 4) == Some(b"PK\x05\x06") {
+        if apk.get(i..i + 4) == Some(b"PK\x05\x06")
+            && let Some(comment_len) = r.u16_le(i + 20)
+            && usize::from(comment_len) == apk.len() - i - 22
+        {
             eocd = Some(i);
             break;
         }

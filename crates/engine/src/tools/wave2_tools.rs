@@ -314,7 +314,7 @@ fn firmware_uefi_show(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, To
     let input = static_input::load(ctx, p.path.as_deref(), p.max_file_bytes)?;
     ctx.report(None, format!("Mapping UEFI firmware & NVRAM in {}", input.name));
     let opts = uefi::UefiOptions {
-        max_depth: p.max_depth,
+        max_depth: p.max_depth.min(32),
         max_volumes: p.max_volumes.max(1),
         max_files: p.max_files.max(1),
         max_decoded_bytes: uefi::DEFAULT_MAX_DECODED_BYTES,
@@ -369,7 +369,7 @@ fn firmware_uefi_extract(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput,
     ctx.report(None, format!("Extracting UEFI firmware from {}", input.name));
 
     let opts = uefi::UefiOptions {
-        max_depth: p.max_depth,
+        max_depth: p.max_depth.min(32),
         max_volumes: p.max_volumes.max(1),
         max_files: p.max_files.max(1),
         max_decoded_bytes: uefi::DEFAULT_MAX_DECODED_BYTES,

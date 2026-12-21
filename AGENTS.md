@@ -30,7 +30,7 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY are used as in RFC 211
    licenses or vendored crates with full provenance (`vendor/craft-libs/PROVENANCE.md`).
 8. **External processes & locks:** Run external programs only through
    `breakitdown_platform::process`. Use `breakitdown_platform::sync::Mutex` (enforced by
-   `cargo xtask locks`).
+   `clippy.toml`); non-reentrant `.session()` lock ordering is enforced by `cargo xtask locks`.
 9. **Headless parity:** Every user-visible capability is a registered `ToolSpec` reachable via UI,
    CLI, MCP, and AI orchestration, with its row tracked in `crates/ui-egui/tests/headless_parity.rs`.
 10. **Evidence integrity & Clean room:** Return content-addressed `Evidence` + `Unknown` records.

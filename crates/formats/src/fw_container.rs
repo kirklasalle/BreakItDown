@@ -1188,6 +1188,10 @@ fn parse_esp_nvs(data: &[u8], opts: &ContainerOptions) -> Result<EspNvsReport, F
                         }
                     }
                     0x48 => {
+                        if entries.len() >= opts.max_entries {
+                            slot += usize::from(span);
+                            continue;
+                        }
                         let total_sz = usize::try_from(ir.u32_le(24).unwrap_or(0)).unwrap_or(0);
                         let chunk_count = item[28];
                         let chunk_start = item[29];

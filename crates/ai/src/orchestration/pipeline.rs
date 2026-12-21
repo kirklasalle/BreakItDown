@@ -240,7 +240,7 @@ pub fn run_specialist_pipeline(hub: &AiHub, req: PipelineRunRequest, cancel: Can
 
     // Separate Room 1 and Room 2 engines guarantee zero in-memory cross-room contamination.
     let room1_engine = room_engine(&hub.engine, &req.workspace, req.clean_room, true);
-    let room2_engine = room_engine(&hub.engine, &req.workspace, req.clean_room, !(req.clean_room && two_room_sealed));
+    let mut room2_sealed = two_room_sealed;
 
     let governor = RefinementGovernor::new(req.policy.clone());
     let mut stages = Vec::new();
@@ -250,7 +250,8 @@ pub fn run_specialist_pipeline(hub: &AiHub, req: PipelineRunRequest, cancel: Can
     let stop_decision: StopDecision;
 
     if req.dry_run {
-        let budget = req.context_budget_override.unwrap_or(16_384);
+        let room2_engine = room_engine(&hub.engine, &req.workspace, req.clean_room, !(req.clean_room && two_room_sealed));
+        let budget = req.context_budget_override.filter(|&n| n > 0).unwrap_or(16_384);
         for role in SpecialistRole::ALL {
             let eng = if role.is_room1() { &room1_engine } else { &room2_engine };
             let g_ref = if req.clean_room && two_room_sealed && role.is_room2() { None } else { room1_graph.as_ref() };
@@ -316,17 +317,34 @@ pub fn run_specialist_pipeline(hub: &AiHub, req: PipelineRunRequest, cancel: Can
         }
 
         // Deterministically build the evidence graph and best-effort compile spec.bid.json before Room 2.
-        if load_graph_for_mode(&req.workspace, req.clean_room).is_none() {
-            let _ = room1_engine.call("graph_build", json!({}), CallOptions::new(Caller::Agent));
+        if load_graph_for_mode(&req.workspace, req.clean_room).is_none()
+            && let Err(e) = room1_engine.call("graph_build", json!({}), CallOptions::new(Caller::Agent))
+        {
+            notes.push(format!("graph_build failed before Room 2: {}", e.message));
         }
-        if !req.workspace.join(SPEC_FILE).is_file() {
-            let _ = room1_engine.call("spec_compile", json!({"workspace": req.workspace, "seal_for_room2": req.clean_room}), CallOptions::new(Caller::Agent));
+        if !req.workspace.join(SPEC_FILE).is_file()
+            && let Err(e) =
+                room1_engine.call("spec_compile", json!({"workspace": req.workspace, "seal_for_room2": req.clean_room}), CallOptions::new(Caller::Agent))
+        {
+            notes.push(format!("spec_compile failed before Room 2: {}", e.message));
         }
 
-        // Reload spec.bid.json after SpecArchitect in case it just compiled and sealed it.
+        // Reload spec.bid.json after SpecArchitect and build Room 2's engine strictly after sealing.
         let (spec_after, sealed_after) = load_spec_for_workspace(&req.workspace);
         let two_room_now = two_room_sealed || sealed_after;
+        room2_sealed = two_room_now;
+        let room2_engine = room_engine(&hub.engine, &req.workspace, req.clean_room, !(req.clean_room && two_room_now));
         let verifier_suite_cfg: Option<suite::VerifierSuiteConfig> = read_json_optional(&req.workspace.join(VERIFIER_SUITE_FILE));
+
+        // Clear Room 1 free-text summary before crossing the Two-Room boundary into Room 2.
+        if req.clean_room && two_room_now {
+            last_summary.clear();
+        }
+
+        // Track Room 1 cost so governance budgets account for the entire pipeline.
+        let room1_cost_sum: f64 = stages.iter().filter_map(|s| s.cost_usd.filter(|c| c.is_finite() && *c > 0.0)).sum();
+        let room1_tokens: u64 = stages.iter().map(|s| s.input_tokens.saturating_add(s.output_tokens)).fold(0u64, u64::saturating_add);
+        let _ = (room1_cost_sum, room1_tokens);
 
         // Room 2 bounded refinement loop: Builder -> DifferentialVerifier
         let mut round = 1u32;
@@ -339,9 +357,10 @@ pub fn run_specialist_pipeline(hub: &AiHub, req: PipelineRunRequest, cancel: Can
 
             let builder_entry = select_backend(&ai_cfg, &req.routing, SpecialistRole::Builder)?;
             let b_started = Instant::now();
+            let prev_note = if last_summary.is_empty() { "none" } else { last_summary.as_str() };
             let b_prompt = format!(
                 "Round {round}. Goal: {}\nBuild or refine app/ strictly from the behavioral blueprint. Previous verification note: {}",
-                req.request, last_summary
+                req.request, prev_note
             );
             let (b_plan, b_out) = execute_stage(
                 hub,
@@ -417,10 +436,20 @@ pub fn run_specialist_pipeline(hub: &AiHub, req: PipelineRunRequest, cancel: Can
             };
 
             final_grade = grade;
-            let round_tokens = b_out.input_tokens + b_out.output_tokens + v_out.input_tokens + v_out.output_tokens;
-            let round_cost = match (b_out.cost_usd, v_out.cost_usd) {
-                (Some(a), Some(b)) => Some(a + b),
-                _ => None,
+            let round_tokens = b_out
+                .input_tokens
+                .saturating_add(b_out.output_tokens)
+                .saturating_add(v_out.input_tokens)
+                .saturating_add(v_out.output_tokens)
+                .saturating_add(if round == 1 { room1_tokens } else { 0 });
+            let round_cost = {
+                let mut sum = 0.0f64;
+                let mut any = false;
+                for v in [b_out.cost_usd, v_out.cost_usd, (round == 1 && room1_cost_sum > 0.0).then_some(room1_cost_sum)].into_iter().flatten() {
+                    any = true;
+                    sum += v;
+                }
+                any.then_some(sum)
             };
             let obs = RoundObservation {
                 round,
@@ -445,13 +474,23 @@ pub fn run_specialist_pipeline(hub: &AiHub, req: PipelineRunRequest, cancel: Can
 
     let total_input_tokens = stages.iter().map(|s| s.input_tokens).fold(0u64, u64::saturating_add);
     let total_output_tokens = stages.iter().map(|s| s.output_tokens).fold(0u64, u64::saturating_add);
-    let total_cost_usd = stages.iter().try_fold(0.0f64, |acc, s| s.cost_usd.map(|c| acc + c));
+    let total_cost_usd = {
+        let mut sum = 0.0f64;
+        let mut any = false;
+        for s in &stages {
+            if let Some(c) = s.cost_usd {
+                any = true;
+                sum += c;
+            }
+        }
+        any.then_some(sum)
+    };
 
     let mut report = OrchestrationReport {
         version: ORCHESTRATION_REPORT_VERSION,
         report_id: String::new(),
         clean_room: req.clean_room,
-        two_room_sealed,
+        two_room_sealed: room2_sealed,
         domains,
         policy: req.policy,
         final_grade,
@@ -489,20 +528,47 @@ fn execute_stage(
     cancel: &CancelToken,
 ) -> Result<(breakitdown_engine::orchestration_schema::RoleSlicePlan, StageTurnOutcome), ToolError> {
     let default_budget = entry.options.context_tokens.filter(|&n| n > 0).unwrap_or_else(|| if crate::runs_here(&entry.config) { 16_384 } else { 64_000 });
-    let budget = req.context_budget_override.unwrap_or(default_budget);
+    let budget = req.context_budget_override.filter(|&n| n > 0).unwrap_or(default_budget);
     let (plan, defs) = slice_for_role(engine.registry(), role, budget, req.clean_room, two_room_sealed, domains, graph, spec);
     let allowed: BTreeSet<String> = plan.selected_tool_ids.iter().cloned().collect();
 
     if entry.config.kind == BackendKind::AgentCli {
-        let mut cli_spec = cli_agents::CliSpec::new(entry.config.clone(), entry.options.clone(), false, Some(req.workspace.clone()));
+        let cli_project = if req.clean_room && two_room_sealed && role.is_room2() {
+            let app_dir = req.workspace.join("app");
+            let _ = std::fs::create_dir_all(&app_dir);
+            app_dir
+        } else {
+            req.workspace.clone()
+        };
+        let mut cli_spec = cli_agents::CliSpec::new(entry.config.clone(), entry.options.clone(), false, Some(cli_project));
         cli_spec.deep = !req.clean_room;
         cli_spec.preamble = Some(plan.system_prompt.clone());
+        cli_spec.allowed_tools = Some(allowed.clone());
         let mut conv: Box<dyn Conversation> = if role == SpecialistRole::Builder {
+            let inbox_dir = req.workspace.join("inbox");
             cli_spec.builder = Some(cli_agents::Builder {
                 investigation: if req.clean_room && two_room_sealed { None } else { Some(req.workspace.join("investigation.bid")) },
-                inbox: req.workspace.join("inbox"),
+                inbox: inbox_dir.clone(),
             });
-            cli_agents::builder_conversation(cli_spec, Arc::new(|_, _| true))
+            let clean_room = req.clean_room;
+            let auto_mode = req.consent_granted;
+            let cancel_for_approver = cancel.clone();
+            let approver: cli_agents::acp::Approver = Arc::new(move |tool: &str, input: &serde_json::Value| {
+                let inbox = inbox_dir.is_dir().then(|| breakitdown_engine::inbox::Inbox::new(inbox_dir.clone()));
+                matches!(
+                    breakitdown_engine::tools::interaction_tools::approve_with(
+                        inbox,
+                        auto_mode,
+                        clean_room,
+                        tool,
+                        input,
+                        &|| cancel_for_approver.is_cancelled(),
+                        &mut || {},
+                    ),
+                    Ok(Ok(()))
+                )
+            });
+            cli_agents::builder_conversation(cli_spec, approver)
         } else {
             cli_agents::conversation(cli_spec)
         };

@@ -184,7 +184,22 @@ pub fn guard_clean_room_baseline_path(ctx: &Ctx<'_>, ws: Option<&Workspace>, pat
     Ok(())
 }
 
+fn guard_output_path(ws: Option<&Workspace>, output_path: Option<&Path>) -> Result<(), ToolError> {
+    let (Some(w), Some(out)) = (ws, output_path) else { return Ok(()) };
+    if w.has_sealed_two_room_spec()
+        && (w.is_room1_quarantined(out)
+            || crate::workspace::may_reach(&w.spec_path(), out)
+            || crate::workspace::may_reach(&w.provenance_path(), out)
+            || crate::workspace::may_reach(&w.verifier_suite_path(), out))
+    {
+        return Err(ToolError::new(ErrorCode::NoPermission, format!("Two-Room Clean Room forbids writing verification output to {}", out.display()))
+            .with_remediation("Write verification reports under checks/."));
+    }
+    Ok(())
+}
+
 fn guard_cli_request(ctx: &Ctx<'_>, ws: Option<&Workspace>, req: &CliMatrixRequest) -> Result<bool, ToolError> {
+    guard_clean_room_baseline_path(ctx, ws, &req.candidate_executable, "candidate_executable")?;
     if let Some(base) = &req.baseline_executable {
         guard_clean_room_baseline_path(ctx, ws, base, "baseline_executable")?;
         return Ok(true);
@@ -193,6 +208,9 @@ fn guard_cli_request(ctx: &Ctx<'_>, ws: Option<&Workspace>, req: &CliMatrixReque
 }
 
 fn guard_http_request(ctx: &Ctx<'_>, ws: Option<&Workspace>, req: &HttpVerifyRequest) -> Result<bool, ToolError> {
+    if let breakitdown_verifier::http_protocol::ProtocolCandidateTarget::HarFile { path } = &req.candidate {
+        guard_clean_room_baseline_path(ctx, ws, path, "http.candidate.path")?;
+    }
     match &req.baseline {
         ProtocolBaselineSource::HarFile { path, .. } => {
             guard_clean_room_baseline_path(ctx, ws, path, "http.baseline.path")?;
@@ -208,11 +226,17 @@ fn guard_http_request(ctx: &Ctx<'_>, ws: Option<&Workspace>, req: &HttpVerifyReq
 
 fn guard_desktop_request(ctx: &Ctx<'_>, ws: Option<&Workspace>, req: &DesktopVerifyRequest) -> Result<bool, ToolError> {
     let mut used = false;
+    if let Some(p) = &req.candidate_tree_path {
+        guard_clean_room_baseline_path(ctx, ws, p, "desktop.candidate_tree_path")?;
+    }
     if let Some(p) = &req.baseline_tree_path {
         guard_clean_room_baseline_path(ctx, ws, p, "desktop.baseline_tree_path")?;
         used = true;
     }
     for f in &req.frames {
+        if let Some(p) = &f.candidate_image_path {
+            guard_clean_room_baseline_path(ctx, ws, p, "desktop.frames.candidate_image_path")?;
+        }
         if let Some(p) = &f.baseline_image_path {
             guard_clean_room_baseline_path(ctx, ws, p, "desktop.frames.baseline_image_path")?;
             used = true;
@@ -222,6 +246,12 @@ fn guard_desktop_request(ctx: &Ctx<'_>, ws: Option<&Workspace>, req: &DesktopVer
 }
 
 fn guard_codec_request(ctx: &Ctx<'_>, ws: Option<&Workspace>, req: &CodecVerifyRequest) -> Result<bool, ToolError> {
+    guard_clean_room_baseline_path(ctx, ws, &req.candidate_executable, "codec.candidate_executable")?;
+    for item in &req.corpus {
+        if let Some(p) = &item.input_path {
+            guard_clean_room_baseline_path(ctx, ws, p, "codec.corpus.input_path")?;
+        }
+    }
     if let Some(base) = &req.baseline_executable {
         guard_clean_room_baseline_path(ctx, ws, base, "codec.baseline_executable")?;
         return Ok(true);
@@ -285,6 +315,7 @@ fn verify_cli_matrix(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, Too
     let mut p: CliParams = parse_params(params)?;
     let ws = active_workspace(ctx, None);
     let used_baseline = guard_cli_request(ctx, ws.as_ref(), &p.request)?;
+    guard_output_path(ws.as_ref(), p.output_path.as_deref())?;
     p.request.clean_room = ctx.session.clean_room() || p.request.clean_room;
     let report = run_cli_matrix(&p.request);
     let saved = maybe_persist(&report, p.output_path.as_deref())?;
@@ -295,6 +326,7 @@ fn verify_http_protocol(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, 
     let mut p: HttpParams = parse_params(params)?;
     let ws = active_workspace(ctx, None);
     let used_baseline = guard_http_request(ctx, ws.as_ref(), &p.request)?;
+    guard_output_path(ws.as_ref(), p.output_path.as_deref())?;
     p.request.clean_room = ctx.session.clean_room() || p.request.clean_room;
     let report = run_http_protocol(&p.request).map_err(ToolError::invalid)?;
     let saved = maybe_persist(&report, p.output_path.as_deref())?;
@@ -305,6 +337,7 @@ fn verify_desktop_a11y(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, T
     let p: DesktopParams = parse_params(params)?;
     let ws = active_workspace(ctx, None);
     let used_baseline = guard_desktop_request(ctx, ws.as_ref(), &p.request)?;
+    guard_output_path(ws.as_ref(), p.output_path.as_deref())?;
     let report = run_desktop_a11y(&p.request);
     let saved = maybe_persist(&report, p.output_path.as_deref())?;
     build_report_evidence(ctx, "verify_desktop_a11y", params_json(&p), &report, used_baseline, saved, p.detail)
@@ -314,6 +347,7 @@ fn verify_format_codec(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, T
     let mut p: CodecParams = parse_params(params)?;
     let ws = active_workspace(ctx, None);
     let used_baseline = guard_codec_request(ctx, ws.as_ref(), &p.request)?;
+    guard_output_path(ws.as_ref(), p.output_path.as_deref())?;
     p.request.clean_room = ctx.session.clean_room() || p.request.clean_room;
     let report = run_format_codec(&p.request);
     let saved = maybe_persist(&report, p.output_path.as_deref())?;
@@ -322,12 +356,26 @@ fn verify_format_codec(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, T
 
 fn read_blueprint_opt(path: &Path) -> Result<BehavioralBlueprint, ToolError> {
     let bytes = read_file_capped(path, MAX_SPEC_BYTES)?;
-    serde_json::from_slice(&bytes).map_err(|e| ToolError::new(ErrorCode::BadSettings, format!("{}: {e}", path.display())))
+    let bp: BehavioralBlueprint = serde_json::from_slice(&bytes).map_err(|e| ToolError::new(ErrorCode::BadSettings, format!("{}: {e}", path.display())))?;
+    if !bp.verify_id() {
+        return Err(ToolError::new(ErrorCode::BadSettings, format!("{}: blueprint spec_id integrity check failed", path.display())));
+    }
+    if let Err(err) = bp.validate() {
+        return Err(ToolError::new(ErrorCode::BadSettings, format!("{}: invalid blueprint: {err:?}", path.display())));
+    }
+    Ok(bp)
 }
 
 fn verify_blueprint_suite(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, ToolError> {
     let p: SuiteParams = parse_params(params)?;
     let ws = active_workspace(ctx, p.workspace.as_deref());
+    if let Some(sp) = p.suite_path.as_deref() {
+        guard_clean_room_baseline_path(ctx, ws.as_ref(), sp, "suite_path")?;
+    }
+    if let Some(sp) = p.spec_path.as_deref() {
+        guard_clean_room_baseline_path(ctx, ws.as_ref(), sp, "spec_path")?;
+    }
+    guard_output_path(ws.as_ref(), p.output_path.as_deref())?;
     let suite_cfg = if let Some(s) = p.suite.clone() {
         s
     } else if let Some(sp) = p.suite_path.as_deref() {

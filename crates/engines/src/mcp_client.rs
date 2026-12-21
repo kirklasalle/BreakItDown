@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use std::io::{BufRead, Write};
 use std::path::PathBuf;
 use std::process::ChildStdin;
-use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
+use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
 /// The protocol version we ask for; servers may answer with an older one they support.
@@ -249,7 +249,7 @@ struct Stdio {
 
 impl Stdio {
     fn start(name: &str, cmd: &ServerCommand) -> Result<Stdio, ToolError> {
-        let (tx, lines) = channel();
+        let (tx, lines) = std::sync::mpsc::sync_channel(1024);
         let mut p = Process::new(&cmd.command)
             .args(&cmd.args)
             .stdin(StdinMode::Piped)
@@ -257,7 +257,7 @@ impl Stdio {
             .timeout(Duration::from_secs(7 * 24 * 3600))
             .stdout_cap(MAX_LINE)
             .on_stdout_line(move |l| {
-                let _ = tx.send(l.to_string());
+                let _ = tx.try_send(l.to_string());
             })
             .label(format!("the {name} plugin"))
             .remediation(format!("Check the command for the {name} plugin in config.toml ([[plugins.mcp]])."));
@@ -730,6 +730,7 @@ pub fn content_text(result: &Value) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::mpsc::channel;
 
     #[test]
     fn results_read_their_text_and_tools_parse_loosely() {

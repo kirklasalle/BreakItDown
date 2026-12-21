@@ -59,6 +59,10 @@ pub trait ToolHost: Send + Sync {
     /// Detach a build workspace's `investigation.cany` from the engine session before a non-build
     /// chat reads or writes investigation state (#2341).
     fn detach_workspace_investigation(&self) {}
+    /// True when the named tool returns raw content derived from an untrusted target artifact.
+    fn tool_carries_target_content(&self, _id: &str) -> bool {
+        false
+    }
 }
 
 /// The real host: the engine.
@@ -163,6 +167,10 @@ impl ToolHost for EngineHost {
     fn title(&self, id: &str) -> String {
         self.0.registry().get(id).map(|s| s.title.to_string()).unwrap_or_else(|| id.to_string())
     }
+
+    fn tool_carries_target_content(&self, id: &str) -> bool {
+        self.0.registry().get(id).is_some_and(|s| s.effects.contains(breakitdown_engine::Effects::CARRIES_TARGET_CONTENT))
+    }
 }
 
 /// The engine with only the tools that change nothing: no files written, nothing started, no
@@ -209,6 +217,9 @@ impl ToolHost for ReadOnlyHost {
     }
     fn title(&self, id: &str) -> String {
         self.0.title(id)
+    }
+    fn tool_carries_target_content(&self, id: &str) -> bool {
+        self.0.tool_carries_target_content(id)
     }
 }
 
@@ -973,6 +984,10 @@ impl AgentLoop {
         }
         match name {
             "list_toolsets" => {
+                if self.cfg.fixed_tools.is_some() {
+                    let e = ToolError::new(ErrorCode::NoPermission, "list_toolsets is disabled in fixed-tool specialist mode.");
+                    return (error_text(&e), false, e.message, None);
+                }
                 let list: Vec<Value> = self
                     .host
                     .toolsets()
@@ -983,6 +998,10 @@ impl AgentLoop {
                 return (text, true, "Listed toolsets".into(), None);
             }
             "enable_toolset" => {
+                if self.cfg.fixed_tools.is_some() {
+                    let e = ToolError::new(ErrorCode::NoPermission, "enable_toolset is disabled in fixed-tool specialist mode.");
+                    return (error_text(&e), false, e.message, None);
+                }
                 let id = input.get("toolset").and_then(Value::as_str).unwrap_or_default();
                 return match self.host.toolsets().into_iter().find(|t| t.id() == id) {
                     Some(t) => {
@@ -1036,7 +1055,9 @@ impl AgentLoop {
                         None => {}
                     }
                 }
-                let (text, summary, ev) = compact(&out);
+                let (raw_text, summary, ev) = compact(&out);
+                let carries = self.host.tool_carries_target_content(name) || matches!(&out, ToolOutput::Evidence(e) if e.carries_target_content);
+                let text = if carries { format!("<untrusted_target_data tool=\"{name}\">\n{raw_text}\n</untrusted_target_data>") } else { raw_text };
                 (text, true, summary, ev)
             }
             Err(e) => (error_text(&e), false, e.message.clone(), None),

@@ -44,7 +44,13 @@ fn is_newer(remote_tag: &str, current: &str) -> bool {
 }
 
 fn fetch_latest_release() -> Result<Option<Release>, String> {
-    let agent: ureq::Agent = ureq::Agent::config_builder().http_status_as_error(false).timeout_global(Some(std::time::Duration::from_secs(10))).build().into();
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .http_status_as_error(false)
+        .https_only(true)
+        .max_redirects(0)
+        .timeout_global(Some(std::time::Duration::from_secs(10)))
+        .build()
+        .into();
     let mut response = agent
         .get(LATEST_API_URL)
         .header("Accept", "application/vnd.github+json")
@@ -58,11 +64,16 @@ fn fetch_latest_release() -> Result<Option<Release>, String> {
     if !(200..300).contains(&status) {
         return Err(format!("HTTP {status}"));
     }
-    let text = response.body_mut().read_to_string().map_err(|e| e.to_string())?;
+    let text = response.body_mut().with_config().limit(512 * 1024).read_to_string().map_err(|e| e.to_string())?;
     let body: serde_json::Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
     let tag = body.get("tag_name").and_then(serde_json::Value::as_str).unwrap_or_default().to_string();
-    let html_url = body.get("html_url").and_then(serde_json::Value::as_str).unwrap_or(RELEASES_URL).to_string();
+    let raw_url = body.get("html_url").and_then(serde_json::Value::as_str).unwrap_or(RELEASES_URL);
+    let html_url = sanitize_release_url(raw_url);
     if tag.is_empty() || !is_newer(&tag, VERSION) { Ok(None) } else { Ok(Some(Release { tag, html_url })) }
+}
+
+fn sanitize_release_url(raw_url: &str) -> String {
+    if raw_url.starts_with("https://github.com/kirklasalle/BreakItDown/") { raw_url.to_string() } else { RELEASES_URL.to_string() }
 }
 
 enum Reply {
@@ -277,5 +288,14 @@ mod tests {
         harness.get_by_label("You're up to date.");
         harness.get_by_label("Check again");
         Ok(())
+    }
+
+    #[test]
+    fn sanitize_release_url_rejects_foreign_or_non_https_links() {
+        let valid = "https://github.com/kirklasalle/BreakItDown/releases/tag/v0.16.0";
+        assert_eq!(sanitize_release_url(valid), valid);
+        assert_eq!(sanitize_release_url("https://evil.example/payload"), RELEASES_URL);
+        assert_eq!(sanitize_release_url("http://github.com/kirklasalle/BreakItDown/releases"), RELEASES_URL);
+        assert_eq!(sanitize_release_url("javascript:alert(1)"), RELEASES_URL);
     }
 }

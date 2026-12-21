@@ -155,7 +155,9 @@ pub fn save(path: &Path, history: &[Msg], deep: bool) -> Result<(), ToolError> {
 /// unreadable, from a newer version, or from the other mode. An unfinished step at the end (tool
 /// calls without results) is dropped.
 pub fn load(path: &Path, deep: bool) -> Option<Vec<Msg>> {
-    let t: Transcript = serde_json::from_slice(&std::fs::read(path).ok()?).ok()?;
+    const MAX_TRANSCRIPT_BYTES: u64 = 64 * 1024 * 1024;
+    let bytes = breakitdown_platform::fs::read_file_capped(path, MAX_TRANSCRIPT_BYTES).ok()?;
+    let t: Transcript = serde_json::from_slice(&bytes).ok()?;
     if t.version > TRANSCRIPT_VERSION || t.deep != deep {
         return None;
     }

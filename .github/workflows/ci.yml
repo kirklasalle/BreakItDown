@@ -14,22 +14,31 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  supply-chain:
+    name: Supply-chain & license policy (cargo-deny)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2
+        with:
+          command: check advisories licenses sources
+
   linux-gates:
     name: Linux gates & workspace tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Install system packages
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             libxkbcommon-dev libwayland-dev libx11-dev libxrandr-dev \
             libxi-dev libgl1-mesa-dev libgtk-3-dev
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           components: rustfmt, clippy
           targets: wasm32-unknown-unknown
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - name: Repository policy & formatting gates
         run: |
           cargo xtask status
@@ -43,19 +52,25 @@ jobs:
           cargo xtask wasm
       - name: Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Clippy (wasm-plugins)
+        run: cargo clippy -p breakitdown-engine --features wasm-plugins --all-targets -- -D warnings
+      - name: Check breakitdown-web (wasm32)
+        run: cargo check --locked --target wasm32-unknown-unknown -p breakitdown-web
       - name: Test workspace
         run: cargo test --workspace
+      - name: Test wasm-plugins
+        run: cargo test -p breakitdown-engine --features wasm-plugins
 
   windows-check:
     name: Windows clippy & core tests
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           components: clippy
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - name: Clippy
         run: cargo clippy -p breakitdown -p breakitdown-cli -p breakitdown-engine -p breakitdown-engines --all-targets -- -D warnings
       - name: Core tests
-        run: cargo test -p xtask -p breakitdown-engines -p breakitdown-mcp -p breakitdown-setup
+        run: cargo test -p xtask -p breakitdown-platform -p breakitdown-evidence -p breakitdown-evidence-graph -p breakitdown-spec -p breakitdown-verifier -p breakitdown-engines -p breakitdown-mcp -p breakitdown-setup -p breakitdown-ai

@@ -249,6 +249,7 @@ fn the_cli_inside_an_agent_stays_in_its_runs_clean_room() {
         v["analysis_mode"].as_str().unwrap_or_default().to_string()
     };
     let mcp_open = |agent: &str| {
+        let dir_str = dir.path().to_str().unwrap().to_string();
         let input = [
             json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}),
             json!({"jsonrpc":"2.0","method":"notifications/initialized"}),
@@ -257,7 +258,7 @@ fn the_cli_inside_an_agent_stays_in_its_runs_clean_room() {
         .iter()
         .map(|message| format!("{message}\n"))
         .collect::<String>();
-        let out = run(agent, &["mcp", "--deep"], input.as_bytes());
+        let out = run(agent, &["mcp", "--deep", "--automation-read-root", &dir_str, "--automation-write-root", &dir_str], input.as_bytes());
         let messages: Vec<Value> = out.stdout_text().lines().filter_map(|line| serde_json::from_str(line).ok()).collect();
         let answer = messages.iter().find(|m| m["id"] == 2).unwrap_or_else(|| panic!("{agent:?}: no answer: {}", out.stderr_text()));
         answer["result"]["content"][0]["text"].as_str().unwrap_or_default().contains("clean_room")
@@ -352,7 +353,7 @@ fn mcp_over_stdio() {
     .map(|v| format!("{v}\n"))
     .collect::<String>();
     let out = Process::new(env!("CARGO_BIN_EXE_breakitdown-cli"))
-        .arg("mcp")
+        .args(["mcp", "--automation-read-root", &cfg.path().to_string_lossy(), "--automation-write-root", &cfg.path().to_string_lossy()])
         .env("CRAFT_ANYTHING_CONFIG_DIR", cfg.path())
         .stdin_bytes(input)
         .timeout(Duration::from_secs(30))
@@ -381,7 +382,9 @@ fn mcp_restores_the_desktop_target_before_listing_tools() {
         json!({"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"core_targets_list","arguments":{}}}),
     ].iter().map(|message| format!("{message}\n")).collect::<String>();
     for mode in ["--deep", "--clean-room"] {
-        let output = cli_with_stdin(&["mcp", mode, "--target", &context], config.path(), input.as_bytes());
+        let d = directory.path().to_string_lossy().to_string();
+        let output =
+            cli_with_stdin(&["mcp", mode, "--automation-read-root", &d, "--automation-write-root", &d, "--target", &context], config.path(), input.as_bytes());
         assert!(output.success, "{}", output.stderr_text());
         let messages: Vec<Value> = output.stdout_text().lines().map(|line| serde_json::from_str(line).unwrap()).collect();
         let response = messages.iter().find(|message| message["id"] == 2).unwrap();
@@ -507,9 +510,15 @@ fn mcp_restricted_mode_cli() {
     .collect::<String>();
 
     let out = Process::new(env!("CARGO_BIN_EXE_breakitdown-cli"))
-        .arg("mcp")
-        .arg("--restricted")
-        .arg("--all-tools")
+        .args([
+            "mcp",
+            "--restricted",
+            "--all-tools",
+            "--automation-read-root",
+            &cfg.path().to_string_lossy(),
+            "--automation-write-root",
+            &cfg.path().to_string_lossy(),
+        ])
         .env("CRAFT_ANYTHING_CONFIG_DIR", cfg.path())
         .stdin_bytes(input)
         .timeout(Duration::from_secs(30))
@@ -531,6 +540,64 @@ fn mcp_restricted_mode_cli() {
     assert_eq!(call_res["isError"], true);
     let err_obj: Value = serde_json::from_str(call_res["content"][0]["text"].as_str().unwrap()).unwrap();
     assert!(err_obj["error"]["message"].as_str().unwrap().contains("turned off in restricted mode"));
+}
+
+#[test]
+fn mcp_refuses_to_start_without_automation_roots() {
+    let cfg = tempfile::tempdir().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let d = dir.path().to_string_lossy().to_string();
+    let missing = dir.path().join("does-not-exist").to_string_lossy().to_string();
+    for args in [
+        vec!["mcp"],
+        vec!["mcp", "--automation-read-root", &d],
+        vec!["mcp", "--automation-write-root", &d],
+        vec!["mcp", "--automation-read-root", &missing, "--automation-write-root", &d],
+    ] {
+        let out = Process::new(env!("CARGO_BIN_EXE_breakitdown-cli"))
+            .args(&args)
+            .env("CRAFT_ANYTHING_CONFIG_DIR", cfg.path())
+            .stdin_bytes(Vec::new())
+            .timeout(Duration::from_secs(15))
+            .run()
+            .unwrap();
+        assert_eq!(out.code, Some(2), "{args:?}: stderr={}", out.stderr_text());
+        assert!(out.stderr_text().contains("--automation-read-root") || out.stderr_text().contains("--automation-write-root"));
+    }
+}
+
+#[test]
+fn mcp_confines_reads_and_writes_to_automation_roots() {
+    let cfg = tempfile::tempdir().unwrap();
+    let read_root = tempfile::tempdir().unwrap();
+    let write_root = tempfile::tempdir().unwrap();
+    let outside = tempfile::tempdir().unwrap();
+    let secret = outside.path().join("secret.bin");
+    std::fs::write(&secret, b"\x7fELF secret").unwrap();
+    let input = [
+        json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "0"}}}),
+        json!({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+        json!({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "core_target_open", "arguments": {"path": secret}}}),
+        json!({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "core_report_write", "arguments": {"path": outside.path().join("out.md")}}}),
+    ]
+    .iter()
+    .map(|v| format!("{v}\n"))
+    .collect::<String>();
+
+    let out = Process::new(env!("CARGO_BIN_EXE_breakitdown-cli"))
+        .args(["mcp", "--deep", "--automation-read-root", &read_root.path().to_string_lossy(), "--automation-write-root", &write_root.path().to_string_lossy()])
+        .env("CRAFT_ANYTHING_CONFIG_DIR", cfg.path())
+        .stdin_bytes(input)
+        .timeout(Duration::from_secs(30))
+        .run()
+        .unwrap();
+    assert!(out.success, "{}", out.stderr_text());
+    let msgs: Vec<Value> = out.stdout_text().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    let by_id = |id: u64| msgs.iter().find(|m| m["id"] == json!(id)).unwrap().clone();
+    assert_eq!(by_id(2)["result"]["isError"], true, "read outside root must fail: {}", by_id(2));
+    assert!(by_id(2)["result"]["content"][0]["text"].as_str().unwrap().contains("no_permission"), "{}", by_id(2));
+    assert_eq!(by_id(3)["result"]["isError"], true, "write outside root must fail: {}", by_id(3));
+    assert!(by_id(3)["result"]["content"][0]["text"].as_str().unwrap().contains("no_permission"), "{}", by_id(3));
 }
 
 /// `ai models` and `ai test` without a name try a service that isn't added: a closed local port and

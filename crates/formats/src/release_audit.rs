@@ -341,7 +341,10 @@ pub fn audit(input: &AuditInput) -> ReleaseAuditReport {
                         if weak {
                             weak_hardening_samples.push(format!("{} ({})", m.display_path, s.architecture));
                         }
-                        if h.container == "macho" && s.mitigations.code_signing.status == MitigationStatus::Disabled {
+                        if matches!(h.container.as_str(), "macho" | "macho-universal")
+                            && (s.mitigations.code_signing.status == MitigationStatus::Disabled
+                                || s.macho_signing.as_ref().and_then(|ms| ms.hardened_runtime) != Some(true))
+                        {
                             macho_unhardened_samples.push(format!("{} ({})", m.display_path, s.architecture));
                         }
                     }
@@ -566,7 +569,13 @@ pub fn audit(input: &AuditInput) -> ReleaseAuditReport {
         });
         checks.push(ReleaseCheck {
             id: "native.hardening",
-            status: if !weak_hardening_samples.is_empty() { "exposed" } else { "hardened" },
+            status: if !weak_hardening_samples.is_empty() {
+                "exposed"
+            } else if native_count > native_inspected {
+                "partial"
+            } else {
+                "hardened"
+            },
             severity: (!weak_hardening_samples.is_empty()).then_some("medium"),
             confidence: "observed",
             observation: format!("{} native slice(s) missing PIE/NX/CFG or containing RWX regions.", weak_hardening_samples.len()),
@@ -581,7 +590,13 @@ pub fn audit(input: &AuditInput) -> ReleaseAuditReport {
     if macho_count > 0 {
         checks.push(ReleaseCheck {
             id: "macho.hardened_runtime",
-            status: if !macho_unhardened_samples.is_empty() { "exposed" } else { "hardened" },
+            status: if !macho_unhardened_samples.is_empty() {
+                "exposed"
+            } else if native_count > native_inspected {
+                "partial"
+            } else {
+                "hardened"
+            },
             severity: (!macho_unhardened_samples.is_empty()).then_some("medium"),
             confidence: "observed",
             observation: format!("{} Mach-O slice(s) without code signing / Hardened Runtime.", macho_unhardened_samples.len()),
@@ -710,5 +725,25 @@ mod tests {
         assert_eq!(rep.checks.iter().find(|c| c.id == "electron.asar_integrity").unwrap().status, "exposed");
         assert_eq!(rep.checks.iter().find(|c| c.id == "electron.only_load_from_asar").unwrap().status, "exposed");
         assert_eq!(rep.checks.iter().find(|c| c.id == "electron.node_cli_inspect").unwrap().status, "exposed");
+    }
+
+    #[test]
+    fn audits_macho_binaries_and_reports_partial_when_native_cap_reached() {
+        let macho = breakitdown_testkit::macho64();
+        let members: Vec<AuditMember> = (0..6)
+            .map(|i| AuditMember {
+                rel_path: format!("bin/tool{i}"),
+                display_path: format!("/rel/bin/tool{i}"),
+                bytes: macho.clone(),
+                is_sibling_companion: false,
+            })
+            .collect();
+        let input =
+            AuditInput { selected_path: "/rel".into(), kind: AuditTargetKind::Directory, root_sha256: None, has_unpacked_electron_app_dir: false, members };
+        let rep = audit(&input);
+        let signing = rep.checks.iter().find(|c| c.id == "macho.hardened_runtime").unwrap();
+        assert_ne!(signing.status, "not_observed", "Mach-O binaries must be audited");
+        assert!(matches!(signing.status, "exposed" | "partial"), "unexpected status: {signing:?}");
+        assert!(!rep.coverage.omitted.is_empty(), "capped native scan (>4 binaries) must record omitted entries");
     }
 }

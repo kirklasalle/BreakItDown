@@ -69,6 +69,97 @@ pub enum Consent {
     Granted,
 }
 
+/// Canonical read/write directory boundaries enforced for `Caller::Mcp` tool calls.
+#[derive(Debug, Clone)]
+pub struct AutomationRoots {
+    pub read_roots: Vec<std::path::PathBuf>,
+    pub write_roots: Vec<std::path::PathBuf>,
+}
+
+const READ_PATH_KEYS: &[&str] = &[
+    "path",
+    "file",
+    "dir",
+    "folder",
+    "root",
+    "workspace",
+    "project",
+    "target",
+    "source",
+    "baseline_executable",
+    "candidate_executable",
+    "baseline_tree_path",
+    "candidate_tree_path",
+    "baseline_image_path",
+    "candidate_image_path",
+    "input_path",
+    "suite_path",
+    "spec_path",
+    "archive",
+    "binary",
+    "apk",
+    "har",
+    "pcap",
+    "db",
+    "idsig",
+];
+
+const WRITE_PATH_KEYS: &[&str] = &["output", "output_path", "out_dir", "dest", "destination"];
+
+fn is_non_fs_value(s: &str) -> bool {
+    let lower = s.to_ascii_lowercase();
+    lower.starts_with("http://")
+        || lower.starts_with("https://")
+        || lower.starts_with("ws://")
+        || lower.starts_with("wss://")
+        || lower.starts_with("evidence://")
+        || lower.starts_with("investigation://")
+        || breakitdown_evidence::is_evidence_id(s)
+        || (s.len() == 67 && s.starts_with("eg_"))
+        || (s.len() == 67 && s.starts_with("sb_"))
+        || (s.len() == 68 && s.starts_with("crp_"))
+        || (s.len() == 20 && s.starts_with("unk_"))
+        || (s.len() == 27 && (s.starts_with("gn_") || s.starts_with("ge_") || s.starts_with("gr_")))
+}
+
+fn check_automation_roots(params: &Value, roots: &AutomationRoots, tool_writes_fs: bool, key: Option<&str>) -> Result<(), ToolError> {
+    match params {
+        Value::String(s) => {
+            let Some(k) = key else { return Ok(()) };
+            let trimmed = s.trim();
+            if trimmed.is_empty() || is_non_fs_value(trimmed) {
+                return Ok(());
+            }
+            let is_write_key = WRITE_PATH_KEYS.contains(&k);
+            let is_read_key = READ_PATH_KEYS.contains(&k);
+            if !is_write_key && !is_read_key {
+                return Ok(());
+            }
+            let must_write = is_write_key || tool_writes_fs;
+            let allowed: Vec<std::path::PathBuf> =
+                if must_write { roots.write_roots.clone() } else { roots.read_roots.iter().chain(roots.write_roots.iter()).cloned().collect() };
+            breakitdown_platform::fs::confine_path(std::path::Path::new(trimmed), &allowed, must_write).map(|_| ()).map_err(|why| {
+                let kind = if must_write { "write" } else { "read" };
+                ToolError::new(ErrorCode::NoPermission, format!("MCP {kind} access denied for {k}: {why}"))
+                    .with_remediation("Use a path inside the server's --automation-read-root / --automation-write-root directories.")
+            })
+        }
+        Value::Array(items) => {
+            for item in items {
+                check_automation_roots(item, roots, tool_writes_fs, key)?;
+            }
+            Ok(())
+        }
+        Value::Object(map) => {
+            for (k, v) in map {
+                check_automation_roots(v, roots, tool_writes_fs, Some(k.as_str()))?;
+            }
+            Ok(())
+        }
+        _ => Ok(()),
+    }
+}
+
 /// Options for one call.
 pub struct CallOptions<'a> {
     pub caller: Caller,
@@ -439,6 +530,11 @@ impl Engine {
         // tool's schema says the value is one, it's read as one rather than refused. A builder
         // used to retry the refused call until the run was out of room (#1825).
         let params = tool::params_as_schema(&self.registry.input_schema(&spec), params);
+        if opts.caller == Caller::Mcp
+            && let Some(roots) = session.ext.get::<AutomationRoots>()
+        {
+            check_automation_roots(&params, &roots, spec.effects.contains(Effects::WRITES_FILESYSTEM), None)?;
+        }
         let run = spec.run;
         let invoke = |session: &mut Session| {
             std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {

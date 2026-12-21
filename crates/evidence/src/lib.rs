@@ -243,8 +243,9 @@ impl Evidence {
         if let Value::Object(map) = &mut v {
             map.remove("id");
             map.remove("summary");
-            // Display/provenance-only: never part of the content identity.
-            map.remove("carries_target_content");
+            // `carries_target_content` is kept in the content digest so taint cannot be stripped
+            // undetected on disk. Because `false` is omitted during serialization, legacy records
+            // with `carries_target_content == false` retain their exact original id.
             if let Some(Value::Object(subject)) = map.get_mut("subject") {
                 subject.remove("name");
             }
@@ -681,12 +682,12 @@ mod tests {
     }
 
     #[test]
-    fn target_content_flag_round_trips_and_leaves_id_unchanged() {
+    fn target_content_flag_round_trips_and_is_bound_to_id() {
         // The id of the stock sample, computed before this field existed.
         let baseline = sample();
         let baseline_id = baseline.id.clone();
 
-        // Setting the flag must not change the id (it is excluded from the identity, like summary).
+        // Setting the flag changes the id so stripping carries_target_content fails verify() (SEC-11).
         let marked = EvidenceBuilder::new(
             "core_overview_show",
             Subject { kind: "native".into(), sha256: Some("ab".repeat(32)), name: Some("sample.exe".into()) },
@@ -700,8 +701,11 @@ mod tests {
         .build()
         .unwrap();
         assert!(marked.carries_target_content);
-        assert_eq!(marked.id, baseline_id, "the flag must not change the evidence id");
+        assert_ne!(marked.id, baseline_id, "taint flag must be bound into evidence identity");
         assert!(marked.verify());
+        let mut tampered = marked.clone();
+        tampered.carries_target_content = false;
+        assert!(!tampered.verify(), "stripping carries_target_content must invalidate verify()");
 
         // It survives a JSON round trip, and is omitted from the wire when false.
         let s = serde_json::to_string(&marked).unwrap();

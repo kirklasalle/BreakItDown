@@ -10,6 +10,7 @@ publish = false
 workspace = true
 
 [dependencies]
+aho-corasick = { version = "1", default-features = false, features = ["std"] }
 breakitdown-evidence = { workspace = true }
 breakitdown-evidence-graph = { workspace = true }
 schemars = { workspace = true }

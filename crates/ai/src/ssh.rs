@@ -15,10 +15,25 @@ pub fn ssh_args(host: &str, remote: &[String]) -> Vec<String> {
 pub fn ssh_line_args(host: &str, line: String) -> Vec<String> {
     let mut v: Vec<String> = SSH_OPTIONS.iter().map(|s| s.to_string()).collect();
     v.push("-T".into());
-    v.push(host.to_string());
     v.push("--".into());
+    v.push(host.to_string());
     v.push(line);
     v
+}
+
+/// Validate an SSH destination so leading `-` or whitespace/control chars cannot inject OpenSSH options.
+pub fn validate_ssh_host(host: &str) -> Result<(), &'static str> {
+    let h = host.trim();
+    if h.is_empty() {
+        return Err("SSH host is empty");
+    }
+    if h.starts_with('-') {
+        return Err("SSH host must not start with '-'");
+    }
+    if h.bytes().any(|b| b <= 0x20 || b == 0x7f) {
+        return Err("SSH host contains whitespace or control characters");
+    }
+    Ok(())
 }
 
 /// Quote one word for a POSIX shell.
@@ -247,6 +262,10 @@ impl std::fmt::Debug for Tunnel {
 /// 12 s) until the forward accepts connections.
 pub fn open_tunnel(ssh_host: &str, remote_host: &str, remote_port: u16) -> Result<Tunnel, breakitdown_evidence::ToolError> {
     use breakitdown_evidence::{ErrorCode, ToolError};
+    validate_ssh_host(ssh_host).map_err(ToolError::invalid)?;
+    if remote_host.starts_with('-') || remote_host.bytes().any(|b| b <= 0x20 || b == 0x7f || b == b':') {
+        return Err(ToolError::invalid("Invalid remote tunnel host."));
+    }
     let port = std::net::TcpListener::bind("127.0.0.1:0")
         .and_then(|l| l.local_addr())
         .map(|a| a.port())
@@ -258,6 +277,7 @@ pub fn open_tunnel(ssh_host: &str, remote_host: &str, remote_port: u16) -> Resul
         "ExitOnForwardFailure=yes".into(),
         "-L".into(),
         format!("127.0.0.1:{port}:{remote_host}:{remote_port}"),
+        "--".into(),
         ssh_host.to_string(),
     ]);
     let mut proc = breakitdown_platform::Process::new("ssh")
@@ -350,5 +370,15 @@ mod tests {
         assert!(a.windows(2).any(|w| w[0] == "-o" && w[1] == "BatchMode=yes"));
         assert!(a.iter().any(|s| s == "ConnectTimeout=10"));
         assert_eq!(a.last().unwrap(), "claude -p 'it'\\''s a test'");
+    }
+
+    #[test]
+    fn validate_ssh_host_rejects_option_injection_and_control_chars() {
+        assert!(validate_ssh_host("studio-mac").is_ok());
+        assert!(validate_ssh_host("user@example.com").is_ok());
+        assert!(validate_ssh_host("").is_err());
+        assert!(validate_ssh_host("-oProxyCommand=id").is_err());
+        assert!(validate_ssh_host("host name").is_err());
+        assert!(validate_ssh_host("host\nid").is_err());
     }
 }

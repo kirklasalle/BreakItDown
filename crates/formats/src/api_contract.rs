@@ -789,8 +789,18 @@ impl<'a> GqlCursor<'a> {
     }
 
     fn read_type_repr(&mut self) -> String {
+        self.read_type_repr_depth(0)
+    }
+
+    fn read_type_repr_depth(&mut self, depth: usize) -> String {
+        const MAX_GQL_TYPE_DEPTH: usize = 32;
+        if depth >= MAX_GQL_TYPE_DEPTH {
+            // Skip remaining nested brackets without recursing.
+            while self.eat_punct("[") || self.eat_punct("]") || self.eat_punct("!") {}
+            return String::new();
+        }
         let mut s = if self.eat_punct("[") {
-            let inner = self.read_type_repr();
+            let inner = self.read_type_repr_depth(depth + 1);
             let _ = self.eat_punct("]");
             format!("[{inner}]")
         } else {
@@ -1758,5 +1768,12 @@ mod tests {
         for m in breakitdown_testkit::mutations(&fds).into_iter().step_by(6) {
             let _ = inspect(&m, &ApiContractOptions::default());
         }
+    }
+
+    #[test]
+    fn graphql_deeply_nested_list_type_does_not_stack_overflow() {
+        let nested = format!("type Query {{ f: {}String{} }}\n", "[".repeat(1000), "]".repeat(1000));
+        let res = inspect(nested.as_bytes(), &ApiContractOptions { format: ApiContractFormat::GraphqlSdl, ..ApiContractOptions::default() });
+        assert!(res.is_ok());
     }
 }

@@ -74,8 +74,8 @@ impl Unknown {
             return Err(ToolError::new(ErrorCode::StaleRevision, format!("{} is at revision {}, not {}", self.id, self.revision, based_on_revision))
                 .with_remediation("Read the unknown again and retry with its current revision."));
         }
-        if self.status == UnknownStatus::Resolved && next.status == UnknownStatus::Resolved && next.resolution.is_none() {
-            return Err(ToolError::invalid("A resolved unknown needs a resolution."));
+        if next.status == UnknownStatus::Resolved && next.resolution.as_deref().is_none_or(|r| r.trim().is_empty()) {
+            return Err(ToolError::invalid("A resolved unknown needs a non-empty resolution."));
         }
         next.id = self.id.clone();
         next.revision = self.revision.saturating_add(1);

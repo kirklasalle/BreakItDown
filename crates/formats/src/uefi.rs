@@ -854,18 +854,23 @@ impl<'a> WalkCtx<'a> {
                         sec.compression_type = Some(ctype);
                         let inner = payload.get(5..).unwrap_or(&[]);
                         if ctype == 0 {
-                            self.walk_sections(
-                                stream,
-                                payload_off + 5,
-                                inner.len(),
-                                depth + 1,
-                                &sec_logical,
-                                source_stream,
-                                ffs_guid,
-                                ffs_type,
-                                out,
-                                ui_string,
-                            );
+                            if depth < self.opts.max_depth && out.len() < 4096 {
+                                self.walk_sections(
+                                    stream,
+                                    payload_off + 5,
+                                    inner.len(),
+                                    depth + 1,
+                                    &sec_logical,
+                                    source_stream,
+                                    ffs_guid,
+                                    ffs_type,
+                                    out,
+                                    ui_string,
+                                );
+                            } else {
+                                sec.malformed = true;
+                                self.truncated = true;
+                            }
                             skip_raw_extract = true;
                         } else {
                             self.note(
@@ -1434,5 +1439,35 @@ mod tests {
         for m in breakitdown_testkit::mutations(&img).into_iter().step_by(8) {
             let _ = inspect_with_extractions(&m, &UefiOptions::default(), false);
         }
+    }
+
+    #[test]
+    fn deeply_nested_uncompressed_section_stops_at_max_depth() {
+        // Nest 64 uncompressed encapsulation sections (type 0x01, ctype 0).
+        let mut inner = vec![0x04, 0x00, 0x00, 0x10]; // minimal 4-byte leaf section
+        for _ in 0..64 {
+            let total = 4 + 5 + inner.len();
+            let mut sec = vec![(total & 0xff) as u8, ((total >> 8) & 0xff) as u8, ((total >> 16) & 0xff) as u8, 0x01];
+            sec.extend_from_slice(&(inner.len() as u32).to_le_bytes());
+            sec.push(0); // ctype = 0 (uncompressed recursion)
+            sec.extend_from_slice(&inner);
+            inner = sec;
+        }
+        let opts = UefiOptions { max_depth: 6, ..Default::default() };
+        let mut w = WalkCtx {
+            opts: &opts,
+            volumes: Vec::new(),
+            integrity: Vec::new(),
+            extractions: Vec::new(),
+            collect_payloads: false,
+            total_files: 0,
+            total_sections: 0,
+            decoded_budget: 1024 * 1024,
+            truncated: false,
+        };
+        let mut out = Vec::new();
+        let mut ui = None;
+        w.walk_sections(&inner, 0, inner.len(), 0, "fv0/ffs0", None, "fv0", "driver", &mut out, &mut ui);
+        assert!(w.truncated, "deep ctype=0 encapsulation must stop at max_depth and mark truncated");
     }
 }

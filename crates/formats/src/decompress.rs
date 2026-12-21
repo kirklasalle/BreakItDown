@@ -344,7 +344,7 @@ pub(crate) fn lz4_block_capped(input: &[u8], out_len: usize) -> Result<Vec<u8>, 
         let literals = length(&mut i, token >> 4)?;
         let end = i.checked_add(literals).ok_or(DecompressError::Corrupt)?;
         let run = input.get(i..end).ok_or(DecompressError::Truncated)?;
-        if out.len() + literals > out_len {
+        if out.len().checked_add(literals).is_none_or(|n| n > out_len) {
             return Err(DecompressError::TooLarge);
         }
         out.extend_from_slice(run);
@@ -358,7 +358,7 @@ pub(crate) fn lz4_block_capped(input: &[u8], out_len: usize) -> Result<Vec<u8>, 
             return Err(DecompressError::Corrupt);
         }
         let len = length(&mut i, token & 15)?.checked_add(4).ok_or(DecompressError::Corrupt)?;
-        if out.len() + len > out_len {
+        if out.len().checked_add(len).is_none_or(|n| n > out_len) {
             return Err(DecompressError::TooLarge);
         }
         // Each copied run extends the same repeating pattern, so it can
@@ -391,6 +391,15 @@ mod tests {
         assert_eq!(lz4_block(&block, 12), Err(DecompressError::TooLarge));
         assert_eq!(lz4_block(&block, 14), Err(DecompressError::Truncated));
         assert_eq!(lz4_block(&[0x10, b'a', 9, 0], 10), Err(DecompressError::Corrupt), "a match before the start");
+        // Huge literal length (0xf0 followed by 255s truncated) returns error cleanly.
+        let mut huge_lit = vec![0xf0];
+        huge_lit.extend(std::iter::repeat_n(255u8, 128));
+        assert!(lz4_block(&huge_lit, 64).is_err());
+        // Huge match length after 1 literal byte returns error cleanly.
+        let mut huge_match = vec![0x1f, b'a', 1, 0];
+        huge_match.extend(std::iter::repeat_n(255u8, 16));
+        huge_match.push(0);
+        assert_eq!(lz4_block(&huge_match, 1024), Err(DecompressError::TooLarge));
         for n in 0..64u8 {
             let junk: Vec<u8> = (0..n).map(|k| k.wrapping_mul(37).wrapping_add(n)).collect();
             let _ = lz4_block(&junk, 100);

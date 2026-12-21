@@ -356,13 +356,13 @@ fn decide_command(cmd: &str, app: &Path) -> Decision {
             "Don't start dev servers or watchers: they never exit. Run `npm run build` (or `cargo build`) instead; BreakItDown serves and checks the build itself.".into(),
         );
     }
-    if c.contains(['|', ';', '<', '>', '`', '$', '\n']) || c.replace("&&", "").contains('&') {
+    if c.contains(['|', ';', '<', '>', '`', '$', '\n', '\r', '%', '^']) || c.replace("&&", "").contains('&') {
         return ask();
     }
     for part in parts {
         if let Some(dir) = part.strip_prefix("cd ") {
-            match resolve(app, dir.trim().trim_matches('"')) {
-                Some(p) if inside(app, &p) => continue,
+            match resolve_as_opened(app, dir.trim().trim_matches('"')) {
+                Some(p) if really_inside(app, &p) => continue,
                 _ => return ask(),
             }
         }
@@ -592,13 +592,27 @@ pub fn off_limits(ws: Option<&Workspace>, tool: &str, input: &Value) -> Option<S
     let s = |k: &str| input.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
 
     // Two-Room Clean-Room quarantine: when a sealed spec.bid.json exists, block Room 1 artifacts
-    // and protect spec.bid.json / clean-room-provenance.json from Room 2 tampering.
+    // and protect spec.bid.json / clean-room-provenance.json / verifier-suite.json from Room 2 tampering.
     if ws.has_sealed_two_room_spec() {
-        let touches_room1 = |p: &str| !p.is_empty() && resolve_as_opened(&ws.root, p).is_some_and(|rp| ws.is_room1_quarantined(&rp));
+        let resolve_any = |p: &str| {
+            let from_root = resolve_as_opened(&ws.root, p);
+            let from_app = resolve_as_opened(&ws.app_dir(), p);
+            (from_root, from_app)
+        };
+        let touches_room1 = |p: &str| {
+            if p.is_empty() {
+                return false;
+            }
+            let (r, a) = resolve_any(p);
+            r.is_some_and(|rp| ws.is_room1_quarantined(&rp)) || a.is_some_and(|ap| ws.is_room1_quarantined(&ap))
+        };
         let writes_spec = |p: &str| {
-            !p.is_empty()
-                && resolve_as_opened(&ws.root, p)
-                    .is_some_and(|rp| inside(&ws.spec_path(), &rp) || inside(&ws.provenance_path(), &rp) || inside(&ws.verifier_suite_path(), &rp))
+            if p.is_empty() {
+                return false;
+            }
+            let check = |rp: &Path| may_reach(&ws.spec_path(), rp) || may_reach(&ws.provenance_path(), rp) || may_reach(&ws.verifier_suite_path(), rp);
+            let (r, a) = resolve_any(p);
+            r.is_some_and(|rp| check(&rp)) || a.is_some_and(|ap| check(&ap))
         };
         let room1_names = [
             "investigation.bid",
@@ -607,21 +621,31 @@ pub fn off_limits(ws: Option<&Workspace>, tool: &str, input: &Value) -> Option<S
             "extract-transcript.json",
             crate::workspace::SPEC_FILE,
             crate::workspace::PROVENANCE_FILE,
+            crate::workspace::VERIFIER_SUITE_FILE,
         ];
         let cmd_touches_room1 = |cmd: &str| {
+            let stripped: String = cmd.chars().filter(|c| !matches!(*c, '"' | '\'' | '\\' | '^')).collect();
             let norm = cmd.to_lowercase().replace('\\', "/");
-            room1_names.iter().any(|n| norm.contains(&n.to_lowercase()))
-                || mentions(&norm, &ws.capture_dir())
+            let norm_stripped = stripped.to_lowercase().replace('\\', "/");
+            room1_names.iter().any(|n| {
+                let nl = n.to_lowercase();
+                norm.contains(&nl) || norm_stripped.contains(&nl)
+            }) || mentions(&norm, &ws.capture_dir())
                 || mentions(&norm, &ws.reference_dir())
-                || norm.contains("capture/")
-                || norm.contains("reference/")
+                || norm_stripped.contains("capture")
+                || norm_stripped.contains("reference")
         };
         let blocked = match tool {
             "Read" | "NotebookRead" => touches_room1(&s("file_path")) || touches_room1(&s("notebook_path")),
             "Write" | "Edit" | "MultiEdit" | "NotebookEdit" => {
                 touches_room1(&s("file_path")) || touches_room1(&s("notebook_path")) || writes_spec(&s("file_path")) || writes_spec(&s("notebook_path"))
             }
-            "Glob" | "Grep" | "LS" => touches_room1(&s("path")),
+            "Glob" | "Grep" | "LS" => {
+                let path = s("path");
+                let pat = s("pattern");
+                let glob = s("glob");
+                touches_room1(&path) || path.trim().is_empty() || cmd_touches_room1(&pat) || cmd_touches_room1(&glob)
+            }
             t if runs_command(t) => cmd_touches_room1(&s("command")),
             _ => false,
         };

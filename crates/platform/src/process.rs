@@ -542,24 +542,57 @@ pub fn printable_command<S: AsRef<OsStr>>(program: &OsStr, args: &[S]) -> String
     let mut mask_next = false;
     for arg in args {
         let arg = arg.as_ref().to_string_lossy();
-        let secret_flag = arg.starts_with('-') && is_secret_name(arg.split('=').next().unwrap_or_default());
+        let flag_part = arg.split('=').next().unwrap_or_default();
+        let secret_flag = arg.starts_with('-') && is_secret_name(flag_part);
+        let next_is_secret_header = flag_part == "-H" || flag_part.eq_ignore_ascii_case("--header");
         words.push(if mask_next {
-            "<hidden>".to_string()
-        } else if let (true, Some((flag, _))) = (secret_flag, arg.split_once('=')) {
-            format!("{}=<hidden>", shell_word(flag))
+            mask_sensitive_header(&arg).unwrap_or_else(|| "<hidden>".to_string())
+        } else if let (true, Some((flag, value))) = (secret_flag, arg.split_once('=')) {
+            if let Some(masked) = mask_sensitive_header(value) {
+                format!("{}={}", shell_word(flag), shell_word(&masked))
+            } else {
+                format!("{}=<hidden>", shell_word(flag))
+            }
+        } else if let Some(masked) = redact_url_userinfo(&arg) {
+            shell_word(&masked)
+        } else if let Some(masked) = mask_sensitive_header(&arg) {
+            shell_word(&masked)
         } else if arg.chars().count() > MAX_SHOWN_ARG {
             format!("<{} characters left out>", arg.chars().count())
         } else {
             shell_word(&arg)
         });
-        mask_next = secret_flag && !arg.contains('=');
+        mask_next = (secret_flag || next_is_secret_header) && !arg.contains('=');
     }
     words.join(" ")
 }
 
 fn is_secret_name(flag: &str) -> bool {
+    if flag == "-H" {
+        return true;
+    }
     let flag = flag.to_ascii_lowercase();
-    ["token", "secret", "password", "passwd", "api-key", "api_key", "apikey", "credential"].iter().any(|s| flag.contains(s))
+    ["token", "secret", "password", "passwd", "api-key", "api_key", "apikey", "credential", "auth", "bearer", "cookie", "header", "session"]
+        .iter()
+        .any(|s| flag.contains(s))
+}
+
+fn mask_sensitive_header(value: &str) -> Option<String> {
+    let (name, _rest) = value.split_once(':')?;
+    let trimmed = name.trim();
+    if ["authorization", "cookie", "x-api-key", "proxy-authorization"].iter().any(|h| trimmed.eq_ignore_ascii_case(h)) {
+        Some(format!("{trimmed}: <hidden>"))
+    } else {
+        None
+    }
+}
+
+fn redact_url_userinfo(arg: &str) -> Option<String> {
+    let (scheme, rest) = arg.split_once("://")?;
+    let auth_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    let (authority, suffix) = rest.split_at(auth_end);
+    let (_userinfo, host) = authority.rsplit_once('@')?;
+    Some(format!("{scheme}://<hidden>@{host}{suffix}"))
 }
 
 fn shell_word(s: &str) -> String {
@@ -1211,17 +1244,60 @@ const LOG_CUT_EVERY: Duration = Duration::from_secs(2);
 /// Open a launched program's log for it to write to: appended, never truncated by its own writes,
 /// so a cut made from our side leaves nothing for it to trip over.
 fn open_log(path: &std::path::Path) -> std::io::Result<std::fs::File> {
-    // Windows refuses one open that both truncates and appends, so replace the file and then hand
-    // the program a handle that only appends.
-    std::fs::File::create(path)?;
-    std::fs::OpenOptions::new().append(true).open(path)
+    refuse_non_regular_if_exists(path)?;
+    // Windows refuses one open that both truncates and appends, so create/truncate first and then
+    // hand the program a handle that only appends. Both opens reject symlinks/reparse points.
+    let mut create = std::fs::OpenOptions::new();
+    create.write(true).create(true).truncate(true);
+    apply_no_follow(&mut create);
+    drop(create.open(path)?);
+    let mut append = std::fs::OpenOptions::new();
+    append.append(true);
+    apply_no_follow(&mut append);
+    let file = append.open(path)?;
+    if !file.metadata()?.is_file() {
+        return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "refusing non-regular log path"));
+    }
+    Ok(file)
+}
+
+fn refuse_non_regular_if_exists(path: &std::path::Path) -> std::io::Result<()> {
+    match std::fs::symlink_metadata(path) {
+        Ok(meta) if meta.file_type().is_symlink() || !meta.file_type().is_file() => {
+            Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "refusing non-regular log path"))
+        }
+        Ok(_) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(e),
+    }
+}
+
+fn apply_no_follow(opts: &mut std::fs::OpenOptions) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.custom_flags(nix::libc::O_NOFOLLOW);
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x0020_0000;
+        opts.custom_flags(FILE_FLAG_OPEN_REPARSE_POINT);
+    }
+    #[cfg(not(any(unix, windows)))]
+    let _ = opts;
 }
 
 /// Cut a log back to empty once it has passed [`LOG_CAP`]. The program holding it open appends, so
 /// its next write lands at the new end; if the file can't be cut (someone else holds it), it is
 /// simply left alone until the next look.
 fn cut_log(path: &std::path::Path) {
-    let Ok(size) = std::fs::metadata(path).map(|m| m.len()) else { return };
+    let Ok(meta) = std::fs::symlink_metadata(path) else { return };
+    if meta.file_type().is_symlink() || !meta.file_type().is_file() {
+        log::warn!("refusing non-regular log path {}", path.display());
+        return;
+    }
+    let size = meta.len();
     if size <= LOG_CAP {
         return;
     }
@@ -1231,7 +1307,14 @@ fn cut_log(path: &std::path::Path) {
     }
 
     fn open_log_for_cut(path: &std::path::Path) -> std::io::Result<()> {
-        std::fs::OpenOptions::new().write(true).open(path)?.set_len(0)
+        let mut opts = std::fs::OpenOptions::new();
+        opts.write(true);
+        apply_no_follow(&mut opts);
+        let file = opts.open(path)?;
+        if !file.metadata()?.is_file() {
+            return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "refusing non-regular log path"));
+        }
+        file.set_len(0)
     }
 }
 
@@ -2246,5 +2329,38 @@ mod tests {
         let after = count.load(Ordering::SeqCst);
         std::thread::sleep(Duration::from_millis(300));
         assert_eq!(count.load(Ordering::SeqCst), after, "child kept printing after drop");
+    }
+
+    #[test]
+    fn printable_command_redacts_headers_bearer_and_url_credentials() {
+        let shown = printable_command(
+            OsStr::new("curl"),
+            &["-H", "Authorization: Bearer supersecret", "--header=Cookie: sid=abc", "--bearer", "xyz123", "https://alice:hunter2@example.com/api?k=1"],
+        );
+        assert!(!shown.contains("supersecret"), "{shown}");
+        assert!(!shown.contains("sid=abc"), "{shown}");
+        assert!(!shown.contains("xyz123"), "{shown}");
+        assert!(!shown.contains("hunter2"), "{shown}");
+        assert!(shown.contains("Authorization: <hidden>"), "{shown}");
+        assert!(shown.contains("https://<hidden>@example.com/api?k=1"), "{shown}");
+    }
+
+    #[test]
+    fn open_log_and_cut_log_refuse_non_regular_paths() {
+        let dir = tempfile::tempdir().unwrap();
+        // A directory is not a regular file.
+        assert!(open_log(dir.path()).is_err());
+        cut_log(dir.path());
+
+        #[cfg(unix)]
+        {
+            let target = dir.path().join("target.txt");
+            std::fs::write(&target, vec![b'a'; (LOG_CAP as usize) + 10]).unwrap();
+            let link = dir.path().join("run.log");
+            std::os::unix::fs::symlink(&target, &link).unwrap();
+            assert!(open_log(&link).is_err());
+            cut_log(&link);
+            assert_eq!(std::fs::metadata(&target).unwrap().len(), LOG_CAP + 10);
+        }
     }
 }

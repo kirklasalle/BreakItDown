@@ -461,8 +461,22 @@ fn spec_provenance_verify(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput
     if prov.spec_sha256 != actual_spec_sha {
         errors.push("spec_sha256 mismatch: spec.bid.json bytes changed after sealing".to_string());
     }
+    if !bp.sealed_for_room2 {
+        errors.push("spec.bid.json is not marked sealed_for_room2".to_string());
+    }
+    if let Err(err) = bp.validate() {
+        errors.push(format!("spec.bid.json validation failed: {err:?}"));
+    }
     if prov.room1_summary.sanitization_audit.violations > 0 {
         errors.push("provenance records non-zero sanitization violations".to_string());
+    }
+    if !prov.room2_policy.sealed || !prov.room2_policy.target_access_blocked {
+        errors.push("provenance room2_policy is not sealed with target access blocked".to_string());
+    }
+    for att in &prov.verification_attestations {
+        if !att.passed {
+            errors.push(format!("verification attestation '{}' did not pass", att.check));
+        }
     }
     let pattern_audit = scan_blueprint_patterns(&bp);
     if pattern_audit.violations > 0 {
@@ -470,6 +484,17 @@ fn spec_provenance_verify(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput
     }
 
     let app_outputs = if p.hash_app_outputs { ws.as_ref().map(hash_app_files).unwrap_or_default() } else { Vec::new() };
+    if p.hash_app_outputs && !prov.output_artifacts.is_empty() {
+        let recorded: std::collections::BTreeMap<&str, &str> = prov.output_artifacts.iter().map(|a| (a.rel_path.as_str(), a.sha256.as_str())).collect();
+        let actual: std::collections::BTreeMap<&str, &str> = app_outputs.iter().map(|a| (a.rel_path.as_str(), a.sha256.as_str())).collect();
+        for (rel, exp_sha) in &recorded {
+            match actual.get(rel) {
+                Some(act_sha) if act_sha == exp_sha => {}
+                Some(_) => errors.push(format!("output artifact hash mismatch for {rel}")),
+                None => errors.push(format!("recorded output artifact missing from app/: {rel}")),
+            }
+        }
+    }
     let verified = errors.is_empty();
     let summary = if verified {
         format!(

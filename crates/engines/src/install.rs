@@ -531,6 +531,14 @@ fn unpack_tar(data: &[u8], dest: &Path, strip_prefix: Option<&str>, cancel: Opti
 
 /// Turn an archive member name into safe relative components (no `..`, absolute or drive-letter
 /// paths, no NUL).
+fn is_windows_reserved_name(comp: &str) -> bool {
+    let stem = comp.split('.').next().unwrap_or(comp);
+    let upper = stem.to_ascii_uppercase();
+    matches!(upper.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || matches!(upper.as_bytes(), [b'C', b'O', b'M', b'0'..=b'9'])
+        || matches!(upper.as_bytes(), [b'L', b'P', b'T', b'0'..=b'9'])
+}
+
 fn safe_components(name: &str) -> Result<Vec<String>, &'static str> {
     if name.contains('\0') {
         return Err("name contains a NUL byte");
@@ -544,8 +552,16 @@ fn safe_components(name: &str) -> Result<Vec<String>, &'static str> {
         match c {
             "" | "." => {}
             ".." => return Err("path climbs out of the folder"),
-            c if c.len() == 2 && c.ends_with(':') => return Err("drive-letter path"),
-            c => out.push(c.to_string()),
+            c if c.contains(':') => return Err("drive-letter or stream path"),
+            c if c.ends_with('.') || c.ends_with(' ') => return Err("trailing dot or space in path component"),
+            c if is_windows_reserved_name(c) => return Err("reserved Windows device name"),
+            c => {
+                let mut comps = Path::new(c).components();
+                if !matches!(comps.next(), Some(std::path::Component::Normal(_))) || comps.next().is_some() {
+                    return Err("non-normal path component");
+                }
+                out.push(c.to_string());
+            }
         }
     }
     Ok(out)
@@ -858,6 +874,10 @@ mod tests {
     fn safe_components_rejects_traversal() {
         assert!(safe_components("../etc/passwd").is_err());
         assert!(safe_components("/abs").is_err());
+        assert!(safe_components("C:evil.exe").is_err());
+        assert!(safe_components("dir/con.txt").is_err());
+        assert!(safe_components("foo.").is_err());
+        assert!(safe_components("foo ").is_err());
         assert!(safe_components("a/b/c").unwrap().len() == 3);
         assert!(safe_components("./a").unwrap() == vec!["a".to_string()]);
     }

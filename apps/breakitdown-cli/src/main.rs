@@ -70,6 +70,15 @@ pub enum Command {
         /// Turn on capture tools (web_site_capture, web_page_states_capture) in restricted mode.
         #[arg(long)]
         allow_capture: bool,
+        /// Directory the MCP server is allowed to read files from (required; repeat for multiple).
+        #[arg(long = "automation-read-root", value_name = "DIR")]
+        automation_read_roots: Vec<PathBuf>,
+        /// Directory the MCP server is allowed to write files to (required; repeat for multiple).
+        #[arg(long = "automation-write-root", value_name = "DIR")]
+        automation_write_roots: Vec<PathBuf>,
+        /// Optional comma-separated allowlist of canonical tool IDs.
+        #[arg(long = "allowed-tools", value_delimiter = ',')]
+        allowed_tools: Vec<String>,
         /// A folder where questions and approvals for the person are posted (`core_person_ask`,
         /// `core_action_approve`); the BreakItDown app answers them.
         #[arg(long)]
@@ -293,7 +302,36 @@ fn run(mut cli: Cli) -> u8 {
             }
             0
         }
-        Command::Mcp { all_tools, restricted, allow_web, allow_capture, inbox, targets } => {
+        Command::Mcp { all_tools, restricted, allow_web, allow_capture, automation_read_roots, automation_write_roots, allowed_tools, inbox, targets } => {
+            if automation_read_roots.is_empty() || automation_write_roots.is_empty() {
+                eprintln!("breakitdown mcp: refused to start without both --automation-read-root <DIR> and --automation-write-root <DIR>.");
+                return 2;
+            }
+            let canonicalize_roots = |label: &str, list: &[PathBuf]| -> Result<Vec<PathBuf>, u8> {
+                let mut out = Vec::with_capacity(list.len());
+                for dir in list {
+                    if !dir.is_dir() {
+                        eprintln!("breakitdown mcp: {label} directory does not exist or is not a directory: {}", dir.display());
+                        return Err(2);
+                    }
+                    match std::fs::canonicalize(dir) {
+                        Ok(c) => out.push(breakitdown_platform::fs::normalize_canonical(&c)),
+                        Err(e) => {
+                            eprintln!("breakitdown mcp: cannot canonicalize {label} {}: {e}", dir.display());
+                            return Err(2);
+                        }
+                    }
+                }
+                Ok(out)
+            };
+            let read_roots = match canonicalize_roots("--automation-read-root", automation_read_roots) {
+                Ok(v) => v,
+                Err(code) => return code,
+            };
+            let write_roots = match canonicalize_roots("--automation-write-root", automation_write_roots) {
+                Ok(v) => v,
+                Err(code) => return code,
+            };
             let engine = match make_engine(cli.project.as_deref(), cli.deep_for_run()) {
                 Ok(e) => e,
                 Err(e) => {
@@ -301,6 +339,7 @@ fn run(mut cli: Cli) -> u8 {
                     return 1;
                 }
             };
+            engine.session().ext.insert(Arc::new(breakitdown_engine::AutomationRoots { read_roots, write_roots }));
             if let Some(dir) = inbox {
                 engine.session().ext.insert(Arc::new(breakitdown_engine::inbox::InboxDir(dir.clone())));
                 // A builder can generate game assets with the person's keys (one per asset
@@ -324,6 +363,10 @@ fn run(mut cli: Cli) -> u8 {
             opts.restricted |= *restricted;
             opts.allow_web |= *allow_web;
             opts.allow_capture |= *allow_capture;
+            let filtered_allowed: std::collections::BTreeSet<String> = allowed_tools.iter().map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
+            if !filtered_allowed.is_empty() {
+                opts.allowed_tools = Some(filtered_allowed);
+            }
             opts.allow_run = cli.allow_run;
             match breakitdown_mcp::serve_stdio(engine, opts) {
                 Ok(()) => 0,

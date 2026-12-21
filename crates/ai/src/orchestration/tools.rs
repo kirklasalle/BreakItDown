@@ -6,7 +6,7 @@ use crate::orchestration::pipeline::{PipelineRunRequest, SpecialistRouting, load
 use crate::orchestration::slicer::{infer_target_domains, slice_for_role};
 use breakitdown_engine::orchestration_schema::{RefinementBudgetPolicy, RoundObservation, SpecialistRole};
 use breakitdown_engine::tool::{Ctx, Effects, Requires, ToolOutput, ToolSpec, Toolset, parse_params, schema_of};
-use breakitdown_evidence::ToolError;
+use breakitdown_evidence::{ErrorCode, ToolError};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -101,6 +101,10 @@ struct PipelineRunParams {
 
 fn ai_specialist_slice_preview(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, ToolError> {
     let p: SlicePreviewParams = parse_params(params)?;
+    if ctx.session.clean_room() && p.clean_room == Some(false) {
+        return Err(ToolError::new(ErrorCode::FeatureMissing, "Cannot disable Clean room in a Clean room session.")
+            .with_remediation("Turn on Deep mode in Settings or pass --deep on the CLI."));
+    }
     let clean_room = p.clean_room.unwrap_or_else(|| ctx.session.clean_room());
     let ws = p.workspace.or_else(|| ctx.session.project.as_ref().map(|pr| pr.root.clone()));
     let (spec, two_room_sealed) = ws.as_deref().map(load_spec_for_workspace).unwrap_or((None, false));
@@ -137,6 +141,10 @@ fn ai_specialist_budget_evaluate(_ctx: &mut Ctx<'_>, params: Value) -> Result<To
 
 fn ai_specialist_pipeline_run(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, ToolError> {
     let p: PipelineRunParams = parse_params(params)?;
+    if ctx.session.clean_room() && p.clean_room == Some(false) {
+        return Err(ToolError::new(ErrorCode::FeatureMissing, "Cannot disable Clean room in a Clean room session.")
+            .with_remediation("Turn on Deep mode in Settings or pass --deep on the CLI."));
+    }
     let clean_room = p.clean_room.unwrap_or_else(|| ctx.session.clean_room());
     let settings = ctx.session.settings.clone();
     let mut session = breakitdown_engine::Session::new(settings);
@@ -155,4 +163,30 @@ fn ai_specialist_pipeline_run(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOu
     };
     let report = run_specialist_pipeline(&hub, req, ctx.cancel.clone())?;
     Ok(ToolOutput::Value(serde_json::to_value(&report).map_err(|e| ToolError::internal(e.to_string()))?))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use breakitdown_engine::{CallOptions, Caller, Engine, Session};
+
+    #[test]
+    fn specialist_tools_refuse_disabling_clean_room_in_clean_room_session() {
+        let mut session = Session::new(breakitdown_engine::Settings::default());
+        session.deep_for_run = Some(false);
+        let engine = Engine::shared(session, crate::tools());
+
+        let preview_err =
+            engine.call("ai_specialist_slice_preview", json!({"role": "analyst", "clean_room": false}), CallOptions::new(Caller::Mcp)).unwrap_err();
+        assert_eq!(preview_err.code, ErrorCode::FeatureMissing);
+
+        let run_err = engine
+            .call(
+                "ai_specialist_pipeline_run",
+                json!({"workspace": ".", "request": "test", "clean_room": false, "dry_run": true}),
+                CallOptions::new(Caller::Mcp).with_consent(breakitdown_engine::Consent::Granted),
+            )
+            .unwrap_err();
+        assert_eq!(run_err.code, ErrorCode::FeatureMissing);
+    }
 }

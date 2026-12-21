@@ -299,10 +299,18 @@ mod keychain {
     pub fn delete(backend: &str) -> KeychainDelete {
         let b = backend.to_string();
         bounded(move || {
-            match keyring::Entry::new(SERVICE, &b) {
-                Ok(entry) => Some(delete_result(entry.delete_credential())),
-                // No keychain backend on this computer: there is nothing there to delete.
-                Err(_) => Some(KeychainDelete::NoKeychain),
+            let primary = match keyring::Entry::new(SERVICE, &b) {
+                Ok(entry) => delete_result(entry.delete_credential()),
+                Err(_) => return Some(KeychainDelete::NoKeychain),
+            };
+            let legacy = match keyring::Entry::new(LEGACY_SERVICE, &b) {
+                Ok(entry) => delete_result(entry.delete_credential()),
+                Err(_) => KeychainDelete::Confirmed,
+            };
+            match (primary, legacy) {
+                (KeychainDelete::Confirmed, KeychainDelete::Confirmed) => Some(KeychainDelete::Confirmed),
+                (KeychainDelete::Unreachable, _) | (_, KeychainDelete::Unreachable) => Some(KeychainDelete::Unreachable),
+                _ => Some(KeychainDelete::Unconfirmed),
             }
         })
         .unwrap_or(KeychainDelete::Unconfirmed)

@@ -1240,8 +1240,13 @@ impl Workspace {
     /// project folder itself. checks/ isn't one: the builder keeps its notes there.
     pub fn is_own_record(&self, p: &Path) -> bool {
         let own = |root: &Path, p: &Path| OWN_NAMES.iter().filter(|n| **n != "checks").any(|n| inside(&root.join(n), p));
-        // Also where a link would really take it.
-        own(&self.root, p) || matches!((real_path(&self.root), real_path(p)), (Some(root), Some(p)) if own(&root, &p))
+        // Fail closed when real_path cannot follow a dangling symlink.
+        own(&self.root, p)
+            || match (real_path(&self.root), real_path(p)) {
+                (Some(root), Some(p)) => own(&root, &p),
+                (_, None) => true,
+                _ => false,
+            }
     }
     /// Separate from capture/, which a website study replaces.
     pub fn reference_dir(&self) -> PathBuf {
@@ -1278,7 +1283,12 @@ impl Workspace {
         const QUARANTINED: &[&str] =
             &["investigation.bid", "investigation.cany", "capture", "reference", "attachments", "transcript.json", "extract-transcript.json"];
         let check = |root: &Path, target: &Path| QUARANTINED.iter().any(|name| inside(&root.join(name), target));
-        check(&self.root, p) || matches!((real_path(&self.root), real_path(p)), (Some(root), Some(target)) if check(&root, &target))
+        check(&self.root, p)
+            || match (real_path(&self.root), real_path(p)) {
+                (Some(root), Some(target)) => check(&root, &target),
+                (_, None) => true,
+                _ => false,
+            }
     }
 
     /// The person's pictures of the original, in the order they were added.
@@ -1418,11 +1428,17 @@ pub const OWN_NAMES: &[&str] = &[
 
 /// `p` is `dir` or inside it (case-insensitive on Windows, where paths are).
 pub fn inside(dir: &Path, p: &Path) -> bool {
+    let dir = breakitdown_platform::fs::normalize_canonical(dir);
+    let p = breakitdown_platform::fs::normalize_canonical(p);
     if cfg!(windows) {
-        let (d, p) = (dir.to_string_lossy().to_lowercase().replace('\\', "/"), p.to_string_lossy().to_lowercase().replace('\\', "/"));
-        p == d || p.starts_with(&format!("{}/", d.trim_end_matches('/')))
+        let norm = |path: &Path| {
+            let s = path.to_string_lossy().to_lowercase().replace('\\', "/");
+            s.trim_end_matches(['/', '.', ' ']).to_string()
+        };
+        let (d, p) = (norm(&dir), norm(&p));
+        p == d || p.starts_with(&format!("{d}/"))
     } else {
-        p.starts_with(dir)
+        p.starts_with(&dir)
     }
 }
 

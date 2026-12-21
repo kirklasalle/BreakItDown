@@ -22,4 +22,4 @@ steps, and the security impact.
 
 ## Supported versions
 
-Security fixes apply to the latest BreakItDown release (`0.14.x`).
+Security fixes apply to the latest BreakItDown release (`0.15.x`).

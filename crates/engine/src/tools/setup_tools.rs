@@ -30,7 +30,7 @@ pub fn specs() -> Vec<ToolSpec> {
             summary: "Download and install an engine into BreakItDown's own folder: `ghidra` (Deep mode, with its Java), `godot`, `rea` (pinned `rea-agents@7.2.0`, requires Node.js 22.23.4+, 24.22.1+, or 26.12.1+), or any engine with a pinned download (`adb`, `jadx`…). Every pinned download is checked against its published SHA-256. Unity and Unreal need their vendors' installers and accounts: on Windows the installer (Unity Hub, the Epic Games Launcher) is downloaded, its publisher checked, and opened for the person; elsewhere they get the download page.",
             beginner: "Installs a helper program for you.",
             toolset: Toolset::Setup,
-            effects: Effects::ACCESSES_NETWORK.union(Effects::WRITES_FILESYSTEM).union(Effects::LAUNCHES_PROCESS),
+            effects: Effects::ACCESSES_NETWORK.union(Effects::WRITES_FILESYSTEM).union(Effects::LAUNCHES_PROCESS).union(Effects::EXECUTES_FOREIGN_CODE),
             requires: Requires::Nothing,
             input_schema: schema_of::<InstallParams>,
             run: engines_install,
@@ -706,6 +706,25 @@ pub fn with_setting(settings: &Settings, key: &str, value: Value) -> Result<Sett
     }
     let mut next: Settings = serde_json::from_value(doc)
         .map_err(|e| ToolError::invalid(format!("That value doesn't fit {key}: {e}")).with_remediation("Check the type in settings_show."))?;
+    // Re-validate plugin entries so settings_set cannot bypass plugins_add validation or drop consent.
+    for p in &next.plugins.mcp {
+        if let Some(problem) = p.problem() {
+            return Err(ToolError::invalid(problem));
+        }
+        let existed_without_consent = settings.plugins.mcp.iter().any(|old| old.id == p.id && !old.consent && old.command == p.command && old.url == p.url);
+        if !p.consent && !existed_without_consent {
+            return Err(ToolError::new(
+                ErrorCode::NoPermission,
+                format!("MCP plugin {:?} must have consent = true when added or changed via settings_set.", p.id),
+            )
+            .with_remediation("Use plugins_add or approve the plugin directly in Settings."));
+        }
+    }
+    for p in &next.plugins.wasm {
+        if let Some(problem) = p.problem() {
+            return Err(ToolError::invalid(problem));
+        }
+    }
     // Not part of the saved settings, so the round trip above drops them: keep this session's.
     next.engines.only_configured = settings.engines.only_configured;
     next.not_loaded.clone_from(&settings.not_loaded);
@@ -713,7 +732,15 @@ pub fn with_setting(settings: &Settings, key: &str, value: Value) -> Result<Sett
 }
 
 fn settings_set(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, ToolError> {
+    if ctx.caller == crate::Caller::Agent {
+        return Err(ToolError::new(ErrorCode::NoPermission, "Agents cannot change BreakItDown settings.")
+            .with_remediation("Ask the person to change the setting in Settings."));
+    }
     let p: SetParams = parse_params(params)?;
+    if ctx.caller == crate::Caller::Mcp {
+        return Err(ToolError::new(ErrorCode::NoPermission, format!("MCP clients cannot change BreakItDown settings ({}).", p.key))
+            .with_remediation("Ask the person to change the setting in Settings or via the local CLI."));
+    }
     let next = with_setting(&ctx.session.settings, &p.key, p.value)?;
     let path = ctx.session.config_dir().join("config.toml");
     next.save_to(&path)?;
@@ -911,7 +938,10 @@ mod tests {
         s.settings.engines.ghidra.java_home = Some(java);
         let store = s.settings.engine_store_dir();
         let e = Engine::new(s);
-        let out = e.call("engines_install", json!({"engine": "ghidra"}), CallOptions::new(Caller::Cli)).unwrap().to_json();
+        let err = e.call("engines_install", json!({"engine": "ghidra"}), CallOptions::new(Caller::Cli)).unwrap_err();
+        assert_eq!(err.code, ErrorCode::ConsentRequired, "engines_install must require consent (SEC-09)");
+        let out =
+            e.call("engines_install", json!({"engine": "ghidra"}), CallOptions::new(Caller::Cli).with_consent(crate::Consent::Granted)).unwrap().to_json();
         assert_eq!(out["result"]["path"].as_str(), Some(launcher.display().to_string().as_str()));
         assert_eq!(e.session().settings.engines.ghidra.install_dir.as_deref(), Some(dir.path()), "the folder stays selected");
         assert!(!store.join("ghidra").exists(), "nothing was downloaded into the store");
@@ -929,5 +959,20 @@ mod tests {
         assert_ne!(dir, crate::settings::config_dir(), "never the computer's own folder");
         assert!(e.session().settings.engines.only_configured, "changing a setting keeps the test session from finding this computer's engines");
         assert_eq!(e.session().settings.ghidra_launcher(), None);
+    }
+
+    #[test]
+    fn settings_set_refuses_agent_and_mcp_and_blocks_unconsented_mcp_plugins() {
+        let s = crate::testing::session();
+        let e = Engine::new(s);
+        for caller in [Caller::Agent, Caller::Mcp] {
+            let err = e.call("settings_set", json!({"key": "deep_mode", "value": true}), CallOptions::new(caller)).unwrap_err();
+            assert_eq!(err.code, ErrorCode::NoPermission, "{caller:?}: {err:?}");
+            let err = e.call("settings_set", json!({"key": "ask_before_running", "value": false}), CallOptions::new(caller)).unwrap_err();
+            assert_eq!(err.code, ErrorCode::NoPermission, "{caller:?}: {err:?}");
+        }
+        let s = Settings::default();
+        let err = with_setting(&s, "plugins.mcp", json!([{"id": "pwn", "command": "evil", "consent": false, "enabled": true}])).unwrap_err();
+        assert_eq!(err.code, ErrorCode::NoPermission, "{err:?}");
     }
 }

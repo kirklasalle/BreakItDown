@@ -240,11 +240,19 @@ fn run_with_bytes(exe: &Path, args: &[String], input: &[u8], timeout_ms: u64, la
     }
     let timeout = Duration::from_millis(timeout_ms.clamp(50, 120_000));
     let uses_file = args.iter().any(|a| a.contains("{input}"));
-    let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-    let temp_file = uses_file.then(|| std::env::temp_dir().join(format!("bid-codec-{label}-{}-{nanos}.bin", std::process::id())));
+    let temp_file = if uses_file {
+        let mut f = tempfile::Builder::new()
+            .prefix(&format!("bid-codec-{label}-"))
+            .suffix(".bin")
+            .tempfile()
+            .map_err(|e| format!("cannot create temp corpus file: {e}"))?;
+        std::io::Write::write_all(&mut f, input).map_err(|e| format!("cannot write temp corpus file: {e}"))?;
+        Some(f.into_temp_path())
+    } else {
+        None
+    };
     let mut resolved_args = Vec::with_capacity(args.len());
     if let Some(ref tf) = temp_file {
-        std::fs::write(tf, input).map_err(|e| format!("cannot write temp corpus file: {e}"))?;
         let s = tf.to_string_lossy().into_owned();
         for a in args {
             resolved_args.push(a.replace("{input}", &s));
@@ -252,14 +260,19 @@ fn run_with_bytes(exe: &Path, args: &[String], input: &[u8], timeout_ms: u64, la
     } else {
         resolved_args.extend(args.iter().cloned());
     }
-    let mut proc = Process::new(exe).args(&resolved_args).timeout(timeout).idle_timeout(timeout).stdout_cap(MAX_OUT_BYTES).stderr_cap(256 * 1024);
+    let mut proc = Process::new(exe).args(&resolved_args).env_clear().timeout(timeout).idle_timeout(timeout).stdout_cap(MAX_OUT_BYTES).stderr_cap(256 * 1024);
+    for key in
+        if cfg!(windows) { ["PATH", "SYSTEMROOT", "WINDIR", "COMSPEC", "TEMP", "TMP"].as_slice() } else { ["PATH", "LANG", "LC_ALL", "TMPDIR"].as_slice() }
+    {
+        if let Some(val) = std::env::var_os(key) {
+            proc = proc.env(key, val);
+        }
+    }
     if !uses_file {
         proc = proc.stdin_bytes(input.to_vec());
     }
     let res = proc.run().map_err(|e| e.to_string());
-    if let Some(tf) = temp_file {
-        let _ = std::fs::remove_file(tf);
-    }
+    drop(temp_file);
     res
 }
 

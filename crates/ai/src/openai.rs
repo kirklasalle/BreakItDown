@@ -558,11 +558,14 @@ struct CallAcc {
     extra: Option<Value>,
 }
 
+const MAX_TURN_STREAM_BYTES: usize = 16 * 1024 * 1024;
+
 /// Accumulates a streamed chat completion.
 #[derive(Debug, Default)]
 pub struct ChatStream {
     text: String,
     calls: BTreeMap<u64, CallAcc>,
+    accumulated_bytes: usize,
     pub usage: Usage,
     said: Said,
     /// The last prompt total the service sent, cached tokens included.
@@ -627,6 +630,10 @@ impl ChatStream {
         let Some(choice) = v.get("choices").and_then(Value::as_array).and_then(|a| a.first()) else { return Ok(()) };
         let d = choice.get("delta").cloned().unwrap_or(Value::Null);
         if let Some(t) = d.get("content").and_then(Value::as_str).filter(|t| !t.is_empty()) {
+            self.accumulated_bytes = self.accumulated_bytes.saturating_add(t.len());
+            if self.accumulated_bytes > MAX_TURN_STREAM_BYTES {
+                return Err(ToolError::new(ErrorCode::OverLimit, "The model stream exceeded the per-turn size limit."));
+            }
             self.text.push_str(t);
             on_delta(Delta::Text(t.to_string()));
         }
@@ -644,9 +651,17 @@ impl ChatStream {
                     acc.id = id.to_string();
                 }
                 if let Some(n) = c.pointer("/function/name").and_then(Value::as_str) {
+                    self.accumulated_bytes = self.accumulated_bytes.saturating_add(n.len());
+                    if self.accumulated_bytes > MAX_TURN_STREAM_BYTES {
+                        return Err(ToolError::new(ErrorCode::OverLimit, "The model stream exceeded the per-turn size limit."));
+                    }
                     acc.name.push_str(n);
                 }
                 if let Some(a) = c.pointer("/function/arguments").and_then(Value::as_str) {
+                    self.accumulated_bytes = self.accumulated_bytes.saturating_add(a.len());
+                    if self.accumulated_bytes > MAX_TURN_STREAM_BYTES {
+                        return Err(ToolError::new(ErrorCode::OverLimit, "The model stream exceeded the per-turn size limit."));
+                    }
                     acc.args.push_str(a);
                 }
                 if let Some(extra) = c.get("extra_content") {

@@ -4438,9 +4438,12 @@ struct AsksConsent {
 
 impl Conversation for AsksConsent {
     fn send(&mut self, _text: &str) {
+        let start = |id: &str, tool: &str| AgentEvent::ToolStarted { call_id: id.into(), tool: tool.into(), input: serde_json::json!({}) };
         let ask = |id: &str, tool: &str| AgentEvent::ConsentNeeded { call_id: id.into(), tool: tool.into(), title: tool.into(), explanation: String::new() };
         self.events = vec![
+            start("1", "build_command_run"),
             ask("1", "build_command_run"),
+            start("2", "rea_search_procedures"),
             ask("2", "rea_search_procedures"),
             AgentEvent::TurnDone { backend: "test".into(), input_tokens: 0, output_tokens: 0, tokens_unknown: false, cost_usd: None, cost_is_estimate: false },
         ];
@@ -4569,6 +4572,78 @@ fn a_build_can_use_a_plugin_tool_when_the_project_allows_other_tools() {
     w.turn(&mut ws, &mut builder, "Build it.", true, None).unwrap();
     assert_eq!(builder.allowed, ["1", "2"]);
     assert!(builder.refused.is_empty());
+}
+
+#[test]
+fn a_build_refuses_consent_fail_closed_when_tool_input_is_missing() {
+    struct AsksConsentWithoutInput {
+        events: Vec<AgentEvent>,
+        refused: Vec<(String, String)>,
+    }
+    impl Conversation for AsksConsentWithoutInput {
+        fn send(&mut self, _text: &str) {
+            self.events = vec![
+                AgentEvent::ConsentNeeded {
+                    call_id: "missing-input".into(),
+                    tool: "rea_search_procedures".into(),
+                    title: "rea_search_procedures".into(),
+                    explanation: String::new(),
+                },
+                AgentEvent::TurnDone {
+                    backend: "test".into(),
+                    input_tokens: 0,
+                    output_tokens: 0,
+                    tokens_unknown: false,
+                    cost_usd: None,
+                    cost_is_estimate: false,
+                },
+            ];
+        }
+        fn poll(&mut self) -> Vec<AgentEvent> {
+            std::mem::take(&mut self.events)
+        }
+        fn answer_consent(&mut self, call_id: &str, allow: bool) {
+            panic!("missing input must be refused fail-closed, got allow={allow} for {call_id}");
+        }
+        fn refuse_consent(&mut self, call_id: &str, why: &str) {
+            self.refused.push((call_id.into(), why.into()));
+        }
+        fn stop(&mut self) {}
+        fn is_busy(&self) -> bool {
+            !self.events.is_empty()
+        }
+    }
+    let d = tempfile::tempdir().unwrap();
+    let mut ws = Workspace::create(d.path(), "Sim", "Recreate this game", TargetRef::None).unwrap();
+    ws.set_person(|m| {
+        m.approvals.insert(breakitdown_engine::workspace::ActionKind::OtherTools, breakitdown_engine::workspace::Approval::Allow);
+    })
+    .unwrap();
+    let (tx, _rx) = std::sync::mpsc::channel();
+    let mut w = Worker {
+        wake: Default::default(),
+        engine: Arc::new(Engine::new(breakitdown_engine::testing::session())),
+        tx,
+        stop: CancelToken::default(),
+        preview: Arc::default(),
+        seen: HashSet::new(),
+        inbox: Inbox::new(ws.inbox_dir()),
+        editor: None,
+        notes: Arc::default(),
+        feed: Arc::new(Mutex::new(feed::FeedLog::open(&ws))),
+        keys: crate::KeyStore::file_only(ws.root.join("keys.toml")),
+        kept_checks: Mutex::default(),
+        long_step: Default::default(),
+        assets: false,
+        usage: None,
+        self_check: None,
+        reset_progress_after_notes: false,
+        taken_in_turn: Vec::new(),
+    };
+    let mut builder = AsksConsentWithoutInput { events: Vec::new(), refused: Vec::new() };
+    w.turn(&mut ws, &mut builder, "Build it.", true, None).unwrap();
+    assert_eq!(builder.refused.len(), 1);
+    assert!(builder.refused[0].1.contains("missing tool input for approval check; refusing fail-closed"), "{:?}", builder.refused);
 }
 
 struct AsksConsentWithInput {

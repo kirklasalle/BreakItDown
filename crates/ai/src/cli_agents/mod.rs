@@ -445,8 +445,8 @@ pub struct McpCommand {
 }
 
 impl McpCommand {
-    /// Our installed CLI (`breakitdown-cli mcp [--project <dir>] [--inbox <dir>]`). Remote runs
-    /// use the name on the remote PATH and have no local project or inbox.
+    /// Our installed CLI (`breakitdown-cli mcp [--project <dir>] [--inbox <dir>]` plus mandatory
+    /// `--automation-read-root` / `--automation-write-root`). Remote runs use `.` on the remote host.
     pub fn local_or_remote(remote: bool, project: Option<PathBuf>, inbox: Option<PathBuf>) -> McpCommand {
         let command = if remote {
             "breakitdown-cli".to_string()
@@ -454,6 +454,22 @@ impl McpCommand {
             breakitdown_platform::self_cli_path().map(|p| p.display().to_string()).unwrap_or_else(|| "breakitdown-cli".to_string())
         };
         let mut args = vec!["mcp".to_string()];
+        if remote {
+            args.extend(["--automation-read-root".into(), ".".into(), "--automation-write-root".into(), ".".into()]);
+        } else {
+            let write_root = inbox
+                .as_deref()
+                .and_then(|i| i.parent().map(Path::to_path_buf))
+                .or_else(|| project.clone())
+                .or_else(|| std::env::current_dir().ok())
+                .unwrap_or_else(|| PathBuf::from("."));
+            args.extend([
+                "--automation-read-root".into(),
+                write_root.display().to_string(),
+                "--automation-write-root".into(),
+                write_root.display().to_string(),
+            ]);
+        }
         if let Some(p) = project.filter(|_| !remote) {
             args.push("--project".into());
             args.push(p.display().to_string());
@@ -942,6 +958,8 @@ pub struct CliSpec {
     pub beginner: bool,
     /// The working folder (and, without `builder`, the investigation handed to our MCP server).
     pub project: Option<PathBuf>,
+    /// Optional exact allowlist of canonical MCP tool IDs (used for specialist role scoping).
+    pub allowed_tools: Option<std::collections::BTreeSet<String>>,
     /// The desktop's open targets, active last; the MCP child restores them before serving.
     pub targets: Vec<breakitdown_engine::target::TargetContext>,
     /// Run-time tool ids registered in this engine. They are added to an ACP allowlist only
@@ -993,7 +1011,23 @@ fn mcp_for(spec: &CliSpec, remote: bool) -> McpCommand {
     if spec.deep && spec.builder.is_some() {
         mcp.args.push("--all-tools".into());
     }
+    if let Some(allowed) = &spec.allowed_tools
+        && !allowed.is_empty()
+    {
+        let csv = allowed.iter().cloned().collect::<Vec<_>>().join(",");
+        mcp.args.extend(["--allowed-tools".into(), csv]);
+    }
     if !remote {
+        if spec.deep {
+            let mut seen = std::collections::BTreeSet::new();
+            for target in spec.targets.iter().skip(spec.targets.len().saturating_sub(128)) {
+                if let Some(parent) = target.path.parent()
+                    && seen.insert(parent.to_path_buf())
+                {
+                    mcp.args.extend(["--automation-read-root".into(), parent.display().to_string()]);
+                }
+            }
+        }
         for target in spec.targets.iter().skip(spec.targets.len().saturating_sub(128)) {
             if let Ok(target) = serde_json::to_string(target) {
                 mcp.args.extend(["--target".into(), target]);
@@ -1010,6 +1044,7 @@ impl CliSpec {
             options,
             beginner,
             project,
+            allowed_tools: None,
             targets: Vec::new(),
             runtime_tool_ids: Vec::new(),
             builder: None,
@@ -2590,6 +2625,9 @@ mod tests {
             fn ids(&self) -> &'static [&'static str] {
                 &["test-unfinished"]
             }
+            fn validate_access(&self, _access: Access) -> Result<(), ToolError> {
+                Ok(())
+            }
             /// Run only `unfinished_child` in this test program.
             fn args(&self, _cx: &ArgsCx) -> Vec<String> {
                 ["--exact", "--test-threads=1", "--nocapture", "cli_agents::tests::unfinished_child"].map(String::from).to_vec()
@@ -2660,6 +2698,9 @@ mod tests {
             /// Register the fixture without replacing any built-in agent.
             fn ids(&self) -> &'static [&'static str] {
                 &["test-validation"]
+            }
+            fn validate_access(&self, _access: Access) -> Result<(), ToolError> {
+                Ok(())
             }
             /// Fail the test if a rejected model reaches command construction.
             fn args(&self, _cx: &ArgsCx) -> Vec<String> {
@@ -3888,6 +3929,7 @@ echo '{"type":"turn.completed","usage":{"input_tokens":1,"output_tokens":1}}'
                 BackendConfig { name: "DSH fixture".into(), kind: BackendKind::AgentCli, model: "dsh".into(), base_url: None, ssh_host: None, enabled: true };
             let options = BackendOptions { command: Some(program.display().to_string()), timeout_secs: Some(20), ..Default::default() };
             let mut spec = CliSpec::new(config, options, false, Some(dir.path().to_path_buf()));
+            spec.deep = true;
             spec.preamble = Some(preamble.into());
             spec.builder = Some(Builder { investigation: None, inbox: dir.path().join("inbox") });
             let mut c = CliConversation::new(spec);
@@ -4126,7 +4168,7 @@ echo '{"type":"turn.completed","usage":{"input_tokens":1,"output_tokens":1}}'
 
     #[test]
     fn missing_cli_is_a_clear_error() {
-        let spec = CliSpec::new(
+        let mut spec = CliSpec::new(
             BackendConfig {
                 name: "Nope".into(),
                 kind: BackendKind::AgentCli,
@@ -4139,6 +4181,7 @@ echo '{"type":"turn.completed","usage":{"input_tokens":1,"output_tokens":1}}'
             false,
             None,
         );
+        spec.deep = true;
         let mut c = CliConversation::new(spec);
         c.send("x");
         let deadline = std::time::Instant::now() + Duration::from_secs(10);
@@ -4352,7 +4395,14 @@ echo '{"type":"turn.completed","usage":{"input_tokens":1,"output_tokens":1}}'
                 spec.targets = vec![TargetContext { path: PathBuf::from("/p/original.bin"), sha256: "0".repeat(64), kind: TargetKind::Elf, raw: None }];
                 let mcp = mcp_for(&spec, true);
                 assert_eq!(mcp.command, "breakitdown-cli", "the remote PATH's");
-                assert!(mcp.args.iter().all(|a| ["mcp", "--deep", "--clean-room", "--all-tools"].contains(&a.as_str())), "{deep} {builder}: {:?}", mcp.args);
+                assert!(
+                    mcp.args
+                        .iter()
+                        .all(|a| ["mcp", "--deep", "--clean-room", "--all-tools", "--automation-read-root", "--automation-write-root", "."]
+                            .contains(&a.as_str())),
+                    "{deep} {builder}: {:?}",
+                    mcp.args
+                );
                 assert!(mcp.args.contains(&if deep { "--deep" } else { "--clean-room" }.to_string()), "the run's mode, whatever the remote settings say");
             }
         }

@@ -71,6 +71,9 @@ pub struct TraceFlowOptions {
     pub max_depth: usize,
     #[serde(default = "default_max_paths")]
     pub max_paths: usize,
+    /// When true, skip nodes and edges carrying raw target content.
+    #[serde(default)]
+    pub clean_room_only: bool,
 }
 
 fn default_max_depth() -> usize {
@@ -347,8 +350,17 @@ pub fn trace_flow(graph: &EvidenceGraph, opts: &TraceFlowOptions) -> TraceFlowRe
     let adj = Adjacency::build(graph);
     let max_depth = opts.max_depth.clamp(1, 16);
     let max_paths = opts.max_paths.clamp(1, 50);
-    let from_seeds = select_nodes(graph, &opts.from);
-    let to_goals: BTreeSet<usize> = opts.to.as_deref().map(|s| select_nodes(graph, s).into_iter().collect()).unwrap_or_default();
+    let from_seeds: Vec<usize> = select_nodes(graph, &opts.from)
+        .into_iter()
+        .filter(|&i| !opts.clean_room_only || !graph.nodes.get(i).is_some_and(|n| n.carries_target_content))
+        .collect();
+    let to_goals: BTreeSet<usize> = opts
+        .to
+        .as_deref()
+        .map(|s| {
+            select_nodes(graph, s).into_iter().filter(|&i| !opts.clean_room_only || !graph.nodes.get(i).is_some_and(|n| n.carries_target_content)).collect()
+        })
+        .unwrap_or_default();
     let has_goal = opts.to.is_some();
 
     let mut raw_paths: Vec<Vec<(usize, usize)>> = Vec::new(); // Vec<(edge_idx, next_node_idx)>
@@ -356,13 +368,16 @@ pub fn trace_flow(graph: &EvidenceGraph, opts: &TraceFlowOptions) -> TraceFlowRe
     type QueueState = (usize, usize, Vec<(usize, usize)>);
     let mut queue: VecDeque<QueueState> = VecDeque::new(); // (start_idx, cur_idx, steps)
     let mut visited_expansions = 0usize;
+    let mut enqueued = 0usize;
     const MAX_EXPANSIONS: usize = 8_000;
+    const MAX_ENQUEUED: usize = 32_000;
 
     for &s in from_seeds.iter().take(32) {
-        if has_goal && to_goals.contains(&s) {
+        if has_goal && to_goals.len() == 1 && to_goals.contains(&s) {
             continue;
         }
         queue.push_back((s, s, Vec::new()));
+        enqueued += 1;
     }
 
     while let Some((start, cur, path)) = queue.pop_front() {
@@ -382,8 +397,17 @@ pub fn trace_flow(graph: &EvidenceGraph, opts: &TraceFlowOptions) -> TraceFlowRe
         let mut expanded = false;
         if let Some(outs) = adj.outgoing.get(cur) {
             for &ei in outs {
+                if enqueued >= MAX_ENQUEUED {
+                    break;
+                }
                 let Some(e) = graph.edges.get(ei) else { continue };
+                if opts.clean_room_only && e.carries_target_content {
+                    continue;
+                }
                 let Some(&ni) = adj.node_idx.get(e.to.as_str()) else { continue };
+                if opts.clean_room_only && graph.nodes.get(ni).is_some_and(|n| n.carries_target_content) {
+                    continue;
+                }
                 if ni == start || path.iter().any(|&(_, visited)| visited == ni) {
                     continue;
                 }
@@ -395,6 +419,7 @@ pub fn trace_flow(graph: &EvidenceGraph, opts: &TraceFlowOptions) -> TraceFlowRe
                     raw_paths.push(next_path);
                 } else {
                     queue.push_back((start, ni, next_path));
+                    enqueued += 1;
                 }
             }
         }
@@ -704,7 +729,10 @@ mod tests {
     #[test]
     fn traces_cross_layer_flow_from_ui_to_schema_and_ranks_gaps() {
         let g = build_cross_layer_graph();
-        let flow = trace_flow(&g, &TraceFlowOptions { from: "/orders".into(), to: Some("kind:data_schema".into()), max_depth: 8, max_paths: 5 });
+        let flow = trace_flow(
+            &g,
+            &TraceFlowOptions { from: "/orders".into(), to: Some("kind:data_schema".into()), max_depth: 8, max_paths: 5, clean_room_only: false },
+        );
         assert!(!flow.paths.is_empty(), "expected path from /orders to Order schema");
         let p = &flow.paths[0];
         assert!(p.layers_crossed.contains(&"ui".to_string()));
@@ -755,7 +783,7 @@ mod tests {
             .unwrap();
 
         let (g, _) = EvidenceGraph::sync(None, false, &[e_cyc, hostile], &[]);
-        let flow = trace_flow(&g, &TraceFlowOptions { from: "0x1000".into(), to: None, max_depth: 10, max_paths: 5 });
+        let flow = trace_flow(&g, &TraceFlowOptions { from: "0x1000".into(), to: None, max_depth: 10, max_paths: 5, clean_room_only: false });
         assert_eq!(flow.paths.len(), 1);
         assert_eq!(flow.paths[0].steps.len(), 1);
     }

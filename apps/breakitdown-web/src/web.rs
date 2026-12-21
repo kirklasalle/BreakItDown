@@ -45,11 +45,16 @@ pub fn start() {
         if let Some(el) = document.get_element_by_id(LOADING_ID) {
             match result {
                 Ok(()) => el.remove(),
-                Err(e) => el.set_inner_html(&format!("<p>BreakItDown failed to start: {e:?}</p><p>A browser with WebGPU or WebGL2 is required.</p>")),
+                Err(e) => {
+                    el.set_text_content(Some(&format!("BreakItDown failed to start: {e:?}. A browser with WebGPU or WebGL2 is required.")));
+                }
             }
         }
     });
 }
+
+/// Maximum file size read into WASM32 linear memory (256 MiB).
+const MAX_WEB_FILE_BYTES: u64 = 256 * 1024 * 1024;
 
 /// The Open button: the browser's file picker, read into memory, then handed to the next frame.
 fn open_picker(inbox: Inbox, ctx: egui::Context) -> Box<dyn Fn()> {
@@ -59,6 +64,10 @@ fn open_picker(inbox: Inbox, ctx: egui::Context) -> Box<dyn Fn()> {
         wasm_bindgen_futures::spawn_local(async move {
             let Some(file) = rfd::AsyncFileDialog::new().pick_file().await else { return };
             let bytes = file.read().await;
+            if bytes.len() as u64 > MAX_WEB_FILE_BYTES {
+                deliver(&inbox, &ctx, Err(format!("{} is larger than the 256 MiB browser viewer limit.", file.file_name())));
+                return;
+            }
             deliver(&inbox, &ctx, Ok((file.file_name(), bytes)));
         });
     })
@@ -71,7 +80,13 @@ fn read_dropped(inbox: Inbox, ctx: egui::Context) -> Box<dyn Fn(egui::DroppedFil
         let ctx = ctx.clone();
         wasm_bindgen_futures::spawn_local(async move {
             let name = file.path().file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "the file".to_string());
-            let got = file.bytes_async().await.map(|b| (name.clone(), b)).map_err(|e| format!("The browser couldn't read {name}: {e}"));
+            let got = file.bytes_async().await.map_err(|e| format!("The browser couldn't read {name}: {e}")).and_then(|b| {
+                if b.len() as u64 > MAX_WEB_FILE_BYTES {
+                    Err(format!("{name} is larger than the 256 MiB browser viewer limit."))
+                } else {
+                    Ok((name.clone(), b))
+                }
+            });
             deliver(&inbox, &ctx, got);
         });
     })

@@ -13,7 +13,7 @@
    `evidence-graph.json` so Clean room never reads Deep-mode or target-content records. Stage S5
    adds **Two-Room Clean-Room isolation**: when `spec.bid.json` is sealed for Room 2, builders are
    quarantined to `spec.bid.json`, `app/`, and `checks/` (blocking Room 1 folders, target paths, and
-   blueprint edits) with cryptographic provenance recorded in `clean-room-provenance.json`. Stage S6
+   blueprint edits) with content-addressed SHA-256 tamper-evident provenance recorded in `clean-room-provenance.json`. Stage S6
    extends this quarantine to all differential verifiers (`verify_*` and `DifferentialVerifierCheck`),
    refusing Room 1 baselines in Clean Room and enforcing loopback-only HTTP replay against SSRF. Stage S7
    enforces Two-Room isolation inside the specialist orchestrator: Room 1 (`Analyst`, `SpecArchitect`) and

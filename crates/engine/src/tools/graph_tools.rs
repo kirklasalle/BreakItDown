@@ -252,6 +252,7 @@ fn load_existing_graph(session: &Session, clean_room: bool) -> Result<Option<Evi
 fn ensure_graph(
     ctx: &mut Ctx<'_>,
     rebuild: bool,
+    persist: bool,
     max_records: usize,
 ) -> Result<(EvidenceGraph, breakitdown_evidence_graph::BuildStats, bool, Option<String>), ToolError> {
     let clean_room = ctx.session.clean_room();
@@ -260,13 +261,15 @@ fn ensure_graph(
     let (evidence, unknowns, truncated) = collect_records(ctx.session, max_records);
     let (graph, stats) = EvidenceGraph::sync(existing.as_ref(), clean_room, &evidence, &unknowns);
 
-    let saved_path = if let Some(proj) = &ctx.session.project {
+    let saved_path = if persist && let Some(proj) = &ctx.session.project {
         proj.save_evidence_graph(&graph)?;
         Some(proj.graph_path(clean_room).display().to_string())
     } else {
         None
     };
-    cache_put(ctx.session, key, graph.clone());
+    if persist {
+        cache_put(ctx.session, key, graph.clone());
+    }
     Ok((graph, stats, truncated, saved_path))
 }
 
@@ -274,7 +277,7 @@ fn graph_build(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, ToolError
     let p: BuildParams = parse_params(params)?;
     let clean_room = ctx.session.clean_room();
     let max_records = p.max_records.unwrap_or(DEFAULT_MAX_RECORDS);
-    let (graph, stats, truncated, saved_path) = ensure_graph(ctx, p.rebuild, max_records)?;
+    let (graph, stats, truncated, saved_path) = ensure_graph(ctx, p.rebuild, true, max_records)?;
     let taint = !clean_room && graph.carries_target_content();
 
     let summary = format!(
@@ -317,7 +320,7 @@ fn graph_build(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, ToolError
 fn graph_query(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, ToolError> {
     let p: QueryParams = parse_params(params)?;
     let clean_room = ctx.session.clean_room();
-    let (graph, _stats, _truncated, _saved) = ensure_graph(ctx, false, DEFAULT_MAX_RECORDS)?;
+    let (graph, _stats, truncated, _saved) = ensure_graph(ctx, false, false, DEFAULT_MAX_RECORDS)?;
     let filter = QueryFilter {
         node_id: p.node_id.clone(),
         query: p.query.clone(),
@@ -334,15 +337,18 @@ fn graph_query(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, ToolError
     let res = query::query(&graph, &filter);
     let taint = !clean_room && res.carries_target_content;
     let summary = format!("Graph query matched {} node(s) (showing {}, {} edge(s)).", res.total_matching_nodes, res.nodes.len(), res.edges.len());
-    let ev = EvidenceBuilder::new("graph_query", graph_subject(ctx.session, clean_room), Environment::builtin(clean_room))
+    let mut b = EvidenceBuilder::new("graph_query", graph_subject(ctx.session, clean_room), Environment::builtin(clean_room))
         .params(params_json(&p))
         .result(serde_json::to_value(&res).map_err(|e| ToolError::internal(e.to_string()))?)
         .summary(summary)
         .confidence(Confidence::Derived)
         .authority(if clean_room { Authority::OurRun } else { Authority::Reasoning })
         .coverage(Coverage::page(res.nodes.len() as u64, res.total_matching_nodes as u64, p.offset as u64))
-        .target_content(taint)
-        .build()?;
+        .target_content(taint);
+    if truncated {
+        b = b.limitation(Limitation::new("record_limit", format!("Graph view capped at {DEFAULT_MAX_RECORDS} evidence record(s).")));
+    }
+    let ev = b.build()?;
     detailed(ctx, ev, p.detail, json!({"graph_id": res.graph_id, "total_matching_nodes": res.total_matching_nodes}))
 }
 
@@ -352,8 +358,14 @@ fn graph_trace_flow(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, Tool
         return Err(ToolError::invalid("from selector is empty"));
     }
     let clean_room = ctx.session.clean_room();
-    let (graph, _stats, _truncated, _saved) = ensure_graph(ctx, false, DEFAULT_MAX_RECORDS)?;
-    let opts = TraceFlowOptions { from: p.from.clone(), to: p.to.clone(), max_depth: p.max_depth.unwrap_or(8), max_paths: p.max_paths.unwrap_or(10) };
+    let (graph, _stats, truncated, _saved) = ensure_graph(ctx, false, false, DEFAULT_MAX_RECORDS)?;
+    let opts = TraceFlowOptions {
+        from: p.from.clone(),
+        to: p.to.clone(),
+        max_depth: p.max_depth.unwrap_or(8),
+        max_paths: p.max_paths.unwrap_or(10),
+        clean_room_only: clean_room,
+    };
     let res = query::trace_flow(&graph, &opts);
     let taint = !clean_room && res.carries_target_content;
     let summary = format!(
@@ -363,22 +375,25 @@ fn graph_trace_flow(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, Tool
         res.slice.nodes.len(),
         res.slice.edges.len()
     );
-    let ev = EvidenceBuilder::new("graph_trace_flow", graph_subject(ctx.session, clean_room), Environment::builtin(clean_room))
+    let mut b = EvidenceBuilder::new("graph_trace_flow", graph_subject(ctx.session, clean_room), Environment::builtin(clean_room))
         .params(params_json(&p))
         .result(serde_json::to_value(&res).map_err(|e| ToolError::internal(e.to_string()))?)
         .summary(summary)
         .confidence(Confidence::Derived)
         .authority(if clean_room { Authority::OurRun } else { Authority::Reasoning })
         .coverage(Coverage::complete(res.paths.len() as u64))
-        .target_content(taint)
-        .build()?;
+        .target_content(taint);
+    if truncated {
+        b = b.limitation(Limitation::new("record_limit", format!("Graph view capped at {DEFAULT_MAX_RECORDS} evidence record(s).")));
+    }
+    let ev = b.build()?;
     detailed(ctx, ev, p.detail, json!({"graph_id": res.graph_id, "paths": res.paths.len()}))
 }
 
 fn graph_coverage_gaps(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, ToolError> {
     let p: GapsParams = parse_params(params)?;
     let clean_room = ctx.session.clean_room();
-    let (graph, _stats, _truncated, _saved) = ensure_graph(ctx, false, DEFAULT_MAX_RECORDS)?;
+    let (graph, _stats, truncated, _saved) = ensure_graph(ctx, false, false, DEFAULT_MAX_RECORDS)?;
     let opts = GapOptions { domain: p.domain.clone(), min_severity: p.min_severity, limit: p.limit.unwrap_or(50) };
     let res = query::coverage_gaps(&graph, &opts);
     let taint = !clean_room && res.carries_target_content;
@@ -397,7 +412,7 @@ fn graph_coverage_gaps(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, T
     }
 
     let summary = format!("Coverage gaps: {} total (showing {}, {} new unknown(s) recorded).", res.total_gaps, res.gaps.len(), recorded_unknowns.len());
-    let ev = EvidenceBuilder::new("graph_coverage_gaps", graph_subject(ctx.session, clean_room), Environment::builtin(clean_room))
+    let mut b = EvidenceBuilder::new("graph_coverage_gaps", graph_subject(ctx.session, clean_room), Environment::builtin(clean_room))
         .params(params_json(&p))
         .result(json!({
             "graph_id": res.graph_id,
@@ -409,7 +424,10 @@ fn graph_coverage_gaps(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, T
         .confidence(Confidence::Derived)
         .authority(if clean_room { Authority::OurRun } else { Authority::Reasoning })
         .coverage(Coverage::complete(res.gaps.len() as u64))
-        .target_content(taint)
-        .build()?;
+        .target_content(taint);
+    if truncated {
+        b = b.limitation(Limitation::new("record_limit", format!("Graph view capped at {DEFAULT_MAX_RECORDS} evidence record(s).")));
+    }
+    let ev = b.build()?;
     detailed(ctx, ev, p.detail, json!({"graph_id": res.graph_id, "total_gaps": res.total_gaps, "recorded": recorded_unknowns.len()}))
 }

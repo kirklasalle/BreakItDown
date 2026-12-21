@@ -47,6 +47,32 @@ pub enum VerifierSurface {
     BlueprintSuite,
 }
 
+impl VerifierSurface {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            VerifierSurface::CliIo => "cli_io",
+            VerifierSurface::HttpProtocol => "http_protocol",
+            VerifierSurface::DesktopA11y => "desktop_a11y",
+            VerifierSurface::FormatCodec => "format_codec",
+            VerifierSurface::BlueprintSuite => "blueprint_suite",
+        }
+    }
+
+    pub fn matches_clause_surface(self, clause_surface: &str) -> bool {
+        let norm = clause_surface.trim().to_ascii_lowercase();
+        if norm == self.as_str() {
+            return true;
+        }
+        match self {
+            VerifierSurface::CliIo => matches!(norm.as_str(), "cli" | "io" | "stdin_stdout"),
+            VerifierSurface::HttpProtocol => matches!(norm.as_str(), "http" | "rpc" | "jsonrpc" | "api" | "protocol"),
+            VerifierSurface::DesktopA11y => matches!(norm.as_str(), "desktop" | "ui" | "a11y" | "accessibility"),
+            VerifierSurface::FormatCodec => matches!(norm.as_str(), "format" | "codec" | "file" | "binary"),
+            VerifierSurface::BlueprintSuite => false,
+        }
+    }
+}
+
 /// Honest aggregate verdict for a [`VerificationReport`].
 ///
 /// Unverified or partial cases never promote to [`VerificationGrade::VerifiedPass`].
@@ -189,7 +215,8 @@ impl VerificationReport {
         }
 
         let overall_score = (score_count > 0).then(|| round2(score_sum / score_count as f64));
-        let grade = compute_grade(cases_total, cases_failed, cases_partial, cases_unverified, overall_score, threshold);
+        let safe_threshold = if threshold.is_finite() { threshold.clamp(0.0, 100.0) } else { 100.0 };
+        let grade = compute_grade(cases_total, cases_failed, cases_partial, cases_unverified, overall_score, safe_threshold);
         let remediation_hints: Vec<String> = hints.into_iter().take(16).collect();
 
         let mut report = Self {
@@ -198,7 +225,7 @@ impl VerificationReport {
             surface,
             grade,
             overall_score,
-            threshold: round2(threshold),
+            threshold: round2(safe_threshold),
             cases_total,
             cases_passed,
             cases_failed,
@@ -412,10 +439,12 @@ pub(crate) fn diff_json_outline(path: &str, expected_outline: &Value, actual: &V
         }
         Value::Array(ea) => match actual {
             Value::Array(aa) => {
-                if let Some(elem_shape) = ea.first()
-                    && let Some(first) = aa.first()
-                {
-                    diff_json_outline(&format!("{path}[0]"), elem_shape, first, diffs);
+                if let Some(elem_shape) = ea.first() {
+                    if let Some(first) = aa.first() {
+                        diff_json_outline(&format!("{path}[0]"), elem_shape, first, diffs);
+                    } else {
+                        push_diff(diffs, FieldDiff::new(path, "array_empty", "non-empty array", "[]"));
+                    }
                 }
             }
             _ => push_diff(diffs, FieldDiff::new(path, "type_mismatch", "array", json_type_name(actual))),

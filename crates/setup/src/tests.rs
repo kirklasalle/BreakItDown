@@ -35,10 +35,11 @@ fn fixture() -> Fx {
 }
 
 fn req(fx: &Fx, clients: &[&str]) -> PlanRequest {
+    let root = breakitdown_engine::Settings::load().projects_dir().display().to_string();
     PlanRequest {
         clients: clients.iter().map(|s| s.to_string()).collect(),
         all_detected: clients.is_empty(),
-        command: vec![fx.cli.display().to_string(), "mcp".into()],
+        command: vec![fx.cli.display().to_string(), "mcp".into(), "--automation-read-root".into(), root.clone(), "--automation-write-root".into(), root],
         include_skill: true,
     }
 }

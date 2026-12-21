@@ -69,6 +69,8 @@ pub struct ServerOptions {
     pub allow_web: bool,
     /// Allow website capture tools (`web_site_capture`, `web_page_states_capture`) in restricted mode.
     pub allow_capture: bool,
+    /// Optional exact allowlist of canonical tool IDs (used for specialist role scoping).
+    pub allowed_tools: Option<BTreeSet<String>>,
     pub max_response_bytes: usize,
     /// Lower the budget for a client known to take less (Claude Code), from its name in
     /// `initialize`. Off when the budget was set explicitly.
@@ -76,7 +78,20 @@ pub struct ServerOptions {
 }
 
 /// Tools that change the machine without an effect that says so.
-const ACTS_ON_MACHINE: [&str; 3] = ["plugins_add", "engines_install", "native_cutter_command_run"];
+const ACTS_ON_MACHINE: [&str; 9] = [
+    "plugins_add",
+    "engines_install",
+    "native_cutter_command_run",
+    "settings_set",
+    "plugins_remove",
+    "engines_app_open",
+    "project_delete",
+    "project_open_folder",
+    "project_preview",
+];
+
+/// Maximum concurrent `tools/call` worker threads per MCP connection.
+const MAX_INFLIGHT: usize = 32;
 
 /// Web tools that act on the person's own desktop and saved sign-ins (a window opens, a sign-in is
 /// kept or deleted): off in restricted mode even with --allow-web.
@@ -94,6 +109,7 @@ impl Default for ServerOptions {
             restricted: false,
             allow_web: false,
             allow_capture: false,
+            allowed_tools: None,
             max_response_bytes: DEFAULT_MAX_RESPONSE_BYTES,
             budget_for_client: true,
         }
@@ -275,20 +291,46 @@ impl Server {
             return None;
         };
         if req.method == "tools/call" {
+            let key = id_key(&id);
             let token = CancelToken::default();
-            self.inflight.lock().unwrap_or_else(PoisonError::into_inner).insert(id_key(&id), token.clone());
+            {
+                let mut map = self.inflight.lock().unwrap_or_else(PoisonError::into_inner);
+                if map.len() >= MAX_INFLIGHT {
+                    self.send(&error_response(id, -32000, "Too many concurrent tool calls"));
+                    return None;
+                }
+                if map.contains_key(&key) {
+                    self.send(&error_response(id, -32600, "Duplicate in-flight request id"));
+                    return None;
+                }
+                map.insert(key.clone(), token.clone());
+            }
+            struct InflightGuard {
+                server: Arc<Server>,
+                key: String,
+            }
+            impl Drop for InflightGuard {
+                fn drop(&mut self) {
+                    self.server.inflight.lock().unwrap_or_else(PoisonError::into_inner).remove(&self.key);
+                }
+            }
             let me = self.clone();
             let thread_id = id.clone();
+            let key_for_thread = key.clone();
             let spawned = std::thread::Builder::new().name("mcp-call".into()).spawn(move || {
-                let resp = me.tools_call(&thread_id, &params, &token);
-                me.inflight.lock().unwrap_or_else(PoisonError::into_inner).remove(&id_key(&thread_id));
+                let _guard = InflightGuard { server: me.clone(), key: key_for_thread };
+                let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| me.tools_call(&thread_id, &params, &token)));
                 if !token.is_cancelled() {
-                    me.send(&resp);
+                    match result {
+                        Ok(resp) => me.send(&resp),
+                        Err(_) => me.send(&error_response(thread_id, -32603, "Internal error while running tool call")),
+                    }
                 }
             });
             return match spawned {
                 Ok(h) => Some(h),
                 Err(_) => {
+                    self.inflight.lock().unwrap_or_else(PoisonError::into_inner).remove(&key);
                     self.send(&error_response(id, -32603, "Could not start a worker"));
                     None
                 }
@@ -373,7 +415,7 @@ impl Server {
             (true, "Start the MCP server without --restricted to sign in to websites.")
         } else if capture {
             (!self.opts.allow_capture, "Start the MCP server with --allow-capture to turn capture tools on.")
-        } else if web {
+        } else if web && (!effects.needs_consent() || spec.id == SAVED_SIGN_IN_READER) {
             (!self.opts.allow_web, "Start the MCP server with --allow-web to turn web tools on.")
         } else {
             let machine =
@@ -393,26 +435,26 @@ impl Server {
     /// is opening the page in the person's own browser (`cdp_endpoint`), which holds their sign-ins.
     fn restricted_args(&self, name: &str, mut args: Value) -> Result<Value, ToolError> {
         let registry = self.engine.registry();
-        if !self.opts.restricted || registry.canonical(name).unwrap_or(name) != SAVED_SIGN_IN_READER {
+        let canonical = registry.canonical(name).unwrap_or(name);
+        if !self.opts.restricted || !canonical.starts_with("web_") {
             return Ok(args);
         }
         if args.get("signed_in").is_some_and(|v| v.as_bool() != Some(false) && !v.is_null()) {
-            return Err(ToolError::new(
-                breakitdown_evidence::ErrorCode::FeatureMissing,
-                format!("{SAVED_SIGN_IN_READER} can't use a saved sign-in in restricted mode."),
-            )
-            .with_remediation("Open the site with signed_in: false, or start the MCP server without --restricted to use saved sign-ins.")
-            .with_details(json!({"reason": "restricted_mode", "tool": SAVED_SIGN_IN_READER, "param": "signed_in"})));
+            return Err(ToolError::new(breakitdown_evidence::ErrorCode::FeatureMissing, format!("{canonical} can't use a saved sign-in in restricted mode."))
+                .with_remediation("Open the site with signed_in: false, or start the MCP server without --restricted to use saved sign-ins.")
+                .with_details(json!({"reason": "restricted_mode", "tool": canonical, "param": "signed_in"})));
         }
         if args.get("cdp_endpoint").is_some_and(|v| !v.is_null()) {
             return Err(ToolError::new(
                 breakitdown_evidence::ErrorCode::FeatureMissing,
-                format!("{SAVED_SIGN_IN_READER} can't open pages in your own browser in restricted mode."),
+                format!("{canonical} can't open pages in your own browser in restricted mode."),
             )
             .with_remediation("Leave out cdp_endpoint, or start the MCP server without --restricted to use your own browser.")
-            .with_details(json!({"reason": "restricted_mode", "tool": SAVED_SIGN_IN_READER, "param": "cdp_endpoint"})));
+            .with_details(json!({"reason": "restricted_mode", "tool": canonical, "param": "cdp_endpoint"})));
         }
-        if let Value::Object(m) = &mut args {
+        if canonical == SAVED_SIGN_IN_READER
+            && let Value::Object(m) = &mut args
+        {
             m.insert("signed_in".into(), json!(false));
         } else if args.is_null() {
             args = json!({"signed_in": false});
@@ -429,6 +471,11 @@ impl Server {
     /// the machine or reach the network without allowance are omitted.
     fn listed(&self, s: &breakitdown_engine::ToolSpec, clean: bool) -> bool {
         if self.restricted_refusal(s.id).is_some() {
+            return false;
+        }
+        if let Some(allowed) = &self.opts.allowed_tools
+            && !allowed.contains(s.id)
+        {
             return false;
         }
         self.visible(s.toolset) && (!clean || breakitdown_engine::clean_room::allows(s.id))
@@ -560,16 +607,24 @@ impl Server {
     }
 
     fn call_engine(&self, name: &str, args: Value, token: &CancelToken, progress_token: Option<&Value>, seq: Arc<AtomicU64>) -> Result<ToolOutput, ToolError> {
-        if let Some(err) = self.restricted_refusal(name) {
+        let canonical = self.engine.registry().canonical(name).unwrap_or(name).to_string();
+        if let Some(allowed) = &self.opts.allowed_tools
+            && !allowed.contains(&canonical)
+        {
+            return Err(ToolError::new(ErrorCode::NoPermission, format!("Tool '{canonical}' is outside this MCP server's --allowed-tools slice."))
+                .with_remediation("Use only the tools assigned to this connection."));
+        }
+        if let Some(err) = self.restricted_refusal(&canonical) {
             return Err(err);
         }
-        let args = self.restricted_args(name, args)?;
+        let args = self.restricted_args(&canonical, args)?;
         // A tool from a toolset that isn't enabled yet: enable it rather than refusing.
-        if let Some(spec) = self.engine.registry().get(name)
+        if let Some(spec) = self.engine.registry().get(&canonical)
             && !self.visible(spec.toolset)
         {
             self.enable(spec.toolset);
         }
+        let name = canonical.as_str();
         let consent = if self.opts.allow_run { Consent::Granted } else { Consent::NotAsked };
         let out = self.out.clone();
         let pt = progress_token.cloned();
@@ -809,29 +864,40 @@ impl Server {
     fn resources_read(&self, params: &Value) -> Result<Value, (i64, String)> {
         let uri = params.get("uri").and_then(Value::as_str).unwrap_or_default();
         let not_found = || (-32002, format!("Resource not found: {uri}"));
-        if let Some(id) = uri.strip_prefix("evidence://") {
-            let ev = self.engine.session().resolve_evidence(id).map_err(|_| not_found())?;
-            let text = serde_json::to_string_pretty(&ev).map_err(|e| (-32603, e.to_string()))?;
+        let check_budget = |text: &str, label: &str| -> Result<(), (i64, String)> {
             if text.len() > self.budget() {
-                return Err((
-                    -32603,
-                    format!(
-                        "evidence {id} is {} bytes, over the {} byte budget; use core_evidence_show with detail=summary or export it",
-                        text.len(),
-                        self.budget()
-                    ),
-                ));
+                return Err((-32603, format!("{label} is {} bytes, over the {} byte budget; use summary tools instead", text.len(), self.budget())));
             }
-            return Ok(json!({"contents": [{"uri": uri, "mimeType": "application/json", "text": text}]}));
+            Ok(())
+        };
+        if let Some(id) = uri.strip_prefix("evidence://") {
+            let (ev, clean_room) = {
+                let session = self.engine.session();
+                (session.resolve_evidence(id).map_err(|_| not_found())?, session.clean_room())
+            };
+            if clean_room && (ev.carries_target_content || !ev.environment.clean_room) {
+                return Err((-32002, format!("Resource unavailable in Clean room: {uri}")));
+            }
+            let text = serde_json::to_string_pretty(&ev).map_err(|e| (-32603, e.to_string()))?;
+            check_budget(&text, &format!("evidence {id}"))?;
+            let mut item = json!({"uri": uri, "mimeType": "application/json", "text": text});
+            if ev.carries_target_content
+                && let Some(obj) = item.as_object_mut()
+            {
+                obj.insert("_meta".into(), json!({"provenance": {"from_target": true, "untrusted_content": true}}));
+            }
+            return Ok(json!({"contents": [item]}));
         }
         if let Some(name) = uri.strip_prefix("investigation://") {
             let inv = investigation_tools::load(&self.engine.session());
             if name == "state" {
                 let text = serde_json::to_string_pretty(&inv).map_err(|e| (-32603, e.to_string()))?;
+                check_budget(&text, "investigation://state")?;
                 return Ok(json!({"contents": [{"uri": uri, "mimeType": "application/json", "text": text}]}));
             }
             let file = format!("{name}.md");
             let (_, text) = investigation_tools::render(&inv).into_iter().find(|(f, _)| *f == file).ok_or_else(not_found)?;
+            check_budget(&text, uri)?;
             return Ok(json!({"contents": [{"uri": uri, "mimeType": "text/markdown", "text": text}]}));
         }
         Err(not_found())

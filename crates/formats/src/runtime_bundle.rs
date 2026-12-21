@@ -522,8 +522,11 @@ fn parse_deno_standalone(data: &[u8]) -> Result<DenoStandaloneReport, FormatErro
     let r = Reader::new(data);
     let eszip_off = r.u64_be(trailer_off + 8).unwrap_or(0);
     let metadata_off = r.u64_be(trailer_off + 16).unwrap_or(0);
-    let metadata_json = if metadata_off > 0 && (metadata_off as usize) < trailer_off {
-        let slice = data.get(metadata_off as usize..trailer_off).unwrap_or(&[]);
+    let metadata_json = if metadata_off > 0
+        && let Ok(off) = usize::try_from(metadata_off)
+        && off < trailer_off
+    {
+        let slice = data.get(off..trailer_off).unwrap_or(&[]);
         serde_json::from_slice::<Value>(slice).ok()
     } else {
         None

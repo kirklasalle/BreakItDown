@@ -257,7 +257,8 @@ pub fn build_graph_context_slice(
 
     let mut flows = Vec::new();
     if let Some(seed) = visible_nodes.iter().find(|n| matches!(n.kind, NodeKind::UiState | NodeKind::Endpoint | NodeKind::Symbol)) {
-        let trace = query::trace_flow(g, &TraceFlowOptions { from: seed.id.clone(), to: None, max_depth: 4, max_paths: flow_limit });
+        let trace =
+            query::trace_flow(g, &TraceFlowOptions { from: seed.id.clone(), to: None, max_depth: 4, max_paths: flow_limit, clean_room_only: clean_only });
         for p in trace.paths.into_iter().take(flow_limit) {
             flows.push(GraphFlowDigest { story: p.story.clone(), min_confidence: p.min_confidence.as_str().into(), layers_crossed: p.layers_crossed });
             lines.push(format!("Flow ({}): {}", p.min_confidence.as_str(), p.story));
@@ -410,5 +411,9 @@ impl ToolHost for RoleScopedHost {
 
     fn detach_workspace_investigation(&self) {
         self.inner.detach_workspace_investigation();
+    }
+
+    fn tool_carries_target_content(&self, id: &str) -> bool {
+        self.inner.tool_carries_target_content(id)
     }
 }

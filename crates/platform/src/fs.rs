@@ -267,8 +267,16 @@ pub fn backup_once(from: &Path, to: &Path) -> Result<bool, ToolError> {
     if to.exists() {
         return Ok(false);
     }
-    let bytes = std::fs::read(from).map_err(|e| ToolError::io(from.display(), e))?;
-    let mut f = match std::fs::OpenOptions::new().write(true).create_new(true).open(to) {
+    const MAX_BACKUP_BYTES: u64 = 64 * 1024 * 1024;
+    let bytes = read_file_capped(from, MAX_BACKUP_BYTES)?;
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt as _;
+        options.mode(0o600);
+    }
+    let mut f = match options.open(to) {
         Ok(f) => f,
         Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => return Ok(false),
         Err(e) => return Err(ToolError::io(to.display(), e)),
@@ -285,7 +293,8 @@ pub fn backup_once(from: &Path, to: &Path) -> Result<bool, ToolError> {
 pub fn clones_in(dir: &Path) -> bool {
     let n = COUNTER.fetch_add(1, Ordering::Relaxed);
     let (from, to) = (dir.join(format!(".clone-probe-{}-{n}", std::process::id())), dir.join(format!(".clone-probe-{}-{n}-copy", std::process::id())));
-    let cloned = std::fs::write(&from, b"probe").is_ok() && reflink_copy::reflink(&from, &to).is_ok();
+    let wrote = std::fs::OpenOptions::new().write(true).create_new(true).open(&from).and_then(|mut f| f.write_all(b"probe")).is_ok();
+    let cloned = wrote && reflink_copy::reflink(&from, &to).is_ok();
     for p in [&from, &to] {
         if let Err(e) = std::fs::remove_file(p)
             && e.kind() != std::io::ErrorKind::NotFound
@@ -299,6 +308,124 @@ pub fn clones_in(dir: &Path) -> bool {
 /// Copy `from` to `to` as a clone where the file system can make one, otherwise as a plain copy.
 pub fn clone_or_copy(from: &Path, to: &Path) -> std::io::Result<()> {
     reflink_copy::reflink_or_copy(from, to).map(|_| ())
+}
+
+/// Normalize a canonical filesystem path for consistent prefix comparisons across platforms.
+/// On Windows, strips verbatim `\\?\` (`\\?\UNC\` → `\\`) prefixes.
+pub fn normalize_canonical(path: &Path) -> std::path::PathBuf {
+    #[cfg(windows)]
+    {
+        let s = path.to_string_lossy();
+        if let Some(rest) = s.strip_prefix(r"\\?\UNC\") {
+            return std::path::PathBuf::from(format!(r"\\{rest}"));
+        }
+        if let Some(rest) = s.strip_prefix(r"\\?\") {
+            return std::path::PathBuf::from(rest);
+        }
+    }
+    path.to_path_buf()
+}
+
+fn component_matches(a: &std::ffi::OsStr, b: &std::ffi::OsStr) -> bool {
+    #[cfg(windows)]
+    {
+        a.to_string_lossy().eq_ignore_ascii_case(&b.to_string_lossy())
+    }
+    #[cfg(not(windows))]
+    {
+        a == b
+    }
+}
+
+fn has_prefix_components(path: &Path, root: &Path) -> bool {
+    let mut pc = path.components();
+    for rc in root.components() {
+        let Some(p) = pc.next() else { return false };
+        match (p, rc) {
+            (std::path::Component::Normal(a), std::path::Component::Normal(b)) if component_matches(a, b) => {}
+            (std::path::Component::Prefix(a), std::path::Component::Prefix(b)) if component_matches(a.as_os_str(), b.as_os_str()) => {}
+            (a, b) if a == b => {}
+            _ => return false,
+        }
+    }
+    true
+}
+
+fn reject_dangerous_path_syntax(raw: &Path) -> Result<(), String> {
+    let s = raw.to_string_lossy();
+    if s.contains('\0') {
+        return Err("path contains a NUL byte".into());
+    }
+    #[cfg(windows)]
+    {
+        if s.starts_with(r"\\.\") {
+            return Err("Windows device paths are not allowed".into());
+        }
+        let b = s.as_bytes();
+        // Drive-relative path like `C:foo` (drive letter + colon, not followed by `\` or `/`).
+        if b.len() >= 2 && b[0].is_ascii_alphabetic() && b[1] == b':' && !matches!(b.get(2), Some(b'\\') | Some(b'/')) {
+            return Err("Windows drive-relative paths are not allowed".into());
+        }
+        for comp in raw.components() {
+            if let std::path::Component::Normal(name) = comp {
+                let n = name.to_string_lossy();
+                if n.ends_with('.') || n.ends_with(' ') {
+                    return Err("Windows trailing dots or spaces in path components are not allowed".into());
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Confine `raw` to one of the canonicalized `roots` using component-level prefix matching.
+/// Rejects symlinks pointing outside `roots`, `..` escapes in non-existent tails, NUL bytes,
+/// and Windows device/drive-relative/trailing-dot path tricks.
+pub fn confine_path(raw: &Path, roots: &[std::path::PathBuf], _write: bool) -> Result<std::path::PathBuf, String> {
+    if roots.is_empty() {
+        return Err("no automation root directories are configured".into());
+    }
+    reject_dangerous_path_syntax(raw)?;
+    let abs =
+        if raw.is_absolute() { raw.to_path_buf() } else { std::env::current_dir().map_err(|e| format!("cannot resolve current directory: {e}"))?.join(raw) };
+    let canonical_roots: Vec<std::path::PathBuf> = roots.iter().map(|r| normalize_canonical(&std::fs::canonicalize(r).unwrap_or_else(|_| r.clone()))).collect();
+
+    let resolved = if abs.exists() || std::fs::symlink_metadata(&abs).is_ok() {
+        let c = std::fs::canonicalize(&abs).map_err(|e| format!("cannot resolve path {}: {e}", raw.display()))?;
+        normalize_canonical(&c)
+    } else {
+        let mut ancestor = abs.as_path();
+        let mut tail: Vec<std::ffi::OsString> = Vec::new();
+        loop {
+            if ancestor.exists() {
+                break;
+            }
+            let Some(name) = ancestor.file_name() else {
+                return Err(format!("path {} has no existing ancestor directory", raw.display()));
+            };
+            tail.push(name.to_os_string());
+            let Some(parent) = ancestor.parent() else {
+                return Err(format!("path {} has no existing ancestor directory", raw.display()));
+            };
+            ancestor = parent;
+        }
+        let mut base = normalize_canonical(&std::fs::canonicalize(ancestor).map_err(|e| format!("cannot resolve ancestor {}: {e}", ancestor.display()))?);
+        for seg in tail.into_iter().rev() {
+            let p = Path::new(&seg);
+            let mut comps = p.components();
+            if !matches!(comps.next(), Some(std::path::Component::Normal(_))) || comps.next().is_some() {
+                return Err(format!("unsafe path segment in {}", raw.display()));
+            }
+            base.push(seg);
+        }
+        base
+    };
+
+    if canonical_roots.iter().any(|r| has_prefix_components(&resolved, r)) {
+        Ok(resolved)
+    } else {
+        Err(format!("path {} is outside the allowed automation roots", raw.display()))
+    }
 }
 
 #[cfg(test)]
@@ -502,5 +629,28 @@ mod tests {
         let err = read_capped_with_hint(&mut failing, Path::new("broken.bin"), 0, 64).unwrap_err();
         assert_eq!(err.code, ErrorCode::FileError);
         assert!(err.message.contains("broken.bin"), "expected file name in error: {}", err.message);
+    }
+
+    #[test]
+    fn confine_path_allows_inside_and_rejects_escapes() {
+        let root_dir = tempfile::tempdir().unwrap();
+        let outside_dir = tempfile::tempdir().unwrap();
+        let inside_file = root_dir.path().join("ok.txt");
+        let outside_file = outside_dir.path().join("secret.txt");
+        std::fs::write(&inside_file, b"ok").unwrap();
+        std::fs::write(&outside_file, b"secret").unwrap();
+        let roots = vec![root_dir.path().to_path_buf()];
+
+        assert!(confine_path(&inside_file, &roots, false).is_ok());
+        assert!(confine_path(&root_dir.path().join("new").join("file.txt"), &roots, true).is_ok());
+        assert!(confine_path(&outside_file, &roots, false).is_err());
+        assert!(confine_path(&root_dir.path().join("..").join("escape.txt"), &roots, true).is_err());
+        assert!(confine_path(Path::new("bad\0name"), &roots, false).is_err());
+        #[cfg(windows)]
+        {
+            assert!(confine_path(Path::new("C:relative.txt"), &roots, false).is_err());
+            assert!(confine_path(Path::new(r"\\.\pipe\test"), &roots, false).is_err());
+            assert!(confine_path(&root_dir.path().join("ok.txt."), &roots, false).is_err());
+        }
     }
 }

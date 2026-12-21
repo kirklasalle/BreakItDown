@@ -14,9 +14,12 @@ fn an_mcp_server_becomes_a_toolset_of_proxied_tools() {
     let cfg = tempfile::tempdir().unwrap();
     let projects = tempfile::tempdir().unwrap();
     let exe = env!("CARGO_BIN_EXE_breakitdown-cli");
+    let projects_str = projects.path().display().to_string();
     std::fs::write(
         cfg.path().join("config.toml"),
-        format!("version = 1\n\n[[plugins.mcp]]\nid = \"selfmcp\"\nname = \"Itself\"\ncommand = '{exe}'\nargs = [\"mcp\", \"--all-tools\"]\nconsent = false\n"),
+        format!(
+            "version = 1\n\n[[plugins.mcp]]\nid = \"selfmcp\"\nname = \"Itself\"\ncommand = '{exe}'\nargs = [\"mcp\", \"--all-tools\", \"--automation-read-root\", '{projects_str}', \"--automation-write-root\", '{projects_str}']\nconsent = false\n"
+        ),
     )
     .unwrap();
 

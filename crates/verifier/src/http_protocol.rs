@@ -406,15 +406,15 @@ fn send_loopback_request(
 
     let method = step.method.trim().to_ascii_uppercase();
     let target = if step.path_and_query.starts_with('/') { step.path_and_query.clone() } else { format!("/{}", step.path_and_query) };
-    if target.contains('\r') || target.contains('\n') || method.contains('\r') || method.contains('\n') {
-        return Err("CR/LF rejected in HTTP request line".into());
+    if method.is_empty() || method.bytes().any(|b| b <= 0x20 || b == 0x7f) || target.bytes().any(|b| b <= 0x20 || b == 0x7f) {
+        return Err("control characters or whitespace rejected in HTTP request line".into());
     }
     let body_bytes = step.body_utf8.as_deref().unwrap_or("").as_bytes();
     let mut req_buf = format!("{method} {target} HTTP/1.1\r\nHost: {}\r\nConnection: close\r\n", ep.host_header);
     let mut has_ct = false;
     for (k, v) in &step.headers {
         let lk = k.to_ascii_lowercase();
-        if matches!(lk.as_str(), "host" | "content-length" | "connection" | "cookie")
+        if matches!(lk.as_str(), "host" | "content-length" | "transfer-encoding" | "connection" | "cookie")
             || k.contains('\r')
             || k.contains('\n')
             || v.contains('\r')
@@ -447,9 +447,10 @@ fn send_loopback_request(
     stream.flush().map_err(|e| format!("flush failed: {e}"))?;
 
     let mut reader = BufReader::new(stream);
-    let mut status_line = String::new();
-    let n = reader.read_line(&mut status_line).map_err(|e| format!("read status line failed: {e}"))?;
-    if n == 0 {
+    const MAX_HEADER_LINE: usize = 16 * 1024;
+    const MAX_HEADERS: usize = 256;
+    let status_line = read_line_capped(&mut reader, MAX_HEADER_LINE, "status line")?;
+    if status_line.is_empty() {
         return Err("empty HTTP response".into());
     }
     let status: u16 = status_line.split_whitespace().nth(1).and_then(|s| s.parse().ok()).ok_or_else(|| format!("malformed status line: {status_line:?}"))?;
@@ -457,11 +458,15 @@ fn send_loopback_request(
     let mut headers = BTreeMap::new();
     let mut content_length: Option<usize> = None;
     let mut is_chunked = false;
+    let mut header_count = 0usize;
     loop {
-        let mut line = String::new();
-        let read = reader.read_line(&mut line).map_err(|e| format!("read header failed: {e}"))?;
-        if read == 0 || line == "\r\n" || line == "\n" {
+        let line = read_line_capped(&mut reader, MAX_HEADER_LINE, "header")?;
+        if line.is_empty() || line == "\r\n" || line == "\n" {
             break;
+        }
+        header_count += 1;
+        if header_count > MAX_HEADERS {
+            return Err(format!("HTTP response exceeded {MAX_HEADERS} headers"));
         }
         if let Some((k, v)) = line.trim_end_matches(['\r', '\n']).split_once(':') {
             let lk = k.trim().to_ascii_lowercase();
@@ -493,13 +498,18 @@ fn send_loopback_request(
     } else if is_chunked {
         read_chunked(&mut reader, MAX_HTTP_BODY_BYTES)?
     } else if let Some(len) = content_length {
-        let capped = len.min(MAX_HTTP_BODY_BYTES);
-        let mut buf = vec![0u8; capped];
+        if len > MAX_HTTP_BODY_BYTES {
+            return Err(format!("HTTP Content-Length {len} exceeds {MAX_HTTP_BODY_BYTES} byte cap"));
+        }
+        let mut buf = vec![0u8; len];
         reader.read_exact(&mut buf).map_err(|e| format!("read body failed: {e}"))?;
         buf
     } else {
         let mut buf = Vec::new();
-        let _ = reader.take(MAX_HTTP_BODY_BYTES as u64).read_to_end(&mut buf);
+        reader.take(MAX_HTTP_BODY_BYTES as u64 + 1).read_to_end(&mut buf).map_err(|e| format!("read body failed: {e}"))?;
+        if buf.len() > MAX_HTTP_BODY_BYTES {
+            return Err(format!("HTTP response exceeded {MAX_HTTP_BODY_BYTES} byte cap"));
+        }
         buf
     };
 
@@ -514,11 +524,37 @@ fn send_loopback_request(
     })
 }
 
+fn read_line_capped<R: BufRead>(reader: &mut R, cap: usize, label: &str) -> Result<String, String> {
+    let mut out = Vec::new();
+    loop {
+        let buf = reader.fill_buf().map_err(|e| format!("read {label} failed: {e}"))?;
+        if buf.is_empty() {
+            break;
+        }
+        if let Some(pos) = buf.iter().position(|&b| b == b'\n') {
+            let take = pos + 1;
+            if out.len().saturating_add(take) > cap {
+                return Err(format!("HTTP {label} exceeded {cap} byte cap"));
+            }
+            out.extend_from_slice(&buf[..take]);
+            reader.consume(take);
+            break;
+        }
+        let len = buf.len();
+        if out.len().saturating_add(len) > cap {
+            return Err(format!("HTTP {label} exceeded {cap} byte cap"));
+        }
+        out.extend_from_slice(buf);
+        reader.consume(len);
+    }
+    Ok(String::from_utf8_lossy(&out).into_owned())
+}
+
 fn read_chunked<R: BufRead>(reader: &mut R, cap: usize) -> Result<Vec<u8>, String> {
     let mut out = Vec::new();
     loop {
-        let mut size_line = String::new();
-        if reader.read_line(&mut size_line).map_err(|e| format!("chunk size read failed: {e}"))? == 0 {
+        let size_line = read_line_capped(reader, 1024, "chunk size")?;
+        if size_line.is_empty() {
             break;
         }
         let hex = size_line.split(';').next().unwrap_or("").trim();
@@ -532,8 +568,7 @@ fn read_chunked<R: BufRead>(reader: &mut R, cap: usize) -> Result<Vec<u8>, Strin
         let mut chunk = vec![0u8; size];
         reader.read_exact(&mut chunk).map_err(|e| format!("chunk data read failed: {e}"))?;
         out.extend_from_slice(&chunk);
-        let mut crlf = String::new();
-        let _ = reader.read_line(&mut crlf);
+        let _ = read_line_capped(reader, 1024, "chunk terminator")?;
     }
     Ok(out)
 }
@@ -757,5 +792,30 @@ mod tests {
         for s in steps {
             assert!(!s.limitations.is_empty());
         }
+    }
+
+    #[test]
+    fn rejects_oversized_header_line_and_crlf_in_request_path() {
+        let huge = format!("{}\n", "X".repeat(20_000));
+        let mut cursor = std::io::Cursor::new(huge.into_bytes());
+        assert!(read_line_capped(&mut cursor, 16 * 1024, "header line").is_err());
+
+        let step = ProtocolStepSpec {
+            id: "crlf".into(),
+            method: "GET".into(),
+            path_and_query: "/ok\r\nInjected: yes".into(),
+            headers: BTreeMap::new(),
+            body_utf8: None,
+            expected_status: 200,
+            expected_content_type: None,
+            expected_headers: Vec::new(),
+            expected_json_outline: None,
+            is_jsonrpc: false,
+            expect_jsonrpc_error: None,
+            backing_clause_id: None,
+        };
+        let ep = validate_loopback_base_url("http://127.0.0.1:9").unwrap();
+        let mut jar = BTreeMap::new();
+        assert!(send_loopback_request(&ep, Duration::from_millis(200), &step, &mut jar).is_err());
     }
 }

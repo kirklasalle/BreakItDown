@@ -212,9 +212,12 @@ enum Partial {
 }
 
 /// Accumulates one streamed response.
+const MAX_TURN_STREAM_BYTES: usize = 16 * 1024 * 1024;
+
 #[derive(Debug, Default)]
 pub struct StreamState {
     blocks: Vec<Partial>,
+    accumulated_bytes: usize,
     pub usage: Usage,
     said: Said,
     pub stop: Option<StopReason>,
@@ -271,6 +274,19 @@ impl StreamState {
                 let d = v.get("delta").cloned().unwrap_or(Value::Null);
                 let s = |k: &str| d.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
                 let dtype = d.get("type").and_then(Value::as_str).unwrap_or_default().to_string();
+                let piece_len = match dtype.as_str() {
+                    "text_delta" => s("text").len(),
+                    "thinking_delta" => s("thinking").len(),
+                    "signature_delta" => s("signature").len(),
+                    "input_json_delta" => s("partial_json").len(),
+                    _ => 0,
+                };
+                if piece_len > 0 {
+                    self.accumulated_bytes = self.accumulated_bytes.saturating_add(piece_len);
+                    if self.accumulated_bytes > MAX_TURN_STREAM_BYTES {
+                        return Err(ToolError::new(ErrorCode::OverLimit, "The model stream exceeded the per-turn size limit."));
+                    }
+                }
                 let Some(slot) = self.slot(index) else { return Ok(()) };
                 match (dtype.as_str(), slot) {
                     ("text_delta", Partial::Text(t)) => {
@@ -288,9 +304,13 @@ impl StreamState {
                         t.push_str(&piece);
                         on_delta(Delta::Thinking(piece));
                     }
-                    ("signature_delta", Partial::Thinking(_, sig)) => sig.push_str(&s("signature")),
+                    ("signature_delta", Partial::Thinking(_, sig)) => {
+                        let piece = s("signature");
+                        sig.push_str(&piece);
+                    }
                     ("input_json_delta", Partial::Tool { json, .. }) => {
-                        json.push_str(&s("partial_json"));
+                        let piece = s("partial_json");
+                        json.push_str(&piece);
                         if json.len() > 4 * 1024 * 1024 {
                             return Err(ToolError::new(ErrorCode::OverLimit, "The model sent oversized tool input."));
                         }

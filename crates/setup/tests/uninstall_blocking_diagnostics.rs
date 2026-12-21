@@ -38,7 +38,7 @@ fn uninstall_reports_remove_refusal_instead_of_add_entry_failure_on_multiline_fl
         plan(&host, &PlanRequest { clients: vec!["cursor".into()], all_detected: false, command: cmd.clone(), include_skill: true }).expect("plan cursor");
     assert_eq!(apply(&p_cursor).status, "configured");
     let cursor_before = std::fs::read_to_string(&cursor_cfg).expect("read cursor before");
-    let shared_skill = host.shared_skills().join("craft-anything/SKILL.md");
+    let shared_skill = host.shared_skills().join("breakitdown/SKILL.md");
     assert!(shared_skill.is_file());
 
     let hermes_cfg = hermes_dir.join("config.yaml");
@@ -85,7 +85,7 @@ fn uninstall_blocks_with_invalid_action_when_escaped_yaml_key_cannot_be_removed_
 
     let hermes_cfg = hermes_dir.join("config.yaml");
     let escaped_yaml = format!(
-        "mcp_servers:\n  \"\\x63raft-anything\":\n    command: {}\n    args:\n      - \"mcp\"\n    enabled: true\n  other:\n    command: npx\n",
+        "mcp_servers:\n  \"\\x62reakitdown\":\n    command: {}\n    args:\n      - \"mcp\"\n    enabled: true\n  other:\n    command: npx\n",
         json!(&cmd[0])
     );
     std::fs::write(&hermes_cfg, &escaped_yaml).expect("write escaped yaml");
